@@ -2,30 +2,71 @@
 
 [![CI](https://github.com/divv28/AssetFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/divv28/AssetFlow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-**AssetFlow** is a full-stack Enterprise Asset & Resource Management System built with **React 19**, **Express**, **Prisma ORM**, **PostgreSQL**, and **Socket.IO**. It manages the complete lifecycle of physical assets and shared organizational resources—from registration and QR tagging to allocations, transfers, returns, resource bookings, maintenance workflows, periodic physical audits, and real-time notifications.
+**AssetFlow** is a full-stack **Enterprise Asset & Resource Management System** that tracks physical company assets (laptops, monitors, equipment, furniture) and shared resources (meeting rooms, shared gear) across their entire lifecycle—from purchase and QR tagging to employee allocation, transfers, maintenance, periodic audits, and retirement.
 
 ---
 
-## Key Features
+## Table of Contents
 
-- **Role-Based Access Control (RBAC) & Auth**
-  - JWT access tokens with HTTP-only refresh token cookies, automatic Axios token refresh queuing, and rate-limited auth endpoints.
-  - 4 roles: `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD`, and `EMPLOYEE` with service-layer scoping.
-- **Organization & Master Data Setup**
-  - Hierarchical department tree (with cycle detection), asset categories (warranty & depreciation rules), and employee directory with role promotion safeguards.
-- **Asset Registry & Lifecycle Management**
-  - Atomic sequential asset tagging (`AF-0001`, `AF-0002`, ...) via PostgreSQL sequences, downloadable PNG QR codes, document/photo uploads (`multer`), asset duplication, and state-transition validation (`AVAILABLE`, `ALLOCATED`, `RESERVED`, `UNDER_MAINTENANCE`, `LOST`, `RETIRED`, `DISPOSED`).
-- **Allocations, Transfers & Returns**
-  - Direct asset allocation, peer/department transfer approval workflows, return inspections with photo evidence, and immutable allocation event timelines.
-- **Shared Resource Booking**
-  - Bookable rooms/equipment with conflict validation, rescheduling, cancellation, and automated reminder notifications.
-- **Maintenance Management Board**
-  - End-to-end ticket workflow (`PENDING` → `APPROVED` → `TECHNICIAN_ASSIGNED` → `IN_PROGRESS` → `RESOLVED`) with priority levels and resolution notes.
-- **Physical Audit Cycles & Compliance**
-  - Draft/active/closed audit cycles, auditor assignment, per-asset verification (`VERIFIED`, `MISSING`, `DAMAGED`), and discrepancy reporting.
-- **Real-Time Notifications, Activity Trail & Scheduled Jobs**
-  - Live Socket.IO push notifications, system-wide activity logs with old/new JSON diffs, and `node-cron` jobs for daily overdue allocation flagging and 5-minute booking reminders.
+- [What AssetFlow Does](#what-assetflow-does)
+- [Roles & Permissions (RBAC)](#roles--permissions-rbac)
+- [Architecture Overview](#architecture-overview)
+- [Tech Stack](#tech-stack)
+- [Getting Started (Step-by-Step)](#getting-started-step-by-step)
+- [Demo Login Accounts](#demo-login-accounts)
+- [Project Structure](#project-structure)
+- [Testing & Production Build](#testing--production-build)
+- [API Documentation](#api-documentation)
+- [License](#license)
+
+---
+
+## What AssetFlow Does
+
+- **Organization Setup:** Manage hierarchical departments (with loop prevention), employee directory, role promotions, and asset categories with warranty and depreciation rules.
+- **Asset Registry & QR Tagging:** Register assets with auto-generated sequential tags (`AF-0001`, `AF-0002`, ...) backed by PostgreSQL sequences, downloadable PNG QR codes, document/photo uploads, one-click asset duplication, and enforced lifecycle transitions (`AVAILABLE` → `ALLOCATED` → `UNDER_MAINTENANCE` → `RETIRED` / `DISPOSED`).
+- **Allocations, Transfers & Returns:** Assign assets to employees, submit and approve peer/department transfer requests, inspect returns with photo proof, and view an immutable allocation timeline.
+- **Shared Resource Booking:** Book conference rooms and shared equipment with automatic time-conflict validation, rescheduling, cancellation, and automated pre-meeting reminders.
+- **Maintenance Board:** Track repair tickets through every stage (`PENDING` → `APPROVED` → `TECHNICIAN_ASSIGNED` → `IN_PROGRESS` → `RESOLVED`) with priority levels and resolution notes.
+- **Physical Audits & Real-Time Alerts:** Run scheduled physical audit cycles (`VERIFIED`, `MISSING`, `DAMAGED`) with discrepancy reports, live **Socket.IO** push notifications, a full system activity trail (with old/new JSON diffs), and automated **cron jobs** for overdue return alerts and upcoming booking reminders.
+
+---
+
+## Roles & Permissions (RBAC)
+
+Authentication uses short-lived **JWT access tokens** paired with **HTTP-only refresh token cookies** and automatic Axios token-refresh queuing.
+
+| Role | Key Capabilities |
+|---|---|
+| **Admin** | Full access: organization setup, departments, categories, user roles, all assets, audits, and system-wide activity logs |
+| **Asset Manager** | Register/edit/duplicate assets, manage allocations, approve returns/transfers, manage resources, maintenance, and audits |
+| **Department Head** | View and allocate assets scoped to their own department, approve department transfer requests |
+| **Employee** | View assigned assets, request transfers/returns, book shared resources, and raise maintenance tickets |
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    Browser["React 19 + Vite Client\n(localhost:5173)"]
+    API["Express REST API\n(localhost:5000)"]
+    Socket["Socket.IO Server\n(Live Notifications)"]
+    Cron["node-cron Scheduler\n(Overdue & Reminders)"]
+    Prisma["Prisma ORM"]
+    DB[("PostgreSQL Database")]
+
+    Browser <-->|"HTTP / JWT + Refresh Cookie"| API
+    Browser <-->|"WebSocket Events"| Socket
+    API --> Prisma
+    Cron --> Prisma
+    API --> Socket
+    Prisma <--> DB
+```
 
 ---
 
@@ -36,6 +77,115 @@
 | **Frontend** | React 19, Vite 6, Tailwind CSS, React Router 7, TanStack React Query, React Hook Form, Zod, Axios, Socket.IO Client, Lucide Icons |
 | **Backend** | Node.js (ESM), Express, Prisma ORM, PostgreSQL, Socket.IO, JWT, bcryptjs, Helmet, express-rate-limit, Multer, QRCode, node-cron, Zod |
 | **DevOps & Quality** | Docker Compose (PostgreSQL 16), GitHub Actions CI, Node Built-in Test Runner (`node:test`) |
+
+---
+
+## Getting Started (Step-by-Step)
+
+### Prerequisites
+- **Node.js** v18 or higher (v20 recommended)
+- **PostgreSQL** 14+ installed locally *(or **Docker Desktop** to use the included `docker-compose.yml`)*
+
+---
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/divv28/AssetFlow.git
+cd AssetFlow
+```
+
+### 2. Set Up PostgreSQL
+
+Choose **either** Option A (local PostgreSQL) or Option B (Docker):
+
+#### Option A — Local PostgreSQL (Recommended on Windows without virtualization)
+Create an empty database named `assetflow`:
+```bash
+psql -U postgres -c "CREATE DATABASE assetflow;"
+```
+
+#### Option B — Docker Compose
+Start a ready-to-use PostgreSQL 16 container:
+```bash
+docker compose up -d
+```
+
+### 3. Configure Environment Variables
+
+Copy the example files:
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+
+Update `server/.env` with your PostgreSQL connection string:
+```ini
+PORT=5000
+NODE_ENV=development
+
+# Option A (Local PostgreSQL):
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/assetflow?schema=public"
+
+# Option B (Docker Compose):
+# DATABASE_URL="postgresql://assetflow:assetflow_password@localhost:5432/assetflow?schema=public"
+
+JWT_ACCESS_SECRET="replace-with-a-strong-random-access-secret"
+JWT_REFRESH_SECRET="replace-with-a-strong-random-refresh-secret"
+JWT_ACCESS_EXPIRY="15m"
+JWT_REFRESH_EXPIRY="7d"
+CORS_ORIGIN="http://localhost:5173"
+```
+
+And `client/.env`:
+```ini
+VITE_API_URL=http://localhost:5000
+```
+
+### 4. Install Dependencies, Migrate & Seed the Database
+
+```bash
+# Backend setup
+cd server
+npm install
+npx prisma generate
+npx prisma migrate deploy
+npm run db:seed
+
+# Frontend setup
+cd ../client
+npm install
+```
+
+### 5. Run the Application
+
+Open **two terminals**:
+
+```bash
+# Terminal 1 — Start Backend API (http://localhost:5000)
+cd server
+npm run dev
+```
+
+```bash
+# Terminal 2 — Start Frontend App (http://localhost:5173)
+cd client
+npm run dev
+```
+
+Open **http://localhost:5173** in your browser. You can also verify the backend health endpoint at **http://localhost:5000/health**.
+
+---
+
+## Demo Login Accounts
+
+Running `npm run db:seed` creates sample departments, categories, 3 sample assets (`AF-0001` to `AF-0003`), and 4 ready-to-use accounts—one for every role:
+
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@assetflow.com` | `Admin1234#` |
+| **Asset Manager** | `assetmanager@assetflow.com` | `Employee1234#` |
+| **Department Head (IT)** | `manager@assetflow.com` | `Employee1234#` |
+| **Employee** | `employee@assetflow.com` | `Employee1234#` |
 
 ---
 
@@ -56,91 +206,28 @@ AssetFlow/
 ├── server/                     # Express + Prisma backend API
 │   ├── prisma/
 │   │   ├── schema.prisma       # 15+ relational models & enums
-│   │   └── migrations/         # Versioned PostgreSQL migrations
+│   │   └── migrations/         # 7 versioned PostgreSQL migrations
 │   ├── src/
 │   │   ├── config/             # Prisma DB & Socket.IO server setup
-│   │   ├── controllers/        # HTTP route handlers
+│   │   ├── controllers/        # Thin HTTP route handlers
 │   │   ├── middlewares/        # JWT auth, RBAC, request context, centralized error handler
 │   │   ├── prisma/seed.js      # Idempotent database seeder
 │   │   ├── routes/             # 12 modular API routers
 │   │   ├── services/           # Business logic & transactional operations
 │   │   ├── utils/              # ApiError, ApiResponse, asyncHandler, auditLogger, cron scheduler
-│   │   └── validators/         # Zod request schemas
+│   │   └── validators/         # Zod request validation schemas
 │   ├── tests/                  # Automated backend unit tests
 │   ├── .env.example
 │   └── package.json
 ├── docs/
 │   └── API.md                  # Complete REST API reference
-├── docker-compose.yml          # Local PostgreSQL 16 service
-└── .github/workflows/ci.yml    # Automated build, schema validation & test pipeline
+├── docker-compose.yml          # Optional local PostgreSQL 16 container
+└── .github/workflows/ci.yml    # GitHub Actions CI (Prisma validate, tests, production build)
 ```
 
 ---
 
-## Quick Start
-
-### Prerequisites
-- **Node.js** v18+ (v20 recommended)
-- **PostgreSQL** 14+ (or Docker Desktop to run the included `docker-compose.yml`)
-
-### 1. Clone & Start PostgreSQL
-```bash
-git clone https://github.com/divv28/AssetFlow.git
-cd AssetFlow
-
-# Optional: start a local PostgreSQL 16 database via Docker
-docker compose up -d
-```
-
-### 2. Configure Environment Variables
-```bash
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
-Update `server/.env` if your PostgreSQL credentials or JWT secrets differ from the defaults.
-
-### 3. Install Dependencies & Setup Database
-```bash
-# Backend
-cd server
-npm install
-npx prisma migrate deploy
-npx prisma generate
-npm run db:seed
-
-# Frontend
-cd ../client
-npm install
-```
-
-### 4. Run the Application
-Open two terminals:
-```bash
-# Terminal 1 — Backend API (http://localhost:5000)
-cd server
-npm run dev
-
-# Terminal 2 — Frontend App (http://localhost:5173)
-cd client
-npm run dev
-```
-
----
-
-## Default Seeded Demo Accounts
-
-After running `npm run db:seed`, you can sign in with any of the 4 RBAC roles:
-
-| Role | Email | Password |
-|---|---|---|
-| **Admin** | `admin@assetflow.com` | `Admin1234#` |
-| **Asset Manager** | `assetmanager@assetflow.com` | `Employee1234#` |
-| **Department Head (IT)** | `manager@assetflow.com` | `Employee1234#` |
-| **Employee** | `employee@assetflow.com` | `Employee1234#` |
-
----
-
-## Testing & Verification
+## Testing & Production Build
 
 ```bash
 # Run backend unit tests
@@ -159,7 +246,7 @@ npm run build
 
 ## API Documentation
 
-Full endpoint documentation—including request/response formats, role requirements, and query parameters for all 12 API modules—is available in [docs/API.md](docs/API.md).
+All 12 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 
