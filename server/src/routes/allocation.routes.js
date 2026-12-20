@@ -53,25 +53,25 @@ const router = Router();
 // Require authentication for all endpoints
 router.use(authenticateToken);
 
-// 1. Allocations List & Details
+// 1. Allocations List & History
 router.get('/', getAllocations);
 router.get('/history', getAllocationHistory);
-router.get('/:id', getAllocationById);
 
-// 2. Direct Allocate (DEPARTMENT_HEAD scoped to their own dept via service layer)
-router.post('/', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), allocateAsset);
-router.patch('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAllocation);
-
-// 3. Transfers (Requested, Approved, Rejected)
+// 2. Transfers (Requested, Approved, Rejected) — registered before /:id to avoid route shadowing
 router.get('/transfers', getTransferRequests);
 router.post('/transfers', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD', 'EMPLOYEE'), requestTransfer);
 router.patch('/transfers/:id/approve', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), approveTransfer);
 router.patch('/transfers/:id/reject', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), rejectTransfer);
 
-// 4. Returns (Requested, Approved, Rejected)
+// 3. Returns (Requested, Approved, Rejected) — registered before /:id to avoid route shadowing
 router.get('/returns', getReturnRequests);
 router.post('/returns', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'EMPLOYEE'), upload.single('file'), requestReturn);
 router.patch('/returns/:id/approve', authorizeRoles('ADMIN', 'ASSET_MANAGER'), approveReturn);
 router.patch('/returns/:id/reject', authorizeRoles('ADMIN', 'ASSET_MANAGER'), rejectReturn);
+
+// 4. Direct Allocate & Single Allocation Details
+router.post('/', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), allocateAsset);
+router.get('/:id', getAllocationById);
+router.patch('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAllocation);
 
 export default router;

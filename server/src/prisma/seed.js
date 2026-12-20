@@ -10,15 +10,8 @@ async function main() {
   const adminPassword = await bcrypt.hash('Admin1234#', salt);
   const employeePassword = await bcrypt.hash('Employee1234#', salt);
 
-  // 1. Create Default Users (including requesting user)
+  // 1. Create Default Demo Users (covering all 4 RBAC roles)
   const usersToSeed = [
-    {
-      name: 'Aniket Yerawar',
-      email: 'aniketyerawar0108@gmail.com',
-      password: adminPassword,
-      role: 'ADMIN',
-      status: 'ACTIVE',
-    },
     {
       name: 'System Administrator',
       email: 'admin@assetflow.com',
@@ -27,17 +20,24 @@ async function main() {
       status: 'ACTIVE',
     },
     {
+      name: 'Asset Manager',
+      email: 'assetmanager@assetflow.com',
+      password: employeePassword,
+      role: 'ASSET_MANAGER',
+      status: 'ACTIVE',
+    },
+    {
+      name: 'IT Department Head',
+      email: 'manager@assetflow.com',
+      password: employeePassword,
+      role: 'DEPARTMENT_HEAD',
+      status: 'ACTIVE',
+    },
+    {
       name: 'John Doe',
       email: 'employee@assetflow.com',
       password: employeePassword,
       role: 'EMPLOYEE',
-      status: 'ACTIVE',
-    },
-    {
-      name: 'Asset Manager User',
-      email: 'manager@assetflow.com',
-      password: employeePassword,
-      role: 'ASSET_MANAGER',
       status: 'ACTIVE',
     },
   ];

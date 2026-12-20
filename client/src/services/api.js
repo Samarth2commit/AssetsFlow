@@ -1,8 +1,10 @@
 import axios from 'axios';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+
 // Create custom axios instance
 const api = axios.create({
-  baseURL: '', // Handled by Vite proxy
+  baseURL: API_BASE_URL, // Uses Vite proxy in dev, VITE_API_URL in production
   headers: {
     'Content-Type': 'application/json',
   },
@@ -71,7 +73,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const response = await axios.post('/api/auth/refresh', {}, { withCredentials: true });
+        const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, {}, { withCredentials: true });
         const { accessToken: newToken } = response.data.data;
 
         setAccessToken(newToken);

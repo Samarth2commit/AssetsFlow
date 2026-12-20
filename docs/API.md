@@ -1,6 +1,6 @@
-# AssetFlow - API Documentation (Phase 1 & 2)
+# AssetFlow — API Documentation
 
-This document contains standard specifications for Phase 1 and Phase 2 API endpoints.
+Complete REST API specifications for all AssetFlow backend modules.
 
 ## Base URL
 `http://localhost:5000`
@@ -317,4 +317,91 @@ Base path: `/api/assets`
 - **Endpoint:** `GET /api/assets/:id/qr`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
 - **Description:** Streams the PNG QR image directly for printing or downloading.
+
+---
+
+## 🔄 Allocations, Transfers & Returns
+Base path: `/api/allocations` (All routes require authentication)
+
+| Method | Endpoint | Roles | Description |
+|---|---|---|---|
+| `GET` | `/api/allocations` | All (role-scoped) | List active/past asset allocations |
+| `GET` | `/api/allocations/history` | All (role-scoped) | Fetch allocation event history |
+| `GET` | `/api/allocations/:id` | All (role-scoped) | Get single allocation details |
+| `POST` | `/api/allocations` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Allocate an available asset to an employee |
+| `PATCH` | `/api/allocations/:id` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Update allocation details or expected return date |
+| `GET` | `/api/allocations/transfers` | All (role-scoped) | List asset transfer requests |
+| `POST` | `/api/allocations/transfers` | All | Request transfer of an allocated asset |
+| `PATCH` | `/api/allocations/transfers/:id/approve` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Approve a pending transfer request |
+| `PATCH` | `/api/allocations/transfers/:id/reject` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Reject a pending transfer request |
+| `GET` | `/api/allocations/returns` | All (role-scoped) | List asset return requests |
+| `POST` | `/api/allocations/returns` | `ADMIN`, `ASSET_MANAGER`, `EMPLOYEE` | Submit a return request (supports multipart `file` photo up to 5MB) |
+| `PATCH` | `/api/allocations/returns/:id/approve` | `ADMIN`, `ASSET_MANAGER` | Approve return and release asset |
+| `PATCH` | `/api/allocations/returns/:id/reject` | `ADMIN`, `ASSET_MANAGER` | Reject return request with reason |
+
+---
+
+## 📅 Shared Resources & Bookings
+Base paths: `/api/resources` and `/api/bookings` (All routes require authentication)
+
+| Method | Endpoint | Roles | Description |
+|---|---|---|---|
+| `GET` | `/api/resources` | All | List bookable organizational resources |
+| `GET` | `/api/resources/:id` | All | Get resource details and schedule |
+| `POST` | `/api/resources` | `ADMIN`, `ASSET_MANAGER` | Create a new bookable resource |
+| `PUT` | `/api/resources/:id` | `ADMIN`, `ASSET_MANAGER` | Update resource metadata or status |
+| `GET` | `/api/bookings` | All | List resource bookings |
+| `GET` | `/api/bookings/:id` | All | Get booking details |
+| `POST` | `/api/bookings` | All | Create a new resource booking (validates time conflicts) |
+| `PATCH` | `/api/bookings/:id` | All | Reschedule an existing booking |
+| `PATCH` | `/api/bookings/:id/cancel` | All | Cancel an upcoming booking |
+| `DELETE` | `/api/bookings/:id` | All | Delete a booking record |
+
+---
+
+## 🛠️ Maintenance Management
+Base path: `/api/maintenance` (All routes require authentication)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/maintenance` | List maintenance tickets |
+| `GET` | `/api/maintenance/:id` | Get ticket details |
+| `POST` | `/api/maintenance` | Raise a new maintenance request |
+| `PATCH` | `/api/maintenance/:id` | Update maintenance ticket status |
+| `PATCH` | `/api/maintenance/:id/approve` | Approve a pending ticket |
+| `PATCH` | `/api/maintenance/:id/reject` | Reject a pending ticket |
+| `PATCH` | `/api/maintenance/:id/assign-technician` | Assign a technician |
+| `PATCH` | `/api/maintenance/:id/start` | Mark work in progress |
+| `PATCH` | `/api/maintenance/:id/resolve` | Resolve ticket with resolution notes |
+
+---
+
+## 📋 Audit Cycles & Verification
+Base path: `/api/audit-cycles` (All routes require authentication)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/audit-cycles` | List all audit cycles |
+| `POST` | `/api/audit-cycles` | Create a new audit cycle |
+| `GET` | `/api/audit-cycles/:id` | Get audit cycle details |
+| `POST` | `/api/audit-cycles/:id/assign` | Assign auditors to a cycle |
+| `POST` | `/api/audit-cycles/:id/close` | Close a completed audit cycle |
+| `GET` | `/api/audit-cycles/:id/items` | List verification items in a cycle |
+| `PATCH` | `/api/audit-cycles/items/:id` | Update an item's verification status (`VERIFIED`, `MISSING`, `DAMAGED`) |
+| `GET` | `/api/audit-cycles/:id/report` | Generate discrepancy report for a cycle |
+
+---
+
+## 🔔 Notifications, Activity Logs & Health
+Base paths: `/api/notifications`, `/api/activity`, `/health`
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/notifications` | Protected | List current user's notifications |
+| `PATCH` | `/api/notifications/read-all` | Protected | Mark all notifications as read |
+| `PATCH` | `/api/notifications/:id/read` | Protected | Mark a single notification as read |
+| `DELETE` | `/api/notifications/:id` | Protected | Delete a notification |
+| `GET` | `/api/activity` | Protected (`ADMIN`) | List system-wide activity logs |
+| `GET` | `/api/activity/:id` | Protected (`ADMIN`) | Get detailed activity log entry with old/new JSON diffs |
+| `GET` | `/health` | Public | Health check returning server uptime |
 
