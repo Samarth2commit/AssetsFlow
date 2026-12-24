@@ -1,5 +1,5 @@
 import authService from '../services/auth.service.js';
-import { signupSchema, loginSchema } from '../validators/auth.validator.js';
+import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/auth.validator.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -11,6 +11,34 @@ const cookieOptions = {
   sameSite: 'lax', // Lax works well with React dev server cross-port cookie sending
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days matching refresh token expiry
 };
+
+const parse = (schema, body) => {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new ApiError(400, result.error.errors[0].message, result.error.errors.map((e) => ({ field: e.path.join('.'), message: e.message })));
+  }
+  return result.data;
+};
+
+/**
+ * Start a password reset. The answer goes out before the account is looked up, so neither
+ * its text nor its timing shows whether the email is registered.
+ */
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = parse(forgotPasswordSchema, req.body);
+  authService.requestPasswordReset(email).catch((error) => console.error('[Auth] Password reset request failed:', error.message));
+  return res.status(200).json(new ApiResponse(200, null, 'If that email has an account, a reset link is on its way.'));
+});
+
+/**
+ * Set a new password from a reset link.
+ */
+export const resetPassword = asyncHandler(async (req, res) => {
+  await authService.resetPassword(parse(resetPasswordSchema, req.body));
+  const { maxAge, ...options } = cookieOptions;
+  res.clearCookie('refreshToken', options);
+  return res.status(200).json(new ApiResponse(200, null, 'Password changed. Log in with your new password.'));
+});
 
 /**
  * Handle user signup.

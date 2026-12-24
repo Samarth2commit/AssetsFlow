@@ -133,3 +133,9 @@ export const searchAssets = asyncHandler(async (req, res) => {
   const result = await assetService.getAssets({ search: req.query.q, limit: 10 }, req.user);
   return res.status(200).json(new ApiResponse(200, result.data, 'Global search results'));
 });
+
+/** One merged history: allocations, repairs, audits and changes */
+export const getTimeline = asyncHandler(async (req, res) => {
+  const entries = await assetService.getTimeline(req.params.id, req.user);
+  return res.status(200).json(new ApiResponse(200, entries, 'Asset timeline retrieved'));
+});

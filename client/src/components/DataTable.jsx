@@ -1,7 +1,19 @@
 import React from 'react';
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import LoadingSkeleton from './LoadingSkeleton';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { EmptyState } from './ui/EmptyState';
+import { SkeletonRows } from './ui/Skeleton';
+import Button from './ui/Button';
 
+/** First, last and the pages around the current one, with gaps as null */
+const pageList = (page, total) => {
+  const wanted = [...new Set([1, page - 1, page, page + 1, total])].filter((p) => p >= 1 && p <= total);
+  return wanted.flatMap((p, i) => (i && p - wanted[i - 1] > 1 ? [null, p] : [p]));
+};
+
+/**
+ * Columns are { key, label, render, sortable, className, title }, or the older { sortBy, header, accessor }.
+ * On phones each row becomes a block; mark the column that names the row with `title: true`.
+ */
 export const DataTable = ({
   columns = [],
   data = [],
@@ -10,148 +22,72 @@ export const DataTable = ({
   sortOrder = 'desc',
   onSort = () => {},
   onPageChange = () => {},
+  empty,
   pagination, // the API's `meta`, or pass the four values below
   page = pagination?.page ?? 1,
   totalPages = pagination?.totalPages ?? 1,
   totalCount = pagination?.total ?? 0,
   limit = pagination?.limit ?? 20,
 }) => {
-  // Normalize column definitions to support both:
-  // 1. key / label / render / sortable (Phase 2 style)
-  // 2. sortBy / header / accessor (Phase 3/4 style)
-  const normalizedColumns = columns.map((col, idx) => {
-    const key = col.key || col.sortBy || col.header || `col-${idx}`;
-    const label = col.label || col.header || '';
-    const sortable = col.sortable || !!col.sortBy;
-    const render = col.render || col.accessor;
-    return {
-      key,
-      label,
-      sortable,
-      render,
-      className: col.className || '',
-    };
-  });
-
-  const handleSort = (key, sortable) => {
-    if (!sortable) return;
-    const nextOrder = sortBy === key && sortOrder === 'asc' ? 'desc' : 'asc';
-    onSort(key, nextOrder);
-  };
-
-  const startRecord = (page - 1) * limit + 1;
-  const endRecord = Math.min(page * limit, totalCount);
+  const cols = columns.map((col, i) => ({
+    key: col.key || col.sortBy || col.header || `col-${i}`,
+    label: col.label || col.header || '',
+    sortable: col.sortable || Boolean(col.sortBy),
+    render: col.render || col.accessor,
+    className: col.className || '',
+    title: col.title,
+  }));
+  const sort = (key) => onSort(key, sortBy === key && sortOrder === 'asc' ? 'desc' : 'asc');
 
   return (
-    <div className="bg-white rounded-xl border border-odoo-border shadow-sm overflow-hidden flex flex-col">
-      {/* Table Container */}
-      <div className="overflow-x-auto relative max-h-[500px]">
-        <table className="min-w-full divide-y divide-odoo-border text-left text-sm">
-          {/* Sticky Header */}
-          <thead className="bg-odoo-bg text-odoo-textSecondary font-bold text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-odoo-border">
+    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-raised">
+      <div className="overflow-x-auto">
+        <table className="list-table w-full text-left text-sm">
+          <thead className="border-b border-line bg-sunken text-xs text-muted">
             <tr>
-              {normalizedColumns.map((col) => (
-                <th
-                  key={col.key}
-                  onClick={() => handleSort(col.key, col.sortable)}
-                  className={`px-6 py-4 select-none ${
-                    col.sortable ? 'cursor-pointer hover:bg-primary-light hover:text-primary' : ''
-                  } transition-colors ${col.className || ''}`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>{col.label}</span>
-                    {col.sortable && sortBy === col.key && (
-                      sortOrder === 'asc' ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-primary shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-primary shrink-0" />
-                      )
-                    )}
-                  </div>
-                </th>
-              ))}
+              {cols.map((col) => {
+                const active = col.sortable && sortBy === col.key;
+                const Arrow = sortOrder === 'asc' ? ArrowUp : ArrowDown;
+                return (
+                  <th key={col.key} scope="col" aria-sort={active ? (sortOrder === 'asc' ? 'ascending' : 'descending') : undefined} className={`whitespace-nowrap px-4 py-2.5 font-medium ${col.className}`}>
+                    {col.sortable ? (
+                      <button type="button" onClick={() => sort(col.key)} className="inline-flex items-center gap-1 hover:text-fg">
+                        {col.label}
+                        {active && <Arrow className="h-3.5 w-3.5" aria-hidden="true" />}
+                      </button>
+                    ) : col.label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
-
-          {/* Table Body */}
-          <tbody className="divide-y divide-odoo-border bg-white text-odoo-textPrimary">
-            {isLoading ? (
-              <tr>
-                <td colSpan={normalizedColumns.length} className="px-6 py-8">
-                  <LoadingSkeleton count={4} />
-                </td>
+          <tbody className="divide-y divide-line">
+            {!isLoading && data.map((item, index) => (
+              <tr key={item.id || item.uuid || index} className="hover:bg-sunken/60">
+                {cols.map((col) => (
+                  <td key={col.key} data-label={col.label} className={`whitespace-nowrap px-4 py-2.5 ${col.title ? 'list-title' : ''} ${col.className}`}>
+                    {col.render ? col.render(item, index) : item[col.key]}
+                  </td>
+                ))}
               </tr>
-            ) : data.length === 0 ? (
-              <tr>
-                <td colSpan={normalizedColumns.length} className="px-6 py-12 text-center text-odoo-textSecondary">
-                  <div className="flex flex-col items-center justify-center space-y-2">
-                    <span className="text-3xl">📭</span>
-                    <p className="font-medium text-sm">No records found matching current criteria.</p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              data.map((item, index) => (
-                <tr
-                  key={item.id || item.uuid || index}
-                  className="hover:bg-odoo-bg/50 transition-colors group"
-                >
-                  {normalizedColumns.map((col) => (
-                    <td key={col.key} className={`px-6 py-3.5 whitespace-nowrap ${col.className || ''}`}>
-                      {col.render ? col.render(item, index) : item[col.key]}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
+            ))}
           </tbody>
         </table>
       </div>
+      {isLoading && <SkeletonRows rows={5} />}
+      {!isLoading && data.length === 0 && (empty ?? <EmptyState title="Nothing found">Try a different search or remove a filter.</EmptyState>)}
 
-      {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 bg-white border-t border-odoo-border flex items-center justify-between text-xs text-odoo-textSecondary">
-          <div>
-            Showing <span className="font-semibold text-odoo-textPrimary">{startRecord}</span> to{' '}
-            <span className="font-semibold text-odoo-textPrimary">{endRecord}</span> of{' '}
-            <span className="font-semibold text-odoo-textPrimary">{totalCount}</span> entries
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-sm">
+          <p className="tabular-nums text-muted">{(page - 1) * limit + 1} to {Math.min(page * limit, totalCount)} of {totalCount}</p>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" icon={ChevronLeft} aria-label="Previous page" disabled={page === 1} onClick={() => onPageChange(page - 1)} />
+            {pageList(page, totalPages).map((p, i) => (p
+              ? <Button key={p} size="icon" variant={p === page ? 'primary' : 'ghost'} aria-current={p === page ? 'page' : undefined} aria-label={`Page ${p}`} onClick={() => onPageChange(p)}>{p}</Button>
+              : <span key={`gap-${i}`} className="px-1 text-muted">…</span>))}
+            <Button size="icon" variant="ghost" icon={ChevronRight} aria-label="Next page" disabled={page === totalPages} onClick={() => onPageChange(page + 1)} />
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page === 1}
-              className="p-1.5 rounded-md border border-odoo-border hover:bg-odoo-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {Array.from({ length: totalPages }).map((_, idx) => {
-              const currPage = idx + 1;
-              return (
-                <button
-                  key={currPage}
-                  onClick={() => onPageChange(currPage)}
-                  className={`w-7 h-7 font-semibold rounded-md border text-center transition-all-custom ${
-                    page === currPage
-                      ? 'bg-primary border-primary text-white'
-                      : 'border-odoo-border hover:bg-odoo-bg text-odoo-textPrimary'
-                  }`}
-                >
-                  {currPage}
-                </button>
-              );
-            })}
-
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page === totalPages}
-              className="p-1.5 rounded-md border border-odoo-border hover:bg-odoo-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        </nav>
       )}
     </div>
   );

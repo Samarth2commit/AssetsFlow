@@ -1,3 +1,4 @@
+import Button from './ui/Button';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -231,32 +232,32 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pb-20">
         
         {/* Card 1: General Information */}
-        <div className="bg-white p-5 rounded-card border border-odoo-border shadow-sm space-y-4">
-          <div className="flex items-center gap-2 border-b border-odoo-border pb-2">
+        <div className="bg-surface p-5 rounded-card border border-line shadow-sm space-y-4">
+          <div className="flex items-center gap-2 border-b border-line pb-2">
             <Info className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-bold text-odoo-textPrimary">General Information</h3>
+            <h3 className="text-sm font-medium text-fg">General Information</h3>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Asset Name *</label>
-              <input
+              <label htmlFor="registerassetdrawer-1" className="block text-xs font-medium text-muted mb-1">Asset Name *</label>
+              <input id="registerassetdrawer-1"
                 type="text"
                 placeholder='MacBook Pro 16"'
-                className={`w-full px-3 py-2 bg-white border rounded-lg text-sm transition-all-custom focus-ring ${
-                  errors.name ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                className={`w-full px-3 py-2 bg-surface border rounded-lg text-sm transition-all-custom focus-ring ${
+                  errors.name ? 'border-danger-line focus:ring-danger' : 'border-line'
                 }`}
                 {...register('name')}
               />
-              {errors.name && <p className="mt-1 text-xs text-red-500 font-semibold">{errors.name.message}</p>}
+              {errors.name && <p className="mt-1 text-xs text-danger font-semibold">{errors.name.message}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Category *</label>
-                <select
-                  className={`w-full px-3 py-2 bg-white border rounded-lg text-sm focus-ring ${
-                    errors.categoryId ? 'border-red-400' : 'border-odoo-border'
+                <label htmlFor="registerassetdrawer-2" className="block text-xs font-medium text-muted mb-1">Category *</label>
+                <select id="registerassetdrawer-2"
+                  className={`w-full px-3 py-2 bg-surface border rounded-lg text-sm focus-ring ${
+                    errors.categoryId ? 'border-danger-line' : 'border-line'
                   }`}
                   {...register('categoryId')}
                 >
@@ -265,14 +266,14 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
                 </select>
-                {errors.categoryId && <p className="mt-1 text-xs text-red-500 font-semibold">{errors.categoryId.message}</p>}
+                {errors.categoryId && <p className="mt-1 text-xs text-danger font-semibold">{errors.categoryId.message}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Department</label>
+                <label className="block text-xs font-medium text-muted mb-1">Department</label>
                 {user?.role === 'DEPARTMENT_HEAD' ? (
                   <>
-                    <div className="w-full px-3 py-2 bg-odoo-bg border border-odoo-border rounded-lg text-sm text-odoo-textPrimary font-bold">
+                    <div className="w-full px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-fg font-medium">
                       {departments?.find(d => d.id === user.departmentId)?.name || 'Your Department (auto-assigned)'}
                     </div>
                     {/* Hidden input ensures departmentId is always submitted */}
@@ -280,7 +281,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                   </>
                 ) : (
                   <select
-                    className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                    className="control h-10"
                     {...register('departmentId')}
                   >
                     <option value="">None (Global)</option>
@@ -294,9 +295,9 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Condition</label>
-                <select
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                <label htmlFor="registerassetdrawer-3" className="block text-xs font-medium text-muted mb-1">Condition</label>
+                <select id="registerassetdrawer-3"
+                  className="control h-10"
                   {...register('condition')}
                 >
                   <option value="NEW">New</option>
@@ -308,11 +309,11 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Location</label>
-                <input
+                <label htmlFor="registerassetdrawer-4" className="block text-xs font-medium text-muted mb-1">Location</label>
+                <input id="registerassetdrawer-4"
                   type="text"
                   placeholder="HQ - Room 402"
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('location')}
                 />
               </div>
@@ -322,54 +323,54 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
               <input
                 id="isBookable"
                 type="checkbox"
-                className="w-4 h-4 rounded border-odoo-border text-primary focus:ring-primary"
+                className="w-4 h-4 rounded border-line text-primary focus:ring-primary"
                 {...register('isBookable')}
               />
-              <label htmlFor="isBookable" className="text-xs font-bold text-odoo-textPrimary cursor-pointer select-none">
-                Make Bookable (Shared Resource)
+              <label htmlFor="isBookable" className="text-xs font-medium text-fg cursor-pointer select-none">
+                Share through Bookings (it cannot then be allocated to one person)
               </label>
             </div>
           </div>
         </div>
 
         {/* Card 2: Purchase Details */}
-        <div className="bg-white p-5 rounded-card border border-odoo-border shadow-sm space-y-4">
-          <div className="flex items-center gap-2 border-b border-odoo-border pb-2">
+        <div className="bg-surface p-5 rounded-card border border-line shadow-sm space-y-4">
+          <div className="flex items-center gap-2 border-b border-line pb-2">
             <DollarSign className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-bold text-odoo-textPrimary">Purchase Details</h3>
+            <h3 className="text-sm font-medium text-fg">Purchase Details</h3>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Serial / Tag Number</label>
-              <input
+              <label htmlFor="registerassetdrawer-5" className="block text-xs font-medium text-muted mb-1">Serial / Tag Number</label>
+              <input id="registerassetdrawer-5"
                 type="text"
                 placeholder="S/N: C02DF2..."
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="control h-10"
                 {...register('serialNumber')}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Acquisition Cost ($)</label>
-                <input
+                <label htmlFor="registerassetdrawer-6" className="block text-xs font-medium text-muted mb-1">Acquisition Cost ($)</label>
+                <input id="registerassetdrawer-6"
                   type="number"
                   step="0.01"
                   placeholder="2499.00"
-                  className={`w-full px-3 py-2 bg-white border rounded-lg text-sm focus-ring ${
-                    errors.acquisitionCost ? 'border-red-400' : 'border-odoo-border'
+                  className={`w-full px-3 py-2 bg-surface border rounded-lg text-sm focus-ring ${
+                    errors.acquisitionCost ? 'border-danger-line' : 'border-line'
                   }`}
                   {...register('acquisitionCost')}
                 />
-                {errors.acquisitionCost && <p className="mt-1 text-xs text-red-500 font-semibold">{errors.acquisitionCost.message}</p>}
+                {errors.acquisitionCost && <p className="mt-1 text-xs text-danger font-semibold">{errors.acquisitionCost.message}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Purchase Date</label>
-                <input
+                <label htmlFor="registerassetdrawer-7" className="block text-xs font-medium text-muted mb-1">Purchase Date</label>
+                <input id="registerassetdrawer-7"
                   type="date"
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('acquisitionDate')}
                 />
               </div>
@@ -377,21 +378,21 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Manufacturer</label>
-                <input
+                <label htmlFor="registerassetdrawer-8" className="block text-xs font-medium text-muted mb-1">Manufacturer</label>
+                <input id="registerassetdrawer-8"
                   type="text"
                   placeholder="Apple Inc."
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('manufacturer')}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Vendor</label>
-                <input
+                <label htmlFor="registerassetdrawer-9" className="block text-xs font-medium text-muted mb-1">Vendor</label>
+                <input id="registerassetdrawer-9"
                   type="text"
                   placeholder="Best Buy Business"
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('vendor')}
                 />
               </div>
@@ -400,17 +401,17 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
         </div>
 
         {/* Card 3: Warranty Details */}
-        <div className="bg-white p-5 rounded-card border border-odoo-border shadow-sm space-y-4">
-          <div className="flex items-center gap-2 border-b border-odoo-border pb-2">
+        <div className="bg-surface p-5 rounded-card border border-line shadow-sm space-y-4">
+          <div className="flex items-center gap-2 border-b border-line pb-2">
             <ShieldCheck className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-bold text-odoo-textPrimary">Warranty Details</h3>
+            <h3 className="text-sm font-medium text-fg">Warranty Details</h3>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-odoo-textSecondary mb-1 uppercase">Warranty Expiration Date</label>
-            <input
+            <label htmlFor="registerassetdrawer-10" className="block text-xs font-medium text-muted mb-1">Warranty Expiration Date</label>
+            <input id="registerassetdrawer-10"
               type="date"
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
               {...register('warrantyExpiry')}
             />
           </div>
@@ -418,27 +419,27 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
 
         {/* Card 4: Upload Media / Docs (Creation Mode Only) */}
         {!isEditMode && (
-          <div className="bg-white p-5 rounded-card border border-odoo-border shadow-sm space-y-4">
-            <div className="flex items-center gap-2 border-b border-odoo-border pb-2">
+          <div className="bg-surface p-5 rounded-card border border-line shadow-sm space-y-4">
+            <div className="flex items-center gap-2 border-b border-line pb-2">
               <Paperclip className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-bold text-odoo-textPrimary">Media Attachments</h3>
+              <h3 className="text-sm font-medium text-fg">Media Attachments</h3>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-odoo-textSecondary uppercase">Attach Primary File (Photo / Manual / Invoice)</label>
-              <div className="border-2 border-dashed border-odoo-border rounded-xl p-4 flex flex-col items-center justify-center bg-odoo-bg hover:bg-primary-light/10 transition-colors cursor-pointer relative group">
+              <label className="block text-xs font-medium text-muted">Attach Primary File (Photo / Manual / Invoice)</label>
+              <div className="border-2 border-dashed border-line rounded-xl p-4 flex flex-col items-center justify-center bg-canvas hover:bg-primary-light/10 transition-colors cursor-pointer relative group">
                 <input
                   type="file"
                   onChange={handleFileChange}
                   accept=".jpg,.jpeg,.png,.webp,.pdf"
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
-                <FileUp className="w-8 h-8 text-gray-400 group-hover:text-primary transition-colors" />
-                <span className="text-xs font-bold text-odoo-textPrimary mt-2">
+                <FileUp className="w-8 h-8 text-muted group-hover:text-primary transition-colors" />
+                <span className="text-xs font-medium text-fg mt-2">
                   {selectedFile ? selectedFile.name : 'Upload File (PDF / Images up to 5MB)'}
                 </span>
                 {selectedFile && (
-                  <span className="text-[10px] text-green-600 font-semibold mt-1">
+                  <span className="text-xs text-success font-semibold mt-1">
                     Ready to attach ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                   </span>
                 )}
@@ -448,27 +449,27 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
         )}
 
         {/* Remarks Section */}
-        <div className="bg-white p-5 rounded-card border border-odoo-border shadow-sm space-y-3">
-          <label className="block text-xs font-bold text-odoo-textSecondary uppercase">Remarks / Notes</label>
-          <textarea
+        <div className="bg-surface p-5 rounded-card border border-line shadow-sm space-y-3">
+          <label htmlFor="registerassetdrawer-11" className="block text-xs font-medium text-muted">Remarks / Notes</label>
+          <textarea id="registerassetdrawer-11"
             rows="3"
             placeholder="Asset details or configuration notes..."
-            className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+            className="control py-2"
             {...register('remarks')}
           ></textarea>
         </div>
 
         {/* Server Error Panel */}
         {serverError && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-2">
+          <div className="bg-danger-soft border border-danger-line rounded-xl p-4 space-y-2">
             <div className="flex items-start gap-2">
-              <div className="w-4 h-4 mt-0.5 shrink-0 text-red-600">⚠</div>
+              <div className="w-4 h-4 mt-0.5 shrink-0 text-danger">⚠</div>
               <div>
-                <p className="text-xs font-bold text-red-700">{serverError.message}</p>
+                <p className="text-xs font-medium text-danger">{serverError.message}</p>
                 {serverError.errors && serverError.errors.length > 0 && (
                   <ul className="mt-1 space-y-0.5">
                     {serverError.errors.map((e, i) => (
-                      <li key={i} className="text-[11px] text-red-600">
+                      <li key={i} className="text-xs text-danger">
                         {typeof e === 'string' ? e : e.message || JSON.stringify(e)}
                       </li>
                     ))}
@@ -480,23 +481,23 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
         )}
 
         {/* Fixed Footer Buttons */}
-        <div className="fixed bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+        <div className="fixed bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors disabled:opacity-50"
+            className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-bold rounded-lg transition-all-custom disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
+            variant="primary" className="flex-1"
           >
             {isSubmitting && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
             {isEditMode ? 'Save Changes' : 'Register Asset'}
-          </button>
+          </Button>
         </div>
 
       </form>

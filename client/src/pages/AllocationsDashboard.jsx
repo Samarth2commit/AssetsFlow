@@ -6,6 +6,9 @@ import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchDepartments, fetchEmployees } from '../services/lookups';
 
+import { Button, Input, Menu, Select, Textarea } from '../components/ui';
+import TransferAssetModal from '../components/TransferAssetModal';
+import AllocationTabs from '../components/AllocationTabs';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import SearchBar from '../components/SearchBar';
@@ -15,11 +18,7 @@ import Modal from '../components/Modal';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { 
-  ShieldCheck, User, Users, Calendar, Clock, AlertTriangle, 
-  Plus, Search, SlidersHorizontal, ArrowLeftRight, CornerDownLeft, 
-  History, Printer, FileText, CheckCircle2, ChevronRight, FileUp, Info 
-} from 'lucide-react';
+import { Ellipsis, Plus, Search, SlidersHorizontal, ArrowLeftRight, CornerDownLeft, FileText } from 'lucide-react';
 
 export const AllocationsDashboard = () => {
   const { user } = useAuth();
@@ -35,8 +34,8 @@ export const AllocationsDashboard = () => {
   // Search & Params
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parseInt(searchParams.get('page')) || 1;
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   // Local Filter States
   const [statusFilter, setStatusFilter] = useState('');
@@ -50,16 +49,11 @@ export const AllocationsDashboard = () => {
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   
   // Direct Actions Form Modals
-  const [activeActionsDropdown, setActiveActionsDropdown] = useState(null);
   
   // Transfer Modal State
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [transferTarget, setTransferTarget] = useState(null);
-  const [transferTargetEmployeeId, setTransferTargetEmployeeId] = useState('');
-  const [transferReason, setTransferReason] = useState('');
 
   // Return Modal State
-  const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState(null);
   const [returnCondition, setReturnCondition] = useState('GOOD');
   const [returnNotes, setReturnNotes] = useState('');
@@ -83,24 +77,11 @@ export const AllocationsDashboard = () => {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Fetch Dashboard Stats
-  const { data: stats } = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn: async () => {
-      const res = await api.get('/api/employees/dashboard-stats');
-      return res.data.data;
-    },
-    enabled: user?.role === 'ADMIN', // the endpoint is Admin-only
-  });
-
   // Fetch departments & categories
   const { data: departments } = useQuery({
     queryKey: ['lookup', 'departments'],
     queryFn: fetchDepartments,
   });
-
-  // Anyone may be the target of a transfer, including people in other departments
-  const { data: allEmployees } = useQuery({ queryKey: ['lookup', 'employees'], queryFn: () => fetchEmployees() });
 
   // Fetch active employees — scope to dept for DEPARTMENT_HEAD
   const { data: employees } = useQuery({
@@ -150,7 +131,7 @@ export const AllocationsDashboard = () => {
     onSuccess: () => {
       addToast('Asset allocated successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsAllocateOpen(false);
       resetAllocateForm();
     },
@@ -160,31 +141,9 @@ export const AllocationsDashboard = () => {
       if (held?.code === 'ASSET_HELD') {
         // Someone else holds it: offer a transfer to the person just chosen
         const asset = availableAssets?.find((a) => a.id === allocateAssetId);
-        setTransferTarget({ id: held.allocationId, employeeId: held.holderId, asset: { name: `${asset?.name ?? 'this asset'} (held by ${held.holderName})` } });
-        setTransferTargetEmployeeId(allocateEmployeeId);
+        setTransferTarget({ id: held.allocationId, employeeId: held.holderId, assetName: asset?.name ?? 'This asset', holderName: held.holderName, initialEmployeeId: allocateEmployeeId });
         setIsAllocateOpen(false);
-        setIsTransferOpen(true);
       }
-    },
-  });
-
-  // Transfer Mutation
-  const transferMutation = useMutation({
-    mutationFn: async (payload) => {
-      const res = await api.post('/api/allocations/transfers', payload);
-      return res.data.data;
-    },
-    onSuccess: () => {
-      addToast('Transfer request submitted successfully. Target Allocation status is pending.', 'success');
-      queryClient.invalidateQueries({ queryKey: ['allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      setIsTransferOpen(false);
-      setTransferTarget(null);
-      setTransferTargetEmployeeId('');
-      setTransferReason('');
-    },
-    onError: (err) => {
-      addToast(err.response?.data?.message || 'Failed to submit transfer request', 'error');
     },
   });
 
@@ -239,8 +198,7 @@ export const AllocationsDashboard = () => {
       });
       addToast('Return request raised successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      setIsReturnOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setReturnTarget(null);
       setReturnNotes('');
       setReturnPhoto(null);
@@ -251,56 +209,49 @@ export const AllocationsDashboard = () => {
     }
   };
 
-  const formattedStats = [
-    { label: 'Active Allocations', value: stats?.activeAllocations || 0, icon: ShieldCheck, color: 'text-primary bg-primary-light/10 border-primary/20' },
-    { label: 'Pending Transfers', value: stats?.pendingTransfers || 0, icon: ArrowLeftRight, color: 'text-yellow-600 bg-yellow-50 border-yellow-200' },
-    { label: 'Overdue Returns', value: stats?.overdueReturns || 0, icon: AlertTriangle, color: 'text-red-600 bg-red-50 border-red-200' },
-    { label: 'Assets Due Today', value: stats?.assetsDueToday || 0, icon: Calendar, color: 'text-blue-600 bg-blue-50 border-blue-200' },
-  ];
-
   const tableColumns = [
     {
-      header: 'Asset Specifications',
+      header: 'Asset',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.asset.name}</span>
-          <span className="font-mono text-[10px] bg-primary-light/10 border border-primary/20 text-primary px-1.5 py-0.5 rounded">
+          <span className="font-medium text-fg block">{row.asset.name}</span>
+          <span className="asset-tag">
             {row.asset.assetTag}
           </span>
         </div>
       ),
     },
     {
-      header: 'Employee Holder',
+      header: 'Held by',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.employee.name}</span>
-          <span className="text-[10px] text-odoo-textSecondary block">{row.employee.email}</span>
+          <span className="font-medium text-fg block">{row.employee.name}</span>
+          <span className="text-xs text-muted block">{row.employee.email}</span>
         </div>
       ),
     },
     {
-      header: 'Department Snapshot',
+      header: 'Department',
       accessor: (row) => (
-        <span className="font-semibold text-xs text-odoo-textSecondary">
+        <span className="font-semibold text-xs text-muted">
           {row.department.name} ({row.department.code})
         </span>
       ),
     },
     {
-      header: 'Allocated Date',
+      header: 'Since',
       accessor: (row) => <span className="text-xs">{new Date(row.allocatedDate).toLocaleDateString()}</span>,
     },
     {
-      header: 'Expected Return',
+      header: 'Due back',
       accessor: (row) => (
-        <span className={`text-xs ${row.isOverdue ? 'text-red-600 font-bold' : ''}`}>
-          {row.expectedReturnDate ? new Date(row.expectedReturnDate).toLocaleDateString() : 'Global Policy (No limit)'}
+        <span className={`text-xs ${row.isOverdue ? 'text-danger font-medium' : ''}`}>
+          {row.expectedReturnDate ? new Date(row.expectedReturnDate).toLocaleDateString() : 'No date set'}
         </span>
       ),
     },
     {
-      header: 'Allocation Status',
+      header: 'Status',
       accessor: (row) => {
         let type = 'neutral';
         if (row.status === 'ACTIVE') type = 'success';
@@ -312,71 +263,19 @@ export const AllocationsDashboard = () => {
     {
       header: 'Actions',
       accessor: (row) => {
-        const isOpen = activeActionsDropdown === row.id;
-        const isActiveOrOverdue = row.status === 'ACTIVE' || row.status === 'OVERDUE';
-        const isSelfAllocated = row.employeeId === user?.uuid;
-
+        const canAct = ['ACTIVE', 'OVERDUE'].includes(row.status) && (isAdminOrManager || isDeptHead || row.employeeId === user?.uuid);
         return (
-          <div className="relative">
-            <button
-              onClick={() => setActiveActionsDropdown(isOpen ? null : row.id)}
-              className="p-1 hover:bg-gray-100 rounded-md transition-colors"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-odoo-textSecondary" />
-            </button>
-
-            {isOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setActiveActionsDropdown(null)}></div>
-                <div className="absolute right-0 mt-1 w-44 bg-white border border-odoo-border rounded-xl shadow-lg z-20 py-1 overflow-hidden divide-y divide-odoo-border text-xs">
-                  <div>
-                    <button
-                      onClick={() => {
-                        navigate(`/assets/${row.assetId}`);
-                        setActiveActionsDropdown(null);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-odoo-textPrimary"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      View Asset Specifications
-                    </button>
-                  </div>
-                  {isActiveOrOverdue && (
-                    <div>
-                      {/* Admins, managers, dept heads, and the self-holder can request transfer */}
-                      {(isAdminOrManager || isDeptHead || isSelfAllocated) && (
-                        <button
-                          onClick={() => {
-                            setTransferTarget(row);
-                            setIsTransferOpen(true);
-                            setActiveActionsDropdown(null);
-                          }}
-                          className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-primary font-semibold"
-                        >
-                          <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
-                          Request Transfer
-                        </button>
-                      )}
-                      {/* Admins, managers, dept heads, and self holder can return */}
-                      {(isAdminOrManager || isDeptHead || isSelfAllocated) && (
-                        <button
-                          onClick={() => {
-                            setReturnTarget(row);
-                            setIsReturnOpen(true);
-                            setActiveActionsDropdown(null);
-                          }}
-                          className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-orange-600 font-semibold"
-                        >
-                          <CornerDownLeft className="w-3.5 h-3.5 text-orange-600" />
-                          Request Return
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+          <Menu
+            variant="ghost"
+            size="icon"
+            icon={Ellipsis}
+            aria-label={`Actions for ${row.asset?.assetTag}`}
+            items={[
+              { label: 'Open asset', icon: FileText, to: `/assets/${row.assetId}` },
+              canAct && { label: 'Request transfer', icon: ArrowLeftRight, onSelect: () => { setTransferTarget({ ...row, assetName: row.asset.name, holderName: row.employee?.name ?? 'someone else' }); } },
+              canAct && { label: 'Request return', icon: CornerDownLeft, onSelect: () => { setReturnTarget(row); } },
+            ].filter(Boolean)}
+          />
         );
       },
     },
@@ -384,48 +283,12 @@ export const AllocationsDashboard = () => {
 
   return (
     <DashboardLayout
-      title="Asset Allocation & Transfer"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocation & Transfer' }]}
+      title="Allocations"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
-        {/* Navigation Tabs Header */}
-        <div className="border-b border-odoo-border flex gap-4 overflow-x-auto shrink-0 bg-white p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold bg-primary text-white shadow-sm flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Allocation Dashboard</span>
-          </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4" />
-            <span>Transfer Requests</span>
-          </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <CornerDownLeft className="w-4 h-4" />
-            <span>Return Requests</span>
-          </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <History className="w-4 h-4" />
-            <span>Allocation History</span>
-          </Link>
-        </div>
-
-        {/* Dashboard Statistics Panels */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats && formattedStats.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div key={idx} className="bg-white border border-odoo-border rounded-card p-5 flex items-center justify-between shadow-sm">
-                <div className="space-y-1">
-                  <span className="text-xs text-odoo-textSecondary font-semibold block">{item.label}</span>
-                  <span className="text-2xl font-black text-odoo-textPrimary">{item.value}</span>
-                </div>
-                <div className={`p-3.5 rounded-xl border ${item.color}`}>
-                  <Icon className="w-5.5 h-5.5" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <AllocationTabs />
 
         {/* List Operations panel */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -433,33 +296,32 @@ export const AllocationsDashboard = () => {
             <SearchBar
               value={search}
               onChange={setSearch}
-              placeholder="Search holder name, asset specifications, tag, serial number..."
+              placeholder="Asset, tag, serial number or person"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
+            <Button
               onClick={() => setIsAdvancedOpen(true)}
-              className="px-4 py-2.5 bg-white border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
             >
               <SlidersHorizontal className="w-4 h-4 text-primary" />
-              <span>Filter Options</span>
-            </button>
+              <span>Filters</span>
+            </Button>
 
             {canAllocate && (
-              <button
+              <Button
                 onClick={() => setIsAllocateOpen(true)}
-                className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-lg text-sm flex items-center gap-2 transition-all-custom shadow-md"
+                variant="primary"
               >
                 <Plus className="w-4.5 h-4.5" />
-                <span>Allocate Asset</span>
-              </button>
+                <span>Allocate asset</span>
+              </Button>
             )}
           </div>
         </div>
 
         {/* Allocations Table */}
-        <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-6">
               <LoadingSkeleton rows={5} />
@@ -480,15 +342,15 @@ export const AllocationsDashboard = () => {
       <Drawer
         isOpen={isAllocateOpen}
         onClose={() => { setIsAllocateOpen(false); resetAllocateForm(); }}
-        title="Direct Allocate Asset"
+        title="Allocate an asset"
       >
-        <form onSubmit={handleAllocateSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleAllocateSubmit} className="space-y-4 text-sm">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Available Asset *</label>
-            <select
+            <label htmlFor="allocationsdashboard-1" className="block font-medium text-muted mb-1.5">Asset *</label>
+            <select id="allocationsdashboard-1"
               value={allocateAssetId}
               onChange={(e) => setAllocateAssetId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Asset</option>
@@ -501,11 +363,11 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Employee Holder *</label>
-            <select
+            <label htmlFor="allocationsdashboard-2" className="block font-medium text-muted mb-1.5">Employee *</label>
+            <select id="allocationsdashboard-2"
               value={allocateEmployeeId}
               onChange={(e) => setAllocateEmployeeId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Employee</option>
@@ -518,11 +380,11 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Department Snapshot *</label>
-            <select
+            <label htmlFor="allocationsdashboard-3" className="block font-medium text-muted mb-1.5">Department *</label>
+            <select id="allocationsdashboard-3"
               value={allocateDepartmentId}
               onChange={(e) => setAllocateDepartmentId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Department</option>
@@ -532,15 +394,15 @@ export const AllocationsDashboard = () => {
                 </option>
               ))}
             </select>
-            <span className="text-[10px] text-gray-400 mt-1 block">Preserved for historical reports. Auto-filled from employee settings.</span>
+            <span className="text-xs text-muted mt-1 block">Filled in from the person. Kept for reports, even if they move later.</span>
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Condition at Allocation</label>
-            <select
+            <label htmlFor="allocationsdashboard-4" className="block font-medium text-muted mb-1.5">Condition at Allocation</label>
+            <select id="allocationsdashboard-4"
               value={conditionAtAllocation}
               onChange={(e) => setConditionAtAllocation(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="NEW">New</option>
               <option value="GOOD">Good</option>
@@ -551,22 +413,22 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Expected Return Date</label>
-            <input
+            <label htmlFor="allocationsdashboard-5" className="block font-medium text-muted mb-1.5">Expected Return Date</label>
+            <input id="allocationsdashboard-5"
               type="date"
               value={expectedReturnDate}
               onChange={(e) => setExpectedReturnDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Remarks / Notes</label>
-            <textarea
+            <label htmlFor="allocationsdashboard-6" className="block font-medium text-muted mb-1.5">Remarks / Notes</label>
+            <textarea id="allocationsdashboard-6"
               rows="3"
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control py-2"
             ></textarea>
           </div>
 
@@ -574,17 +436,17 @@ export const AllocationsDashboard = () => {
             <button
               type="button"
               onClick={() => { setIsAllocateOpen(false); resetAllocateForm(); }}
-              className="flex-1 py-2 border border-odoo-border rounded-lg text-sm font-bold text-odoo-textPrimary hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2 border border-line rounded-lg text-sm font-medium text-fg hover:bg-sunken transition-colors"
             >
               Cancel
             </button>
-            <button
+            <Button
               type="submit"
               disabled={allocateMutation.isPending}
-              className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50"
+              variant="primary" className="flex-1"
             >
-              Allocate Now
-            </button>
+              Allocate
+            </Button>
           </div>
         </form>
       </Drawer>
@@ -595,16 +457,16 @@ export const AllocationsDashboard = () => {
         onClose={() => setIsAdvancedOpen(false)}
         title="Advanced Allocation Filters"
       >
-        <div className="p-6 space-y-4 text-xs">
+        <div className="space-y-4 text-sm">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Allocation Status</label>
-            <select
+            <label htmlFor="allocationsdashboard-7" className="block font-medium text-muted mb-1">Allocation Status</label>
+            <select id="allocationsdashboard-7"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="">All Statuses</option>
-              <option value="ACTIVE">ACTIVE (In Use)</option>
+              <option value="ACTIVE">In use</option>
               <option value="TRANSFER_PENDING">TRANSFER_PENDING (Moving)</option>
               <option value="OVERDUE">OVERDUE</option>
               <option value="RETURNED">RETURNED (Closed)</option>
@@ -614,11 +476,11 @@ export const AllocationsDashboard = () => {
 
           {user?.role !== 'DEPARTMENT_HEAD' && (
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Department</label>
-              <select
+              <label htmlFor="allocationsdashboard-8" className="block font-medium text-muted mb-1">Department</label>
+              <select id="allocationsdashboard-8"
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="control h-10"
               >
                 <option value="">All Departments</option>
                 {departments?.map(d => (
@@ -629,11 +491,11 @@ export const AllocationsDashboard = () => {
           )}
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Allocated Holder (Employee)</label>
-            <select
+            <label htmlFor="allocationsdashboard-9" className="block font-medium text-muted mb-1">Held by</label>
+            <select id="allocationsdashboard-9"
               value={empFilter}
               onChange={(e) => setEmpFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="">All Employees</option>
               {employees?.map(emp => (
@@ -643,22 +505,22 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Date Range Start</label>
-            <input
+            <label htmlFor="allocationsdashboard-10" className="block font-medium text-muted mb-1">Date Range Start</label>
+            <input id="allocationsdashboard-10"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Date Range End</label>
-            <input
+            <label htmlFor="allocationsdashboard-11" className="block font-medium text-muted mb-1">Date Range End</label>
+            <input id="allocationsdashboard-11"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
@@ -671,152 +533,51 @@ export const AllocationsDashboard = () => {
                 setStartDate('');
                 setEndDate('');
               }}
-              className="flex-1 py-2 border border-odoo-border rounded-lg text-sm font-bold text-odoo-textPrimary hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2 border border-line rounded-lg text-sm font-medium text-fg hover:bg-sunken transition-colors"
             >
               Reset
             </button>
-            <button
+            <Button
               onClick={() => setIsAdvancedOpen(false)}
-              className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-bold transition-colors"
+              variant="primary" className="flex-1"
             >
               Apply
-            </button>
+            </Button>
           </div>
         </div>
       </Drawer>
 
-      {/* Transfer Request Dialog Modal */}
-      {isTransferOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsTransferOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
-              Initiate Transfer for {transferTarget?.asset.name}
-            </h3>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">New Proposed Employee Holder *</label>
-                <select
-                  value={transferTargetEmployeeId}
-                  onChange={(e) => setTransferTargetEmployeeId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
-                  required
-                >
-                  <option value="">Select Employee</option>
-                  {allEmployees?.filter(e => e.uuid !== transferTarget?.employeeId).map(emp => (
-                    <option key={emp.uuid} value={emp.uuid}>
-                      {employeeLabel(emp)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Transfer Reason / Remarks *</label>
-                <textarea
-                  rows="3"
-                  placeholder="Specify reason for moving this asset..."
-                  value={transferReason}
-                  onChange={(e) => setTransferReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
-                ></textarea>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsTransferOpen(false)}
-                className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!transferTargetEmployeeId || !transferReason.trim() || transferMutation.isPending}
-                onClick={() => transferMutation.mutate({
-                  allocationId: transferTarget.id,
-                  requestedToId: transferTargetEmployeeId,
-                  reason: transferReason.trim()
-                })}
-                className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-bold rounded-lg transition-colors disabled:opacity-50"
-              >
-                Submit Request
-              </button>
-            </div>
-          </div>
-        </div>
+      {transferTarget && (
+        <TransferAssetModal
+          assetName={transferTarget.assetName}
+          holderName={transferTarget.holderName}
+          allocation={transferTarget}
+          initialEmployeeId={transferTarget.initialEmployeeId}
+          onClose={() => setTransferTarget(null)}
+        />
       )}
 
-      {/* Return Request Inspection Modal */}
-      {isReturnOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsReturnOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
-              Initiate Return Request for {returnTarget?.asset.name}
-            </h3>
-
-            <form onSubmit={handleReturnSubmit} className="space-y-3">
-              <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Inspection Return Condition *</label>
-                <select
-                  value={returnCondition}
-                  onChange={(e) => setReturnCondition(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
-                  required
-                >
-                  <option value="EXCELLENT">Excellent</option>
-                  <option value="GOOD">Good</option>
-                  <option value="DAMAGED">Damaged (Direct route to maintenance)</option>
-                  <option value="NEEDS_REPAIR">Needs Repair (Direct route to maintenance)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Upload Attachment / Inspection Photo</label>
-                <input
-                  type="file"
-                  onChange={(e) => setReturnPhoto(e.target.files[0])}
-                  accept=".jpg,.jpeg,.png,.webp,.pdf"
-                  className="w-full text-xs border border-odoo-border rounded-lg p-2 focus-ring file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary-light file:text-primary file:cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Inspection Notes *</label>
-                <textarea
-                  rows="3"
-                  placeholder="Specify condition details, scratches or remarks..."
-                  value={returnNotes}
-                  onChange={(e) => setReturnNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
-                  required
-                ></textarea>
-              </div>
-
-              <div className="flex gap-3 pt-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsReturnOpen(false)}
-                  className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!returnNotes.trim() || isSubmittingReturn}
-                  className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-bold rounded-lg transition-colors disabled:opacity-50"
-                >
-                  Raise Request
-                </button>
-              </div>
-            </form>
+      <Modal isOpen={Boolean(returnTarget)} onClose={() => setReturnTarget(null)} title={`Request return of ${returnTarget?.asset.name}`}>
+        <form onSubmit={handleReturnSubmit} className="space-y-4">
+          <Select
+            label="Condition"
+            hint={['DAMAGED', 'NEEDS_REPAIR'].includes(returnCondition) ? 'A repair ticket will be opened when it is returned.' : undefined}
+            value={returnCondition}
+            onChange={(e) => setReturnCondition(e.target.value)}
+          >
+            <option value="EXCELLENT">Excellent</option>
+            <option value="GOOD">Good</option>
+            <option value="DAMAGED">Damaged</option>
+            <option value="NEEDS_REPAIR">Needs repair</option>
+          </Select>
+          <Input label="Photo or document" hint="Optional" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setReturnPhoto(e.target.files[0])} />
+          <Textarea label="Notes" hint="Scratches, missing parts or anything else worth knowing." required value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} />
+          <div className="flex justify-end gap-2 pt-1">
+            <Button onClick={() => setReturnTarget(null)}>Close</Button>
+            <Button type="submit" variant="primary" loading={isSubmittingReturn} disabled={!returnNotes.trim()}>Request return</Button>
           </div>
-        </div>
-      )}
-
+        </form>
+      </Modal>
     </DashboardLayout>
   );
 };

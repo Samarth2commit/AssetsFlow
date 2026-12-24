@@ -2,7 +2,6 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import departmentService from './department.service.js';
-import { OPEN_ALLOCATION, overdueCutoff } from './assetState.js';
 
 class EmployeeService {
   /**
@@ -17,7 +16,7 @@ class EmployeeService {
     const where = {};
 
     if (departmentId) {
-      where.departmentId = departmentId;
+      where.departmentId = departmentId === 'none' ? null : departmentId;
     }
     if (role) {
       where.role = role;
@@ -129,7 +128,7 @@ class EmployeeService {
     }
 
     // Otherwise standard update
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If they were previously a department head, unlink them from the department headId first
       if (employee.role === 'DEPARTMENT_HEAD') {
         await tx.department.updateMany({
@@ -138,7 +137,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: { role },
       });
@@ -151,8 +150,9 @@ class EmployeeService {
         metadata: { name: employee.name, before: employee.role, after: role },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**
@@ -172,7 +172,7 @@ class EmployeeService {
       }
     }
 
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If the employee was a DEPARTMENT_HEAD, moving them to a new department
       // demotes them back to EMPLOYEE unless they are specifically assigned as head of the new department
       let finalRole = employee.role;
@@ -185,7 +185,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: {
           departmentId: departmentId || null,
@@ -205,8 +205,9 @@ class EmployeeService {
         },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**
@@ -228,7 +229,7 @@ class EmployeeService {
       await this.assertAtLeastOneAdmin(uuid);
     }
 
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If deactivating and they are a Department Head, remove them from being head
       if (status === 'INACTIVE' && employee.role === 'DEPARTMENT_HEAD') {
         await tx.department.updateMany({
@@ -237,7 +238,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: { status },
       });
@@ -250,8 +251,9 @@ class EmployeeService {
         metadata: { name: employee.name, status },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**
@@ -269,142 +271,6 @@ class EmployeeService {
     if (activeAdmins <= 1) {
       throw new ApiError(400, 'Cannot demote or deactivate: at least one active Admin must remain.');
     }
-  }
-
-  /**
-   * Retrieve counts for dashboard metrics.
-   */
-  async getDashboardStats() {
-    const today = new Date();
-    const startOfToday = new Date(today);
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date(today);
-    endOfToday.setHours(23, 59, 59, 999);
-
-    const [
-      totalDepartments, totalCategories, totalEmployees, departmentHeads, assetManagers,
-      activeAllocations, pendingTransfers, overdueReturns, assetsDueToday, recentAllocations,
-      resourcesBookedToday, availableResources, pendingMaintenance, assetsUnderMaintenance, maintenanceCompletedToday,
-      activeAudits, pendingVerification, missingAssets, damagedAssets, closedAudits,
-      recentActivity, latestNotifications, pendingAuditsList
-    ] = await Promise.all([
-      prisma.department.count({ where: { deletedAt: null } }),
-      prisma.category.count({}),
-      prisma.user.count({}),
-      prisma.user.count({ where: { role: 'DEPARTMENT_HEAD', status: 'ACTIVE' } }),
-      prisma.user.count({ where: { role: 'ASSET_MANAGER', status: 'ACTIVE' } }),
-      prisma.allocation.count({ where: { status: 'ACTIVE' } }),
-      prisma.transferRequest.count({ where: { status: 'REQUESTED' } }),
-      prisma.allocation.count({
-        where: {
-          OR: [
-            { status: 'OVERDUE' },
-            {
-              status: { in: OPEN_ALLOCATION },
-              expectedReturnDate: { lt: overdueCutoff() }
-            }
-          ]
-        }
-      }),
-      prisma.allocation.count({
-        where: {
-          status: 'ACTIVE',
-          expectedReturnDate: {
-            gte: startOfToday,
-            lte: endOfToday,
-          }
-        }
-      }),
-      prisma.allocation.findMany({
-        take: 5,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          asset: { select: { name: true, assetTag: true } },
-          employee: { select: { name: true } },
-        }
-      }),
-      prisma.booking.count({
-        where: {
-          status: { in: ['UPCOMING', 'ONGOING'] },
-          startDateTime: { lte: endOfToday },
-          endDateTime: { gte: startOfToday },
-        }
-      }),
-      prisma.resource.count({
-        where: {
-          status: 'ACTIVE',
-          bookable: true,
-        }
-      }),
-      prisma.maintenanceRequest.count({
-        where: {
-          status: 'PENDING',
-        }
-      }),
-      prisma.asset.count({
-        where: {
-          status: 'UNDER_MAINTENANCE',
-        }
-      }),
-      prisma.maintenanceRequest.count({
-        where: {
-          status: 'RESOLVED',
-          completedAt: {
-            gte: startOfToday,
-            lte: endOfToday,
-          }
-        }
-      }),
-      prisma.auditCycle.count({ where: { status: 'ACTIVE' } }),
-      prisma.auditItem.count({ where: { status: 'NOT_VERIFIED', auditCycle: { status: 'ACTIVE' } } }),
-      prisma.asset.count({ where: { status: 'LOST' } }),
-      prisma.auditItem.count({ where: { status: 'DAMAGED' } }),
-      prisma.auditCycle.count({ where: { status: 'CLOSED' } }),
-      prisma.activityLog.findMany({
-        take: 5,
-        orderBy: { createdAt: 'desc' },
-        include: { user: { select: { name: true } } }
-      }),
-      prisma.notification.findMany({
-        take: 5,
-        orderBy: { createdAt: 'desc' }
-      }),
-      prisma.auditCycle.findMany({
-        where: { status: 'ACTIVE' },
-        take: 5,
-        include: {
-          assignments: {
-            include: { auditor: { select: { name: true } } }
-          }
-        }
-      })
-    ]);
-
-    return {
-      totalDepartments,
-      totalCategories,
-      totalEmployees,
-      departmentHeads,
-      assetManagers,
-      activeAllocations,
-      pendingTransfers,
-      overdueReturns,
-      assetsDueToday,
-      recentAllocations,
-      resourcesBookedToday,
-      availableResources,
-      pendingMaintenance,
-      assetsUnderMaintenance,
-      maintenanceCompletedToday,
-      activeAudits,
-      pendingVerification,
-      missingAssets,
-      damagedAssets,
-      closedAudits,
-      recentActivity,
-      latestNotifications,
-      pendingAuditsList
-    };
   }
 }
 

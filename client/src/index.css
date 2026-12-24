@@ -2,17 +2,179 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens. Colours are RGB channels so Tailwind can apply opacity. */
+:root {
+  color-scheme: light;
+  --canvas: 244 243 247;
+  --surface: 255 255 255;
+  --sunken: 238 236 242;
+  --line: 222 218 229;
+  --line-strong: 135 127 148;
+  --fg: 30 25 38;
+  --muted: 92 84 104;
+  --primary: 131 48 104;
+  --primary-hover: 106 36 83;
+  --primary-soft: 248 234 243;
+  --primary-text: 122 42 96;
+
+  /* Status only, never decoration */
+  --success: 18 104 58;   --success-soft: 224 245 232; --success-line: 164 217 184;
+  --warning: 138 77 0;    --warning-soft: 255 241 214; --warning-line: 240 205 138;
+  --danger: 178 32 32;    --danger-soft: 254 233 231;  --danger-line: 244 184 179;
+  --info: 24 84 168;      --info-soft: 227 239 254;    --info-line: 170 203 244;
+
+  /* The frame stays dark in both modes */
+  --frame: 44 24 44;
+  --frame-hover: 66 40 65;
+  --frame-text: 221 206 220;
+
+  --radius-card: 10px;
+  --radius-control: 7px;
+  --shadow-raised: 0 1px 2px rgb(30 25 38 / 0.07);
+  --shadow-overlay: 0 12px 32px rgb(30 25 38 / 0.2);
+  --shell-header: 3.5rem;
+  --shell-sidebar: 14rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: 23 20 29;
+  --surface: 33 29 41;
+  --sunken: 45 40 55;
+  --line: 61 55 73;
+  --line-strong: 139 130 154;
+  --fg: 241 238 245;
+  --muted: 182 174 195;
+  --primary: 168 66 135;
+  --primary-hover: 186 82 152;
+  --primary-soft: 72 36 62;
+  --primary-text: 246 176 221;
+
+  --success: 125 220 160; --success-soft: 22 57 38; --success-line: 42 100 67;
+  --warning: 250 198 104; --warning-soft: 66 48 14; --warning-line: 117 87 28;
+  --danger: 255 163 155;  --danger-soft: 78 30 32;  --danger-line: 136 56 56;
+  --info: 149 197 255;    --info-soft: 24 49 84;    --info-line: 46 88 143;
+
+  --frame: 16 12 20;
+  --frame-hover: 45 32 48;
+  --frame-text: 206 193 208;
+
+  --shadow-raised: none;
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.55);
+}
+
 @layer base {
   body {
-    font-family: 'Outfit', 'Inter', sans-serif;
+    @apply bg-canvas text-fg font-sans text-sm antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary-text));
+    outline-offset: 2px;
   }
 }
 
-/* Micro-animations and custom effects */
-.transition-all-custom {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+@layer components {
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+  }
+
+  /* Used by every text field, select and textarea */
+  .control {
+    @apply w-full rounded-control border border-line-strong bg-surface px-3 text-sm text-fg placeholder:text-muted
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60;
+  }
+
+  .control[aria-invalid='true'] {
+    @apply border-danger focus:ring-danger;
+  }
+
+  /* An asset tag looks like the physical label it refers to */
+  .asset-tag {
+    @apply relative inline-block whitespace-nowrap rounded border border-line-strong bg-surface py-px pl-4 pr-1.5 font-mono text-xs font-medium text-fg;
+  }
+
+  .asset-tag::before {
+    content: '';
+    @apply absolute left-1.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-line-strong;
+  }
 }
 
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+/* On phones a table becomes a list: one block per row, each value beside its column name */
+@media (max-width: 767px) {
+  .list-table,
+  .list-table tbody {
+    display: block;
+  }
+  .list-table thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .list-table tr {
+    display: block;
+    padding: 0.75rem 1rem;
+  }
+  .list-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .list-table td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    @apply text-xs text-muted;
+  }
+  .list-table td.list-title {
+    text-align: left;
+  }
+  .list-table td.list-title::before {
+    display: none;
+  }
+}
+
+.transition-all-custom {
+  transition: all 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print the audit report alone, at full length */
+@media print {
+  body:has(#print-area) * {
+    visibility: hidden;
+  }
+  body:has(#print-area) #print-area,
+  body:has(#print-area) #print-area * {
+    visibility: visible;
+  }
+  body:has(#print-area) #root > * {
+    height: 0;
+  }
+  body:has(#print-area) [role='dialog'],
+  body:has(#print-area) [role='dialog'] * {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  #print-area {
+    position: absolute;
+    inset: 0 0 auto;
+  }
 }

@@ -1,3 +1,4 @@
+import { Button, Facts, Modal, Textarea } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -6,15 +7,14 @@ import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { fileUrl } from '../services/files';
 
+import AllocationTabs from '../components/AllocationTabs';
+import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { 
-  ShieldCheck, ArrowLeftRight, CornerDownLeft, History, 
-  Check, X, Eye, FileText, Calendar, Image as ImageIcon, AlertTriangle 
-} from 'lucide-react';
+import { Eye, AlertTriangle } from 'lucide-react';
 
 export const ReturnRequests = () => {
   const { user } = useAuth();
@@ -49,7 +49,7 @@ export const ReturnRequests = () => {
     onSuccess: () => {
       addToast('Return request approved. Asset status synchronized and allocation closed.', 'success');
       queryClient.invalidateQueries({ queryKey: ['return-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsReviewOpen(false);
       setReviewTarget(null);
     },
@@ -67,7 +67,7 @@ export const ReturnRequests = () => {
     onSuccess: () => {
       addToast('Return request rejected successfully.', 'success');
       queryClient.invalidateQueries({ queryKey: ['return-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsReviewOpen(false);
       setReviewTarget(null);
       setRejectReason('');
@@ -96,8 +96,8 @@ export const ReturnRequests = () => {
       header: 'Asset Details',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.asset.name}</span>
-          <span className="font-mono text-[10px] text-primary">{row.asset.assetTag}</span>
+          <span className="font-medium text-fg block">{row.asset.name}</span>
+          <span className="asset-tag">{row.asset.assetTag}</span>
         </div>
       ),
     },
@@ -105,17 +105,17 @@ export const ReturnRequests = () => {
       header: 'Requested By',
       accessor: (row) => (
         <div>
-          <span className="font-semibold block text-odoo-textPrimary">{row.requestedBy.name}</span>
-          <span className="text-[10px] text-gray-400 block">{row.requestedBy.email}</span>
+          <span className="font-semibold block text-fg">{row.requestedBy.name}</span>
+          <span className="text-xs text-muted block">{row.requestedBy.email}</span>
         </div>
       ),
     },
     {
       header: 'Condition Recorded',
       accessor: (row) => {
-        let textClass = 'text-emerald-700 font-bold';
+        let textClass = 'text-success font-medium';
         if (row.condition === 'DAMAGED' || row.condition === 'NEEDS_REPAIR') {
-          textClass = 'text-red-600 font-bold flex items-center gap-1';
+          textClass = 'text-danger font-medium flex items-center gap-1';
         }
         return (
           <span className={textClass}>
@@ -153,7 +153,7 @@ export const ReturnRequests = () => {
               setShowRejectForm(false);
               setRejectReason('');
             }}
-            className="p-1.5 bg-gray-50 border border-odoo-border hover:bg-gray-100 rounded-lg text-odoo-textSecondary flex items-center gap-1 text-[11px]"
+            className="p-1.5 bg-sunken border border-line hover:bg-sunken rounded-lg text-muted flex items-center gap-1 text-xs"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{isPending && isAdminOrManager ? 'Review & Resolve' : 'Details'}</span>
@@ -165,33 +165,15 @@ export const ReturnRequests = () => {
 
   return (
     <DashboardLayout
-      title="Asset Return Inspection Requests"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations & Transfers', path: '/allocations' }, { label: 'Return Requests' }]}
+      title="Return requests"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations', path: '/allocations' }, { label: 'Return Requests' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
-        {/* Navigation Tabs Header */}
-        <div className="border-b border-odoo-border flex gap-4 overflow-x-auto shrink-0 bg-white p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Allocation Dashboard</span>
-          </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4" />
-            <span>Transfer Requests</span>
-          </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold bg-primary text-white shadow-sm flex items-center gap-2">
-            <CornerDownLeft className="w-4 h-4" />
-            <span>Return Requests</span>
-          </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
-            <History className="w-4 h-4" />
-            <span>Allocation History</span>
-          </Link>
-        </div>
+        <AllocationTabs />
 
         {/* Listings Table */}
-        <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-6">
               <LoadingSkeleton rows={5} />
@@ -208,135 +190,44 @@ export const ReturnRequests = () => {
 
       </div>
 
-      {/* Review Modal Dialog */}
       {isReviewOpen && reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsReviewOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
-              Return Request Review
-            </h3>
-
-            <div className="divide-y divide-odoo-border text-odoo-textSecondary">
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Asset:</span>
-                <span className="font-bold text-odoo-textPrimary">{reviewTarget.asset.name} ({reviewTarget.asset.assetTag})</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Requested By:</span>
-                <span>{reviewTarget.requestedBy.name}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Condition Reported:</span>
-                <span className={`font-bold ${reviewTarget.condition === 'GOOD' || reviewTarget.condition === 'EXCELLENT' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {reviewTarget.condition}
-                </span>
-              </div>
-              <div className="py-2.5 flex flex-col gap-1">
-                <span className="font-semibold block">Employee Return Notes:</span>
-                <div className="bg-odoo-bg border border-odoo-border p-2.5 rounded-lg text-odoo-textPrimary">
-                  {reviewTarget.notes || 'No notes provided.'}
-                </div>
-              </div>
-
-              {reviewTarget.photoUrl && (
-                <div className="py-2.5 space-y-1.5">
-                  <span className="font-semibold block">Inspection Attachment Photo:</span>
-                  <a
-                    href={fileUrl(reviewTarget.photoUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-primary hover:underline font-bold"
-                  >
-                    <ImageIcon className="w-4 h-4" />
-                    <span>View Full Image Attachment</span>
-                  </a>
-                  <div className="border border-odoo-border rounded-lg overflow-hidden max-h-48 flex justify-center bg-gray-50">
-                    <img
-                      src={fileUrl(reviewTarget.photoUrl)}
-                      alt="Inspection attachment"
-                      className="object-contain max-h-full"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {reviewTarget.status === 'REJECTED' && (
-                <div className="py-2.5 flex flex-col gap-1">
-                  <span className="font-semibold text-rose-600 block">Rejection Reason:</span>
-                  <div className="bg-rose-50 border border-rose-100 p-2.5 rounded-lg text-rose-800">
-                    {reviewTarget.rejectedReason || 'No remarks specified.'}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Review actions form */}
-            {reviewTarget.status === 'REQUESTED' && isAdminOrManager && (
-              <div className="pt-2 border-t border-odoo-border space-y-3">
-                {!showRejectForm ? (
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => handleApprove(reviewTarget.id)}
-                      disabled={approveMutation.isPending}
-                      className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Approve Return</span>
-                    </button>
-                    <button
-                      onClick={() => setShowRejectForm(true)}
-                      className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-sm transition-colors flex items-center justify-center gap-2"
-                    >
-                      <X className="w-4 h-4" />
-                      <span>Reject Return</span>
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleRejectSubmit} className="space-y-3">
-                    <div>
-                      <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Rejection Reason *</label>
-                      <textarea
-                        rows="2"
-                        placeholder="Specify rejection details or info needed..."
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
-                        required
-                      ></textarea>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowRejectForm(false)}
-                        className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-xs"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!rejectReason.trim() || rejectMutation.isPending}
-                        className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-xs disabled:opacity-50"
-                      >
-                        Confirm Rejection
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+        <Modal
+          isOpen
+          onClose={() => setIsReviewOpen(false)}
+          title={`Return of ${reviewTarget.asset.name}`}
+          footer={reviewTarget.status === 'REQUESTED' && isAdminOrManager && !showRejectForm && (
+            <>
+              <Button variant="danger" onClick={() => setShowRejectForm(true)}>Decline</Button>
+              <Button variant="primary" loading={approveMutation.isPending} onClick={() => handleApprove(reviewTarget.id)}>Accept return</Button>
+            </>
+          )}
+        >
+          <div className="space-y-4">
+            <Facts
+              items={[
+                ['Asset', <Link key="tag" to={`/assets/${reviewTarget.assetId ?? reviewTarget.asset.id}`} className="asset-tag">{reviewTarget.asset.assetTag}</Link>],
+                ['Returned by', reviewTarget.requestedBy.name],
+                ['Condition', humanize(reviewTarget.condition)],
+                ['Notes', reviewTarget.notes || 'None'],
+                ['Declined because', reviewTarget.status === 'REJECTED' && (reviewTarget.rejectedReason || 'No reason given')],
+              ]}
+            />
+            {reviewTarget.photoUrl && (
+              <a href={fileUrl(reviewTarget.photoUrl)} target="_blank" rel="noreferrer" className="block">
+                <img src={fileUrl(reviewTarget.photoUrl)} alt="Condition on return. Opens full size." className="max-h-60 w-full rounded-control border border-line bg-sunken object-contain" />
+              </a>
             )}
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setIsReviewOpen(false)}
-                className="w-full py-2 bg-odoo-bg hover:bg-gray-100 border border-odoo-border text-odoo-textPrimary text-sm font-bold rounded-lg transition-colors"
-              >
-                Close View
-              </button>
-            </div>
+            {showRejectForm && (
+              <form onSubmit={handleRejectSubmit} className="space-y-4 border-t border-line pt-4">
+                <Textarea label="Reason" hint="The person returning it will see this." required value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+                <div className="flex justify-end gap-2">
+                  <Button onClick={() => setShowRejectForm(false)}>Back</Button>
+                  <Button type="submit" variant="danger" loading={rejectMutation.isPending} disabled={!rejectReason.trim()}>Decline return</Button>
+                </div>
+              </form>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
 
     </DashboardLayout>

@@ -88,6 +88,17 @@ Base path: `/api/auth`
 - **Endpoint:** `POST /api/auth/refresh`
 - **Access:** Public (Requires valid `refreshToken` cookie)
 
+### Forgot Password
+- **Endpoint:** `POST /api/auth/forgot-password`
+- **Body:** `{ "email": "name@company.com" }`
+- **Response:** always `200` with the same message, whether or not the email has an account.
+- In development the reset link is printed in the server console. Email is not set up yet, so in production no link is sent.
+
+### Reset Password
+- **Endpoint:** `POST /api/auth/reset-password`
+- **Body:** `{ "token": "<from the link>", "password": "NewPassword1" }`
+- The link works once, for 30 minutes. A reset ends every session the user has and cancels their other links. An expired or used link returns `400`.
+
 ---
 
 ## 🏢 Department Management (Phase 2)
@@ -220,11 +231,6 @@ Base path: `/api/employees` (Requires `ADMIN` role)
 }
 ```
 
-### 6. Dashboard Metrics
-- **Endpoint:** `GET /api/employees/dashboard-stats`
-- **Access:** Protected (ADMIN Only)
-- **Description:** Returns total department, categories, employees, department head, and asset manager count metrics.
-
 ---
 
 ## 📦 Asset Registration & Directory (Phase 3)
@@ -266,7 +272,12 @@ Base path: `/api/assets`
 ### 3. Get Asset Details
 - **Endpoint:** `GET /api/assets/:id`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
-- **Description:** Fetches specifications, uploader details, documents, manual transition history, and audit log action entries for a single asset. `allocations` contains the open allocation, if any, so the current holder is `allocations[0].employee`.
+- **Description:** Fetches specifications, documents and the current holder (`allocatedTo`) for a single asset. `allocations` contains the open allocation, if any, and its `returns` lists a return request waiting for review. People are returned by name only. History is in the timeline below.
+
+#### Timeline
+- **Endpoint:** `GET /api/assets/:id/timeline`
+- **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked). An EMPLOYEE receives only their own allocations and the repairs they raised or worked on.
+- **Description:** Allocations, repairs, audits and changes in one list, newest first. Each entry has `kind` (`ALLOCATION`, `REPAIR`, `AUDIT`, `STATUS`, `RECORD`), `title`, `detail`, `actor`, `at`, and `statusChange` (`from`, `to`) when the asset's status changed with it.
 
 ---
 
@@ -320,6 +331,23 @@ Base path: `/api/assets`
 
 ---
 
+## 🏠 Home
+- **Endpoint:** `GET /api/home`
+- **Access:** Protected (All Roles). ADMIN and ASSET_MANAGER see the whole organization, a DEPARTMENT_HEAD their department, and an EMPLOYEE only what is theirs.
+
+| Field | Contents |
+|---|---|
+| `figures` | `available` (not for EMPLOYEE), `allocated`, `maintenanceToday` (in repair now, or finished today), `activeBookings`, `pendingTransfers`, `upcomingReturns` (next 7 days, including today), `overdueReturns` |
+| `queue` | Requests waiting for this user's decision, oldest first: transfers, plus returns and repairs for ADMIN and ASSET_MANAGER. `total` and up to 25 `items` |
+| `overdue`, `upcoming` | Up to 25 allocations each, with `holder`, `dueDate` and `daysUntilDue` (negative when late) |
+| `inRepair` | `total` and up to 25 open repairs |
+| `bookings` | The next 6 bookings in scope |
+| `statuses` | Assets by status (not for EMPLOYEE) |
+| `mine` | EMPLOYEE only: `assets` they hold and their open `requests` |
+| `oversight` | ADMIN only: `weeks` (allocations, returns and repairs for the last 8 weeks) and `exceptions` (requests older than 3 days, repairs without a technician, assets lost in 30 days, people without a department) |
+
+---
+
 ## 🔎 Lookups
 Base path: `/api/lookups` (All signed-in roles, read-only)
 
@@ -360,13 +388,18 @@ This is the only way to allocate: `PATCH /api/assets/:id/allocate` has been remo
 ## 📅 Shared Resources & Bookings
 Base paths: `/api/resources` and `/api/bookings` (All routes require authentication)
 
+An asset with `isBookable` set has one linked resource (`assetId`), which follows edits to the asset and cannot be edited here.
+- It cannot also be allocated to one person, and a held asset cannot be made bookable (409).
+- It cannot be booked unless it is available. `unavailableReason` on a resource says why.
+- It cannot stop being bookable while it has open bookings (409). If it is lost, retired or deleted, its bookings are cancelled and the people who booked are told.
+
 | Method | Endpoint | Roles | Description |
 |---|---|---|---|
 | `GET` | `/api/resources` | All | List bookable organizational resources |
 | `GET` | `/api/resources/:id` | All | Get resource details and schedule |
 | `POST` | `/api/resources` | `ADMIN`, `ASSET_MANAGER` | Create a new bookable resource |
 | `PUT` | `/api/resources/:id` | `ADMIN`, `ASSET_MANAGER` | Update resource metadata or status |
-| `GET` | `/api/bookings` | All | List resource bookings |
+| `GET` | `/api/bookings` | All | List resource bookings. `startDate` and `endDate` return every booking that touches the range |
 | `GET` | `/api/bookings/availability` | All | Busy times for a resource. Query: `resourceId`, `start`, `end` (up to 62 days). Shows times and `isMine` only, not who booked or why |
 | `GET` | `/api/bookings/:id` | All | Get booking details |
 | `POST` | `/api/bookings` | All | Create a new resource booking (409 on a time conflict). `employeeId` and `departmentId` are optional and default to the signed-in user |
@@ -414,9 +447,9 @@ Base paths: `/api/notifications`, `/api/activity`, `/health`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/notifications` | Protected | List current user's notifications |
+| `GET` | `/api/notifications` | Protected | List current user's notifications. Query: `category` (`alerts`, `approvals` or `bookings`), `read`, `search`, `page`, `limit` (up to 100). `link` is the page to open |
 | `PATCH` | `/api/notifications/read-all` | Protected | Mark all notifications as read |
-| `PATCH` | `/api/notifications/:id/read` | Protected | Mark a single notification as read |
+| `PATCH` | `/api/notifications/:id/read` | Protected | Mark a single notification as read, or as unread with `{ "read": false }` |
 | `DELETE` | `/api/notifications/:id` | Protected | Delete a notification |
 | `GET` | `/api/activity` | Protected (`ADMIN`) | List system-wide activity logs |
 | `GET` | `/api/activity/:id` | Protected (`ADMIN`) | Get detailed activity log entry with old/new JSON diffs |

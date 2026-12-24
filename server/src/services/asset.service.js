@@ -1,7 +1,9 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
+import { getAssetTimeline } from './assetTimeline.service.js';
 import QRCode from 'qrcode';
+import { assertCanChangeBookable, bookingBlocker, cancelAssetBookings, syncAssetResource } from './assetBooking.js';
 import { OPEN_ALLOCATION, findOpenAllocation, hasOpenRepair, lockAsset, markAssetLost, setAssetStatus } from './assetState.js';
 
 // Manual changes only. ALLOCATED is normally set by allocation.service.js, never by hand; the one
@@ -150,6 +152,7 @@ class AssetService {
           department: { select: { id: true, name: true, code: true } },
           documents: { select: { id: true, fileUrl: true, fileType: true } },
           allocatedTo: { select: { uuid: true, name: true, email: true } },
+          resource: { select: { id: true } },
           allocations: openAllocationId,
         },
         orderBy: { [sortBy]: order },
@@ -176,36 +179,27 @@ class AssetService {
    * Fetch single asset by ID
    */
   async getAssetById(id, user) {
-    const [asset, auditLogs] = await Promise.all([
-      prisma.asset.findUnique({
-        where: { id },
-        include: {
-          category: true,
-          department: true,
-          creator: { select: { uuid: true, name: true, email: true } },
-          allocatedTo: { select: { uuid: true, name: true, email: true } },
-          allocations: openAllocationId,
-          documents: {
-            include: {
-              uploader: { select: { uuid: true, name: true, email: true } },
-            },
-          },
-          statusHistory: {
-            include: {
-              changer: { select: { uuid: true, name: true, email: true } },
-            },
-            orderBy: { createdAt: 'desc' },
+    // Names only: every signed-in user can open an asset. Its history is in getTimeline.
+    const person = { select: { uuid: true, name: true } };
+    const asset = await prisma.asset.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        department: true,
+        creator: person,
+        allocatedTo: { select: { uuid: true, name: true, department: { select: { name: true } } } },
+        resource: { select: { id: true } },
+        allocations: {
+          ...openAllocationId,
+          select: {
+            ...openAllocationId.select,
+            allocatedDate: true,
+            returns: { where: { status: 'REQUESTED' }, select: { id: true } }, // waiting for review
           },
         },
-      }),
-      prisma.auditLog.findMany({
-        where: { entityType: 'Asset', entityId: id },
-        include: {
-          actor: { select: { uuid: true, name: true, email: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+        documents: { include: { uploader: person }, orderBy: { createdAt: 'desc' } },
+      },
+    });
 
     if (!asset) {
       throw new ApiError(404, 'Asset not found');
@@ -214,7 +208,15 @@ class AssetService {
     // Access Scoping checks
     assertAssetScope(asset, user);
 
-    return { ...asset, auditLogs };
+    return { ...asset, bookingBlocker: asset.isBookable ? bookingBlocker(asset) : null };
+  }
+
+  /**
+   * Everything that has happened to an asset, limited to what the user may see
+   */
+  async getTimeline(id, user) {
+    await this.getAssetById(id, user); // 404 or 403 when out of reach
+    return getAssetTimeline(id, user);
   }
 
   /**
@@ -294,6 +296,7 @@ class AssetService {
         entityId: asset.id,
         metadata: { assetTag, name: asset.name },
       }, tx);
+      await syncAssetResource(tx, asset);
 
       return asset;
     });
@@ -333,6 +336,8 @@ class AssetService {
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      const current = await lockAsset(tx, id);
+      await assertCanChangeBookable(tx, current, assetData.isBookable, await findOpenAllocation(tx, id));
       const updatedAsset = await tx.asset.update({
         where: { id },
         data: {
@@ -359,6 +364,7 @@ class AssetService {
         entityId: id,
         metadata: { before: asset, after: updatedAsset },
       }, tx);
+      await syncAssetResource(tx, updatedAsset);
 
       return updatedAsset;
     });
@@ -429,6 +435,7 @@ class AssetService {
         entityId: duplicate.id,
         metadata: { duplicatedFrom: original.assetTag, newAssetTag: newTag },
       }, tx);
+      await syncAssetResource(tx, duplicate);
 
       return duplicate;
     });
@@ -463,6 +470,7 @@ class AssetService {
       const updated = toStatus === 'LOST'
         ? await markAssetLost(tx, asset, user.uuid, why)
         : await setAssetStatus(tx, asset, toStatus, user.uuid, why);
+      if (toStatus === 'RETIRED') await cancelAssetBookings(tx, asset, 'was retired');
 
       await logAction({
         actorId: user.uuid,
@@ -500,6 +508,7 @@ class AssetService {
         where: { id },
         data: { deletedAt: new Date() },
       });
+      await cancelAssetBookings(tx, asset, 'was removed');
 
       // Log action
       await logAction({

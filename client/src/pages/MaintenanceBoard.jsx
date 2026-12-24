@@ -1,18 +1,17 @@
+import { Badge, Button, Facts, Modal, Textarea } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchEmployees } from '../services/lookups';
 import { fileUrl } from '../services/files';
+import { humanize, REPAIR_TONES } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import StatusBadge from '../components/StatusBadge';
-import { 
-  Wrench, AlertTriangle, Users, ClipboardCheck, Play, CheckCircle2, 
-  Plus, Search, ShieldAlert, FileText, UserCheck, X, FileUp, 
-  MessageSquare, Calendar, ChevronRight, Eye
-} from 'lucide-react';
+import { Plus, Search, UserCheck } from 'lucide-react';
 
 export const MaintenanceBoard = () => {
   const { user } = useAuth();
@@ -22,7 +21,8 @@ export const MaintenanceBoard = () => {
   const isAdminOrManager = user?.role === 'ADMIN' || user?.role === 'ASSET_MANAGER';
   
   // UI states
-  const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(searchParams.get('new') === '1');
   const [isAssignDrawerOpen, setIsAssignDrawerOpen] = useState(false);
   const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -57,11 +57,11 @@ export const MaintenanceBoard = () => {
 
   // Columns definition for Kanban
   const KANBAN_COLUMNS = [
-    { id: 'PENDING', label: 'Pending Approval', color: 'border-yellow-400 bg-yellow-50/50' },
-    { id: 'APPROVED', label: 'Approved', color: 'border-blue-400 bg-blue-50/50' },
-    { id: 'TECHNICIAN_ASSIGNED', label: 'Technician Assigned', color: 'border-purple-400 bg-purple-50/50' },
-    { id: 'IN_PROGRESS', label: 'In Progress', color: 'border-orange-400 bg-orange-50/50' },
-    { id: 'RESOLVED', label: 'Resolved', color: 'border-green-400 bg-green-50/50' },
+    { id: 'PENDING', label: 'Pending Approval', color: 'border-warning-line bg-warning-soft' },
+    { id: 'APPROVED', label: 'Approved', color: 'border-info-line bg-info-soft' },
+    { id: 'TECHNICIAN_ASSIGNED', label: 'Technician Assigned', color: 'border-line bg-primary-light' },
+    { id: 'IN_PROGRESS', label: 'In Progress', color: 'border-warning-line bg-warning-soft' },
+    { id: 'RESOLVED', label: 'Resolved', color: 'border-success-line bg-success-soft' },
   ];
 
   // Queries
@@ -99,7 +99,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Maintenance request raised successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsRequestDrawerOpen(false);
       resetRequestForm();
     },
@@ -116,7 +116,7 @@ export const MaintenanceBoard = () => {
     onSuccess: (data) => {
       addToast(`Status updated to ${data.status.replace('_', ' ')}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
     onError: (err) => {
@@ -132,7 +132,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Request approved. Asset is now Under Maintenance.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       if (selectedRequest) setIsDetailsOpen(false);
     },
@@ -149,7 +149,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Maintenance request rejected', 'warning');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsRejectOpen(false);
       setRejectReason('');
       if (selectedRequest) setIsDetailsOpen(false);
@@ -199,7 +199,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Repair resolved. The asset is back in use.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       setIsResolveModalOpen(false);
       setResolveForm({ resolutionNotes: '' });
@@ -274,10 +274,12 @@ export const MaintenanceBoard = () => {
     }
   };
 
+  const canWorkOn = (request) => isAdminOrManager || request.technicianId === user.uuid;
+
   return (
     <DashboardLayout
-      title="Maintenance Management"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Maintenance Requests' }]}
+      title="Maintenance"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Maintenance' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
@@ -285,22 +287,23 @@ export const MaintenanceBoard = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex-1 max-w-lg">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted" />
               <input
                 type="text"
                 placeholder="Search issues, asset tags, asset name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 border border-odoo-border rounded-lg text-xs bg-white focus-ring"
+                className="control h-10 pl-9"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <select
+              aria-label="All Priorities"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-2 border border-odoo-border rounded-lg text-xs font-semibold bg-white text-odoo-textPrimary focus-ring"
+              className="control h-10 !w-auto"
             >
               <option value="">All Priorities</option>
               <option value="CRITICAL">Critical</option>
@@ -309,19 +312,19 @@ export const MaintenanceBoard = () => {
               <option value="LOW">Low</option>
             </select>
 
-            <button
+            <Button
               onClick={() => { resetRequestForm(); setIsRequestDrawerOpen(true); }}
-              className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center gap-2 shadow"
+              variant="primary"
             >
               <Plus className="w-4 h-4" />
-              Raise Request
-            </button>
+              Report a problem
+            </Button>
           </div>
         </div>
 
         {/* Kanban Columns */}
         {isRequestsLoading ? (
-          <div className="py-20 text-center text-xs text-odoo-textSecondary">Loading maintenance board...</div>
+          <div className="py-20 text-center text-xs text-muted">Loading maintenance board...</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 overflow-x-auto min-h-[600px] items-start pb-10">
             {KANBAN_COLUMNS.map((col) => {
@@ -333,14 +336,14 @@ export const MaintenanceBoard = () => {
                   onDragOver={(e) => handleDragOver(e, col.id)}
                   onDragLeave={() => setDragOverColumn(null)}
                   onDrop={(e) => handleDrop(e, col.id)}
-                  className={`flex flex-col border border-dashed border-odoo-border rounded-card p-3 min-h-[500px] w-full transition-all ${
-                    isOver ? 'bg-primary-light/50 border-primary scale-[1.01]' : 'bg-white'
+                  className={`flex flex-col border border-dashed border-line rounded-card p-3 min-h-[500px] w-full transition-all ${
+                    isOver ? 'bg-primary-light/50 border-primary scale-[1.01]' : 'bg-surface'
                   }`}
                 >
                   {/* Column Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-odoo-border mb-3 px-1">
-                    <span className="text-xs font-bold text-odoo-textPrimary uppercase tracking-wider">{col.label}</span>
-                    <span className="text-[10px] font-extrabold bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">
+                  <div className="flex items-center justify-between pb-3 border-b border-line mb-3 px-1">
+                    <span className="text-xs font-medium text-fg">{col.label}</span>
+                    <span className="text-xs font-semibold bg-sunken text-muted rounded-full px-2 py-0.5">
                       {colRequests.length}
                     </span>
                   </div>
@@ -349,7 +352,7 @@ export const MaintenanceBoard = () => {
                   <div className="flex-1 space-y-3 overflow-y-auto max-h-[700px] p-0.5">
                     {colRequests.length === 0 ? (
                       <div className="h-full flex items-center justify-center py-10">
-                        <span className="text-[10px] text-gray-400 italic">Drag cards here</span>
+                        <span className="text-xs text-muted italic">Drag cards here</span>
                       </div>
                     ) : (
                       colRequests.map((req) => (
@@ -357,29 +360,23 @@ export const MaintenanceBoard = () => {
                           key={req.id}
                           draggable
                           onDragStart={(e) => handleDragStart(e, req.id)}
-                          className="bg-white border border-odoo-border hover:border-primary rounded-xl p-4 shadow-sm hover:shadow cursor-grab active:cursor-grabbing transition-all space-y-3 relative group"
+                          className="bg-surface border border-line hover:border-primary rounded-xl p-4 shadow-sm hover:shadow cursor-grab active:cursor-grabbing transition-all space-y-3 relative group"
                         >
                           {/* Card details */}
                           <div className="space-y-1">
                             <div className="flex justify-between items-start gap-2">
-                              <span className="font-mono text-[9px] bg-primary-light text-primary border border-primary/20 px-1.5 py-0.5 rounded">
+                              <span className="asset-tag">
                                 {req.asset.assetTag}
                               </span>
                               <StatusBadge type={getPriorityBadgeType(req.priority)} label={req.priority} />
                             </div>
-                            <h4 className="font-bold text-xs text-odoo-textPrimary pt-1 line-clamp-1">{req.asset.name}</h4>
-                            <p className="text-[11px] text-odoo-textSecondary line-clamp-2">{req.description}</p>
+                            <h4 className="font-medium text-xs text-fg pt-1 line-clamp-1">{req.asset.name}</h4>
+                            <p className="text-xs text-muted line-clamp-2">{req.description}</p>
                           </div>
 
-                          <div className="border-t border-odoo-border pt-2 flex items-center justify-between text-[9.5px] text-gray-400">
+                          <div className="border-t border-line pt-2 flex items-center justify-between text-xs text-muted">
                             <span>Raised by: {req.raisedBy.name.split(' ')[0]}</span>
-                            <button
-                              onClick={() => { setSelectedRequest(req); setIsDetailsOpen(true); }}
-                              className="p-1 hover:bg-gray-100 rounded text-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                              title="View details"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
+                            <Button size="sm" onClick={() => { setSelectedRequest(req); setIsDetailsOpen(true); }} aria-label={`Open ${req.asset.assetTag}, ${req.asset.name}`}>Open</Button>
                           </div>
                         </div>
                       ))
@@ -393,36 +390,36 @@ export const MaintenanceBoard = () => {
 
       </div>
 
-      {/* Raise Request Drawer */}
+      {/* Report a problem Drawer */}
       <Drawer
         isOpen={isRequestDrawerOpen}
         onClose={() => { setIsRequestDrawerOpen(false); resetRequestForm(); }}
-        title="Raise Maintenance Request"
+        title="Report a problem"
       >
-        <form onSubmit={handleCreateSubmit} className="p-6 space-y-4 text-xs pb-20">
+        <form onSubmit={handleCreateSubmit} className="space-y-4 text-sm">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Asset *</label>
-            <select
+            <label htmlFor="maintenanceboard-1" className="block font-medium text-muted mb-1.5">Asset *</label>
+            <select id="maintenanceboard-1"
               value={requestForm.assetId}
               onChange={(e) => setRequestForm(prev => ({ ...prev, assetId: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Choose Asset</option>
               {assets?.map(ass => (
                 <option key={ass.id} value={ass.id}>
-                  {ass.name} ({ass.assetTag}) - Status: {ass.status}
+                  {ass.name} ({ass.assetTag}) - {humanize(ass.status)}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Priority *</label>
-            <select
+            <label htmlFor="maintenanceboard-2" className="block font-medium text-muted mb-1.5">Priority *</label>
+            <select id="maintenanceboard-2"
               value={requestForm.priority}
               onChange={(e) => setRequestForm(prev => ({ ...prev, priority: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -432,44 +429,44 @@ export const MaintenanceBoard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Explain the Issue *</label>
-            <textarea
+            <label htmlFor="maintenanceboard-3" className="block font-medium text-muted mb-1.5">What is wrong? *</label>
+            <textarea id="maintenanceboard-3"
               rows="4"
               placeholder="Describe the failure or repair needed..."
               value={requestForm.description}
               onChange={(e) => setRequestForm(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control py-2"
               required
             ></textarea>
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Attach Photo URL</label>
-            <input
+            <label htmlFor="maintenanceboard-4" className="block font-medium text-muted mb-1.5">Photo link (optional)</label>
+            <input id="maintenanceboard-4"
               type="text"
               placeholder="http://example.com/asset-photo.jpg"
               value={requestForm.photo}
               onChange={(e) => setRequestForm(prev => ({ ...prev, photo: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsRequestDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg"
             >
               Cancel
             </button>
-            <button
+            <Button
               type="submit"
               disabled={createRequestMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow"
+              variant="primary" className="flex-1"
             >
               {createRequestMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-              Raise Request
-            </button>
+              Report a problem
+            </Button>
           </div>
         </form>
       </Drawer>
@@ -478,19 +475,19 @@ export const MaintenanceBoard = () => {
       <Drawer
         isOpen={isAssignDrawerOpen}
         onClose={() => { setIsAssignDrawerOpen(false); setAssignForm({ technicianId: '' }); }}
-        title="Assign Technician"
+        title="Assign a technician"
       >
         <form onSubmit={(e) => {
           e.preventDefault();
           if (!assignForm.technicianId) return;
           assignTechMutation.mutate({ id: selectedRequest.id, technicianId: assignForm.technicianId });
-        }} className="p-6 space-y-4 text-xs pb-20">
+        }} className="space-y-4 text-sm">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select technician *</label>
-            <select
+            <label htmlFor="maintenanceboard-5" className="block font-medium text-muted mb-1.5">Select technician *</label>
+            <select id="maintenanceboard-5"
               value={assignForm.technicianId}
               onChange={(e) => setAssignForm({ technicianId: e.target.value })}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Choose Employee</option>
@@ -502,201 +499,93 @@ export const MaintenanceBoard = () => {
             </select>
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsAssignDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg"
             >
               Cancel
             </button>
-            <button
+            <Button
               type="submit"
               disabled={assignTechMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5"
+              variant="primary" className="flex-1"
             >
               {assignTechMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
               Assign Tech
-            </button>
+            </Button>
           </div>
         </form>
       </Drawer>
 
-      {/* Resolution Notes Modal */}
-      {isResolveModalOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsResolveModalOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-odoo-textPrimary">Resolve Maintenance request</h3>
-            <p className="text-[11px] text-odoo-textSecondary">Provide repair/resolution details before marking as resolved.</p>
-
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (!resolveForm.resolutionNotes.trim()) return;
-              resolveMutation.mutate({ id: selectedRequest.id, resolutionNotes: resolveForm.resolutionNotes });
-            }} className="space-y-3">
-              <textarea
-                rows="3"
-                placeholder="Specify what was fixed, parts replaced, etc."
-                value={resolveForm.resolutionNotes}
-                onChange={(e) => setResolveForm({ resolutionNotes: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-xs focus-ring"
-                required
-              ></textarea>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsResolveModalOpen(false)}
-                  className="flex-1 py-2 border border-odoo-border rounded-lg text-xs font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={resolveMutation.isPending}
-                  className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  {resolveMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-                  Resolve Request
-                </button>
-              </div>
-            </form>
+      <Modal isOpen={isResolveModalOpen && Boolean(selectedRequest)} onClose={() => setIsResolveModalOpen(false)} title="Finish the repair">
+        <form
+          onSubmit={(e) => { e.preventDefault(); resolveMutation.mutate({ id: selectedRequest.id, resolutionNotes: resolveForm.resolutionNotes.trim() }); }}
+          className="space-y-4"
+        >
+          <Textarea label="What was done" hint="For example what was fixed or which parts were replaced." required value={resolveForm.resolutionNotes} onChange={(e) => setResolveForm({ resolutionNotes: e.target.value })} />
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setIsResolveModalOpen(false)}>Close</Button>
+            <Button type="submit" variant="primary" loading={resolveMutation.isPending}>Mark as resolved</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
-      {/* Details & Action Modal */}
       {isDetailsOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailsOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-primary uppercase bg-primary-light px-2 py-0.5 rounded border border-primary/20 font-mono">
-                  {selectedRequest.asset.assetTag}
-                </span>
-                <h3 className="text-sm font-black text-odoo-textPrimary">{selectedRequest.asset.name}</h3>
-              </div>
-              <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-gray-100 rounded-md text-gray-400">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Photos */}
-            {selectedRequest.photo && (
-              <img src={fileUrl(selectedRequest.photo)} className="w-full h-40 object-cover rounded-xl border border-odoo-border" alt="Asset Fail details" />
-            )}
-
-            {/* Info panel */}
-            <div className="bg-odoo-bg border border-odoo-border rounded-xl p-4 space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Raised By:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedRequest.raisedBy.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Priority:</span>
-                <span className="font-bold"><StatusBadge type={getPriorityBadgeType(selectedRequest.priority)} label={selectedRequest.priority} /></span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Status:</span>
-                <span className="font-bold uppercase text-primary">{selectedRequest.status.replace('_', ' ')}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Technician:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedRequest.technician?.name || 'Unassigned'}</span>
-              </div>
-              {selectedRequest.description && (
-                <div className="border-t border-odoo-border pt-2 mt-2">
-                  <span className="text-odoo-textSecondary block font-bold mb-1">Issue Details:</span>
-                  <span className="text-odoo-textPrimary block italic font-semibold">"{selectedRequest.description}"</span>
-                </div>
-              )}
-              {selectedRequest.resolutionNotes && (
-                <div className="border-t border-odoo-border pt-2 mt-2 bg-green-50/50 p-2 rounded-lg border">
-                  <span className="text-green-700 block font-bold mb-0.5">Resolution Notes:</span>
-                  <span className="text-odoo-textPrimary block font-semibold">{selectedRequest.resolutionNotes}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Transition Actions */}
-            <div className="flex flex-wrap gap-2 pt-2">
+        <Modal
+          isOpen
+          onClose={() => setIsDetailsOpen(false)}
+          title={selectedRequest.asset.name}
+          footer={(
+            <>
               {isAdminOrManager && selectedRequest.status === 'PENDING' && (
                 <>
-                  <button
-                    onClick={() => approveMutation.mutate(selectedRequest.id)}
-                    className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition-colors"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => setIsRejectOpen(true)}
-                    className="flex-1 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold transition-colors"
-                  >
-                    Reject
-                  </button>
+                  <Button variant="danger" onClick={() => setIsRejectOpen(true)}>Decline</Button>
+                  <Button variant="primary" loading={approveMutation.isPending} onClick={() => approveMutation.mutate(selectedRequest.id)}>Approve repair</Button>
                 </>
               )}
-
               {isAdminOrManager && ['APPROVED', 'TECHNICIAN_ASSIGNED'].includes(selectedRequest.status) && (
-                <button
-                  onClick={() => { setIsDetailsOpen(false); setIsAssignDrawerOpen(true); }}
-                  className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary-hover transition-colors flex items-center justify-center gap-1"
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  {selectedRequest.technicianId ? 'Reassign Tech' : 'Assign Tech'}
-                </button>
+                <Button variant={selectedRequest.technicianId ? 'secondary' : 'primary'} icon={UserCheck} onClick={() => { setIsDetailsOpen(false); setIsAssignDrawerOpen(true); }}>
+                  {selectedRequest.technicianId ? 'Change technician' : 'Assign technician'}
+                </Button>
               )}
-
-              {selectedRequest.status === 'TECHNICIAN_ASSIGNED' && (selectedRequest.technicianId === user.uuid || isAdminOrManager) && (
-                <button
-                  onClick={() => startMutation.mutate(selectedRequest.id)}
-                  className="flex-1 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold transition-colors"
-                >
-                  Start Work
-                </button>
+              {canWorkOn(selectedRequest) && selectedRequest.status === 'TECHNICIAN_ASSIGNED' && (
+                <Button variant="primary" loading={startMutation.isPending} onClick={() => startMutation.mutate(selectedRequest.id)}>Start work</Button>
               )}
-
-              {selectedRequest.status === 'IN_PROGRESS' && (selectedRequest.technicianId === user.uuid || isAdminOrManager) && (
-                <button
-                  onClick={() => { setIsDetailsOpen(false); setIsResolveModalOpen(true); }}
-                  className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition-colors"
-                >
-                  Resolve
-                </button>
+              {canWorkOn(selectedRequest) && selectedRequest.status === 'IN_PROGRESS' && (
+                <Button variant="primary" onClick={() => { setIsDetailsOpen(false); setIsResolveModalOpen(true); }}>Finish the repair</Button>
               )}
-            </div>
+              <Button onClick={() => setIsDetailsOpen(false)}>Close</Button>
+            </>
+          )}
+        >
+          <div className="space-y-4">
+            {selectedRequest.photo && <img src={fileUrl(selectedRequest.photo)} className="h-48 w-full rounded-control border border-line object-cover" alt={`Problem with ${selectedRequest.asset.name}`} />}
+            <Facts
+              items={[
+                ['Asset', <Link key="tag" to={`/assets/${selectedRequest.assetId}`} className="asset-tag">{selectedRequest.asset.assetTag}</Link>],
+                ['Status', <Badge key="status" tone={REPAIR_TONES[selectedRequest.status]}>{humanize(selectedRequest.status)}</Badge>],
+                ['Priority', humanize(selectedRequest.priority)],
+                ['Problem', selectedRequest.description],
+                ['Reported by', selectedRequest.raisedBy.name],
+                ['Technician', selectedRequest.technician?.name ?? 'Not assigned'],
+                ['What was done', selectedRequest.resolutionNotes],
+              ]}
+            />
           </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Reject Modal */}
-      {isRejectOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-odoo-textPrimary">Reject request</h3>
-            <textarea
-              rows="3"
-              placeholder="Specify rejection details..."
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-xs focus-ring"
-              required
-            ></textarea>
-            <div className="flex gap-2">
-              <button onClick={() => setIsRejectOpen(false)} className="flex-1 py-2 border rounded-lg text-xs">Cancel</button>
-              <button
-                onClick={() => rejectMutation.mutate({ id: selectedRequest.id, reason: rejectReason })}
-                className="flex-1 py-2 bg-red-600 text-white rounded-lg text-xs font-bold"
-              >
-                Reject Request
-              </button>
-            </div>
+      <Modal isOpen={isRejectOpen && Boolean(selectedRequest)} onClose={() => setIsRejectOpen(false)} title="Decline this repair?">
+        <form onSubmit={(e) => { e.preventDefault(); rejectMutation.mutate({ id: selectedRequest.id, reason: rejectReason }); }} className="space-y-4">
+          <Textarea label="Reason" hint="The person who reported it will see this." required value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setIsRejectOpen(false)}>Close</Button>
+            <Button type="submit" variant="danger" loading={rejectMutation.isPending}>Decline</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
     </DashboardLayout>
   );

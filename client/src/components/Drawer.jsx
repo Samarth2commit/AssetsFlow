@@ -1,58 +1,31 @@
-import React, { useEffect } from 'react';
+import React, { useId } from 'react';
 import { X } from 'lucide-react';
+import { useDialog } from '../hooks/useDialog';
+import Button from './ui/Button';
 
-export const Drawer = ({ isOpen, onClose, title, children }) => {
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleEscape);
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
+/** Slides in from the right. Stays mounted when closed, so forms inside keep their state. */
+export const Drawer = ({ isOpen, onClose, title, children, wide = false }) => {
+  const panelRef = useDialog(isOpen, onClose);
+  const titleId = useId();
 
   return (
-    <div className={`fixed inset-0 z-50 overflow-hidden transition-all duration-300 ${isOpen ? 'visible' : 'invisible'}`}>
-      {/* Overlay */}
+    <div className={`fixed inset-0 z-50 overflow-hidden ${isOpen ? 'visible' : 'invisible transition-[visibility] duration-200'}`}>
+      <div onClick={onClose} className={`fixed inset-0 bg-black/50 transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
       <div
-        onClick={onClose}
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${
-          isOpen ? 'opacity-100' : 'opacity-0'
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`fixed inset-y-0 right-0 flex w-full ${wide ? 'max-w-3xl' : 'max-w-md'} flex-col border-l border-line bg-surface shadow-overlay outline-none transition-transform duration-200 ${
+          isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
-      ></div>
-
-      {/* Slide-out Panel */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div
-          className={`w-screen max-w-md bg-white border-l border-odoo-border shadow-xl transform transition-transform duration-300 ease-in-out ${
-            isOpen ? 'translate-x-0' : 'translate-x-full'
-          }`}
-        >
-          <div className="h-full flex flex-col overflow-y-scroll bg-white">
-            {/* Header */}
-            <div className="h-16 flex items-center justify-between px-6 border-b border-odoo-border bg-odoo-bg shrink-0">
-              <h2 className="text-base font-bold text-odoo-textPrimary">{title}</h2>
-              <button
-                onClick={onClose}
-                className="p-1 rounded-md text-gray-400 hover:text-odoo-textPrimary hover:bg-gray-100 transition-colors"
-              >
-                <X className="w-4.5 h-4.5" />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="flex-1 p-6 relative">
-              {children}
-            </div>
-          </div>
+      >
+        <div className="flex h-shell shrink-0 items-center justify-between border-b border-line pl-5 pr-2">
+          <h2 id={titleId} className="text-base font-semibold">{title}</h2>
+          <Button variant="ghost" size="icon" icon={X} onClick={onClose} aria-label="Close" />
         </div>
+        <div className="relative flex-1 overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );

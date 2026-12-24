@@ -59,8 +59,3 @@ export const updateEmployeeStatus = asyncHandler(async (req, res) => {
   const employee = await employeeService.updateEmployeeStatus(req.params.id, validated.data.status, req.user.uuid);
   return res.status(200).json(new ApiResponse(200, employee, `Employee account successfully set to ${validated.data.status}`));
 });
-
-export const getDashboardStats = asyncHandler(async (req, res) => {
-  const stats = await employeeService.getDashboardStats();
-  return res.status(200).json(new ApiResponse(200, stats, 'Dashboard stats retrieved successfully'));
-});

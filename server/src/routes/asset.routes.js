@@ -14,6 +14,7 @@ import {
   uploadAssetDocument,
   getAssetQrCode,
   searchAssets,
+  getTimeline,
 } from '../controllers/asset.controller.js';
 
 // Multer Storage Configuration (stores locally in server/uploads/assets)
@@ -56,6 +57,7 @@ router.get('/', getAssets);
 router.get('/search', searchAssets);
 router.get('/:id', getAssetById);
 router.get('/:id/qr', getAssetQrCode);
+router.get('/:id/timeline', getTimeline);
 
 // Write routes (Restricted to ADMIN, ASSET_MANAGER, and DEPARTMENT_HEAD roles)
 router.post('/', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), createAsset);

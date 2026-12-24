@@ -28,6 +28,9 @@ export const initSocket = (server) => {
   return io;
 };
 
+/** Close every live connection the user has. */
+export const disconnectUser = (userId) => io?.in(roomFor(userId)).disconnectSockets(true);
+
 /**
  * Push a notification to every tab the user has open. It is already saved, so being offline loses nothing.
  */

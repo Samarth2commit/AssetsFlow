@@ -48,8 +48,23 @@ model User {
   assignedAudits           AuditAssignment[]    @relation("AuditCycleAssigner")
   verifiedAuditItems       AuditItem[]          @relation("AuditItemVerifier")
   activityLogs             ActivityLog[]        @relation("UserActivityLogs")
+  sessionVersion           Int                  @default(0) // raised to end every session
+  passwordResetTokens      PasswordResetToken[]
 
   @@map("users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model Department {
@@ -140,6 +155,7 @@ model Asset {
   transfers        TransferRequest[]
   maintenanceRequests MaintenanceRequest[]
   auditItems       AuditItem[]
+  resource         Resource? // set once the asset has been bookable
 
   @@map("assets")
 }
@@ -365,6 +381,8 @@ model Resource {
   status       ResourceStatus @default(ACTIVE)
   bookable     Boolean        @default(true)
   photo        String?
+  assetId      String?        @unique
+  asset        Asset?         @relation(fields: [assetId], references: [id])
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   bookings     Booking[]

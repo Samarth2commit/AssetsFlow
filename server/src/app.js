@@ -9,6 +9,7 @@ import categoryRoutes from './routes/category.routes.js';
 import employeeRoutes from './routes/employee.routes.js';
 import assetRoutes from './routes/asset.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
+import homeRoutes from './routes/home.routes.js';
 import lookupRoutes from './routes/lookup.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import bookingRoutes from './routes/booking.routes.js';
@@ -71,6 +72,8 @@ app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' })
 // would lock out ordinary users, especially several behind one office address.
 app.use('/api/auth/login', limitAttempts({ skipSuccessfulRequests: true }));
 app.use('/api/auth/signup', limitAttempts());
+app.use('/api/auth/forgot-password', limitAttempts({ max: 20 }));
+app.use('/api/auth/reset-password', limitAttempts({ max: 20 }));
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -79,6 +82,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/allocations', allocationRoutes);
+app.use('/api/home', homeRoutes);
 app.use('/api/lookups', lookupRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/bookings', bookingRoutes);

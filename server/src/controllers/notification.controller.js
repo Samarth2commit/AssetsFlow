@@ -3,13 +3,14 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const getMyNotifications = asyncHandler(async (req, res) => {
   const userId = req.user.uuid;
-  const { search, read, priority, type, limit, page } = req.query;
+  const { search, read, priority, type, category, limit, page } = req.query;
 
   const data = await notificationService.getNotifications(userId, {
     search,
     read,
     priority,
     type,
+    category,
     limit,
     page,
   });
@@ -25,11 +26,12 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
   const userId = req.user.uuid;
   const { id } = req.params;
 
-  await notificationService.markRead(userId, id);
+  const read = req.body?.read !== false; // send { "read": false } to mark it unread
+  await notificationService.markRead(userId, id, read);
 
   res.status(200).json({
     success: true,
-    message: 'Notification marked as read',
+    message: `Notification marked as ${read ? 'read' : 'unread'}`,
   });
 });
 

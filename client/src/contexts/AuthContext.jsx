@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import authService from '../services/auth.service';
 import { setAccessToken } from '../services/api';
@@ -5,6 +6,7 @@ import { setAccessToken } from '../services/api';
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -27,6 +29,7 @@ export const AuthProvider = ({ children }) => {
 
     // Listen to logout events triggered from the Axios interceptor
     const handleLogoutEvent = () => {
+      queryClient.clear();
       setUser(null);
     };
 
@@ -34,31 +37,17 @@ export const AuthProvider = ({ children }) => {
     return () => {
       window.removeEventListener('auth-logout', handleLogoutEvent);
     };
-  }, []);
+  }, [queryClient]);
 
+  // These leave isLoading alone: it swaps the page for a spinner, which would wipe the form
   const login = async (email, password) => {
-    setIsLoading(true);
-    try {
-      const loggedInUser = await authService.login(email, password);
-      setUser(loggedInUser);
-      return loggedInUser;
-    } catch (error) {
-      setUser(null);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    const loggedInUser = await authService.login(email, password);
+    queryClient.clear(); // nothing cached for the last person may show for this one
+    setUser(loggedInUser);
+    return loggedInUser;
   };
 
-  const signup = async (name, email, password) => {
-    setIsLoading(true);
-    try {
-      const result = await authService.signup(name, email, password);
-      return result;
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const signup = (name, email, password) => authService.signup(name, email, password);
 
   const logout = async () => {
     setIsLoading(true);
@@ -67,6 +56,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error('Logout error', error);
     } finally {
+      queryClient.clear();
       setUser(null);
       setAccessToken('');
       setIsLoading(false);

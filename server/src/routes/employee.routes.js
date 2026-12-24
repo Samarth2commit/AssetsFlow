@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getEmployees, getEmployeeById, updateEmployeeRole, updateEmployeeDepartment, updateEmployeeStatus, getDashboardStats } from '../controllers/employee.controller.js';
+import { getEmployees, getEmployeeById, updateEmployeeRole, updateEmployeeDepartment, updateEmployeeStatus } from '../controllers/employee.controller.js';
 import { authenticateToken, authorizeRoles } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -8,7 +8,6 @@ const router = Router();
 router.use(authenticateToken);
 router.use(authorizeRoles('ADMIN'));
 
-router.get('/dashboard-stats', getDashboardStats);
 router.get('/', getEmployees);
 router.get('/:id', getEmployeeById);
 router.patch('/:id/role', updateEmployeeRole);

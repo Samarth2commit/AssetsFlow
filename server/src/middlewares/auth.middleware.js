@@ -21,7 +21,7 @@ export const verifyAccessToken = async (token) => {
 
   const user = await prisma.user.findUnique({
     where: { id: decoded.id },
-    select: { id: true, uuid: true, name: true, email: true, role: true, status: true, departmentId: true },
+    select: { id: true, uuid: true, name: true, email: true, role: true, status: true, departmentId: true, sessionVersion: true },
   });
 
   if (!user) {
@@ -30,7 +30,11 @@ export const verifyAccessToken = async (token) => {
   if (user.status !== 'ACTIVE') {
     throw new ApiError(403, 'Your account is deactivated. Please contact administration.');
   }
-  return user;
+  const { sessionVersion, ...profile } = user;
+  if ((decoded.v ?? 0) !== sessionVersion) {
+    throw new ApiError(401, 'This session has ended. Log in again.');
+  }
+  return profile;
 };
 
 /**
