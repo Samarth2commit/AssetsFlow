@@ -18,11 +18,12 @@ import activityRoutes from './routes/activity.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import assistantRoutes from './routes/assistant.routes.js';
+import demoRoutes from './routes/demo.routes.js';
 import { kitRoutes, offboardingRoutes, onboardingRoutes, scheduleRoutes } from './routes/operations.routes.js';
 import { sendUpload } from './services/upload.service.js';
 import { asyncHandler } from './utils/asyncHandler.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
-import { allRequests, loginLimits, plainQuery, resetLimits, signupLimits } from './middlewares/limits.middleware.js';
+import { allRequests, demoLimits, loginLimits, plainQuery, resetLimits, signupLimits } from './middlewares/limits.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { z } from 'zod';
 import { ApiResponse } from './utils/apiResponse.js';
@@ -84,9 +85,11 @@ app.use('/api/auth/login', loginLimits());
 app.use('/api/auth/signup', signupLimits());
 app.use('/api/auth/forgot-password', resetLimits());
 app.use('/api/auth/reset-password', resetLimits());
+app.use('/api/demo/start', demoLimits());
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/demo', demoRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/employees', employeeRoutes);

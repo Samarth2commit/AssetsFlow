@@ -53,7 +53,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // A 401 from login means a wrong password, not an expired session. Refresh must not retry itself.
-    if (/\/api\/auth\/(login|signup|refresh|forgot-password|reset-password)/.test(originalRequest.url)) {
+    if (/\/api\/(auth\/(login|signup|refresh|forgot-password|reset-password)|demo\/start)/.test(originalRequest.url)) {
       return Promise.reject(error);
     }
 
@@ -95,5 +95,19 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/** The free server sleeps when nobody uses it. Until it answers, ask again for up to a minute and a half. */
+export const whenAwake = async (request) => {
+  const giveUpAt = Date.now() + 90_000;
+  for (;;) {
+    try {
+      return await request();
+    } catch (error) {
+      const isAsleep = !error.response || [502, 503, 504].includes(error.response.status);
+      if (!isAsleep || Date.now() > giveUpAt) throw error;
+      await new Promise((resolve) => { setTimeout(resolve, 3000); });
+    }
+  }
+};
 
 export default api;

@@ -1,4 +1,4 @@
-import api, { setAccessToken } from './api';
+import api, { setAccessToken, whenAwake } from './api';
 
 export const authService = {
   async signup(name, email, password) {
@@ -20,7 +20,7 @@ export const authService = {
   },
 
   async getMe() {
-    const response = await api.get('/api/auth/me');
+    const response = await whenAwake(() => api.get('/api/auth/me'));
     return response.data.data;
   },
 };

@@ -1,4 +1,6 @@
 import prisma from '../config/db.js';
+import { contextStore } from '../utils/contextStore.js';
+import { hideOtherGuests } from './demo.service.js';
 
 const ACTIVE_BY_NAME = { where: { status: 'ACTIVE' }, orderBy: { name: 'asc' } };
 
@@ -17,6 +19,7 @@ export const listEmployees = ({ search, departmentId }) =>
   prisma.user.findMany({
     where: {
       status: 'ACTIVE',
+      ...hideOtherGuests(contextStore.getStore()),
       ...(departmentId ? { departmentId } : {}),
       ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
     },

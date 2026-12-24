@@ -8,7 +8,7 @@ const PAGES = [
   { label: 'Bookings', path: '/resource-booking', icon: CalendarDays },
   { label: 'Maintenance', path: '/maintenance', icon: Wrench },
   { label: 'Audits', path: '/audits', icon: ClipboardCheck },
-  { label: 'Onboarding', path: '/onboarding', icon: UserPlus, roles: ['ADMIN', 'ASSET_MANAGER'] },
+  { label: 'Onboarding', path: '/onboarding', icon: UserPlus, roles: ['ADMIN', 'ASSET_MANAGER'], notInDemo: true },
   { label: 'Reports', path: '/reports', icon: ChartNoAxesColumn, roles: ['ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'] },
   { label: 'Assistant', path: '/assistant', icon: MessageCircleQuestion, mark: 'Demo' },
   { label: 'Organization', path: '/organization-setup', icon: Network, roles: ['ADMIN'] },
@@ -27,16 +27,16 @@ const SUBPAGES = [
 ];
 
 const ACTIONS = [
-  { label: 'Register an asset', path: '/assets?new=1', icon: Package, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
+  { label: 'Register an asset', path: '/assets?new=1', icon: Package, roles: [...MANAGERS, 'DEPARTMENT_HEAD'], notInDemo: true },
   { label: 'Book a room or shared item', path: '/resource-booking?new=1', icon: CalendarDays },
   { label: 'Report a problem', path: '/maintenance?new=1', icon: Wrench },
-  { label: 'Offboard someone', path: '/onboarding?tab=offboard', icon: UserPlus, roles: MANAGERS },
+  { label: 'Offboard someone', path: '/onboarding?tab=offboard', icon: UserPlus, roles: MANAGERS, notInDemo: true },
   { label: 'Allocate an asset', path: '/assets?status=AVAILABLE&isBookable=false', icon: ArrowLeftRight, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
 ];
 
 // This only tidies the interface. The server checks permissions on every request.
-const allowed = (items, role) => items.filter((item) => !item.roles || item.roles.includes(role));
+const allowed = (items, user) => items.filter((item) => (!item.roles || item.roles.includes(user?.role)) && !(item.notInDemo && user?.demo));
 
-export const pagesFor = (role) => allowed(PAGES, role);
-export const searchablePagesFor = (role) => allowed([...PAGES, ...SUBPAGES], role);
-export const actionsFor = (role) => allowed(ACTIONS, role);
+export const pagesFor = (user) => allowed(PAGES, user);
+export const searchablePagesFor = (user) => allowed([...PAGES, ...SUBPAGES], user);
+export const actionsFor = (user) => allowed(ACTIONS, user);

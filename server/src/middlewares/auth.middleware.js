@@ -2,6 +2,8 @@ import jwt from 'jsonwebtoken';
 import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import prisma from '../config/db.js';
+import { resumeDemo } from '../services/demo.service.js';
+import { demoGuard } from './demo.middleware.js';
 import { setContextUser } from './context.middleware.js';
 import { writeLimit } from './limits.middleware.js';
 
@@ -19,6 +21,8 @@ export const verifyAccessToken = async (token) => {
   } catch (error) {
     throw new ApiError(401, error.name === 'TokenExpiredError' ? 'Access token has expired' : 'Invalid access token');
   }
+
+  if (decoded.demo) return resumeDemo(decoded);
 
   const user = await prisma.user.findUnique({
     where: { id: decoded.id },
@@ -45,6 +49,7 @@ export const authenticateToken = asyncHandler(async (req, res, next) => {
   const token = req.headers?.authorization?.split(' ')[1];
   req.user = await verifyAccessToken(token);
   setContextUser(req.user);
+  if (req.user.demo) await demoGuard(req);
   return writeLimit(req, res, next);
 });
 

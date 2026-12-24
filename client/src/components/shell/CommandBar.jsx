@@ -56,8 +56,8 @@ const CommandBarPanel = ({ onClose, onOpenLink }) => {
         key: p.uuid, path: `/allocations?search=${encodeURIComponent(p.name)}`, label: p.name, icon: User, after: p.department?.name,
       })),
     },
-    { name: 'Actions', items: actionsFor(user.role).filter(matches).map((a) => ({ ...a, key: a.label })) },
-    { name: 'Pages', items: searchablePagesFor(user.role).filter(matches).map((p) => ({ ...p, key: p.path })) },
+    { name: 'Actions', items: actionsFor(user).filter(matches).map((a) => ({ ...a, key: a.label })) },
+    { name: 'Pages', items: searchablePagesFor(user).filter(matches).map((p) => ({ ...p, key: p.path })) },
   ].filter((g) => g && g.items.length);
   const flat = groups.flatMap((g) => g.items);
   const current = Math.min(active, flat.length - 1);

@@ -51,6 +51,7 @@ export const loginLimits = () => [
   limit(50, 15 * MINUTE, emailOf, failures),
 ];
 export const signupLimits = () => [limit(200, 60 * MINUTE, machineOf), limit(20, 60 * MINUTE, visitorOf)];
+export const demoLimits = () => [limit(100, 60 * MINUTE, machineOf), limit(15, 60 * MINUTE, visitorOf)];
 export const resetLimits = () => [limit(200, 15 * MINUTE, machineOf), limit(20, 15 * MINUTE, visitorOf)];
 
 /** Changes by one signed-in person, far above what anyone does by hand */

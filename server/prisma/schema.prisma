@@ -660,3 +660,27 @@ model OffboardingItem {
   @@id([offboardingId, allocationId])
   @@map("offboarding_items")
 }
+
+/// One visitor trying the public demo. Lives in the separate demo database, never in the main one.
+/// The ids are not relations, because a reset removes the guests but keeps this row for the daily limits.
+model DemoSession {
+  id         String    @id @default(uuid())
+  visitor    String // a keyed hash of the address, not the address
+  employeeId String
+  managerId  String
+  changes    Int       @default(0)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  endedAt    DateTime?
+
+  @@index([createdAt])
+  @@map("demo_sessions")
+}
+
+/// When the sample data was last put back. Its row also marks the database as one the demo may wipe.
+model DemoState {
+  id      Int      @id @default(1)
+  resetAt DateTime
+
+  @@map("demo_state")
+}

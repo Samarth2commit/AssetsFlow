@@ -1,7 +1,9 @@
 import cron from 'node-cron';
 import prisma from '../config/db.js';
+import { isDemoOpen } from '../config/demo.js';
 import { overdueCutoff } from '../services/assetState.js';
 import { syncBookingStatuses } from '../services/booking.service.js';
+import { refreshDemo } from '../services/demo.service.js';
 import { createDueTickets } from '../services/schedule.service.js';
 
 export const flagOverdueAllocations = async () => {
@@ -129,6 +131,8 @@ export const initScheduler = () => {
   cron.schedule('5 0 * * *', service, { timezone: 'UTC' }); // daily, just after the date changes
   cron.schedule('* * * * *', statuses); // every minute
   cron.schedule('*/5 * * * *', run('Booking reminders', sendBookingReminders));
+
+  cron.schedule('*/10 * * * *', run('Demo reset', async () => { if (isDemoOpen()) await refreshDemo(); }));
 
   // Catch up on anything missed while the server was off
   overdue();

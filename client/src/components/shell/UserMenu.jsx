@@ -31,7 +31,7 @@ export const UserMenu = () => {
         <div className="absolute right-0 top-12 z-40 w-64 rounded-card border border-line bg-surface shadow-overlay">
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-semibold">{user?.name}</p>
-            <p className="truncate text-xs text-muted">{user?.email}</p>
+            <p className="truncate text-xs text-muted">{user?.demo ? 'Demo visitor' : user?.email}</p>
             <p className="mt-1 text-xs text-muted">{humanize(user?.role)}</p>
           </div>
           <fieldset className="border-b border-line px-4 py-3">
@@ -52,7 +52,7 @@ export const UserMenu = () => {
           </fieldset>
           <div className="p-2">
             <button type="button" onClick={logout} className="flex h-10 w-full items-center gap-2 rounded-control px-2 text-sm hover:bg-sunken">
-              <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+              <LogOut className="h-4 w-4" aria-hidden="true" /> {user?.demo ? 'Leave the demo' : 'Sign out'}
             </button>
           </div>
         </div>

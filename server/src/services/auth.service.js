@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/db.js';
 import { disconnectUser } from '../config/socket.js';
+import { refreshDemoSession } from './demo.service.js';
 import { ApiError } from '../utils/apiError.js';
 import { ROLES, USER_STATUS } from '../constants/roles.js';
 
@@ -107,7 +108,8 @@ class AuthService {
   async refreshUserTokens(token) {
     try {
       const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] });
-      
+      if (decoded.demo) return await refreshDemoSession(decoded);
+
       const user = await prisma.user.findUnique({
         where: { id: decoded.id },
       });

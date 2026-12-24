@@ -1,3 +1,4 @@
+import { endDemo } from '../services/demo.service.js';
 import authService from '../services/auth.service.js';
 import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/auth.validator.js';
 import { ApiResponse } from '../utils/apiResponse.js';
@@ -5,7 +6,7 @@ import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 // Cookie options helper
-const cookieOptions = {
+export const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax', // Lax works well with React dev server cross-port cookie sending
@@ -91,7 +92,8 @@ export const login = asyncHandler(async (req, res) => {
  * Handle user logout.
  */
 export const logout = asyncHandler(async (req, res) => {
-  await authService.endSessions(req.user);
+  if (req.user.demo) await endDemo(req.user); // only this visitor's session
+  else await authService.endSessions(req.user);
   // Clear the cookies
   res.clearCookie('refreshToken', {
     httpOnly: true,

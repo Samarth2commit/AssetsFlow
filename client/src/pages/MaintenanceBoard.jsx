@@ -408,11 +408,18 @@ export const MaintenanceBoard = () => {
               required
             >
               <option value="">Choose Asset</option>
-              {assets?.map(ass => (
-                <option key={ass.id} value={ass.id}>
-                  {ass.name} ({ass.assetTag}) - {humanize(ass.status)}
-                </option>
-              ))}
+              {[['Yours', true], ['All others', false]].map(([label, isMine]) => {
+                const options = assets?.filter((ass) => (ass.allocatedTo?.uuid === user.uuid) === isMine) ?? [];
+                return options.length > 0 && (
+                  <optgroup key={label} label={label}>
+                    {options.map((ass) => (
+                      <option key={ass.id} value={ass.id}>
+                        {ass.name} ({ass.assetTag}) - {humanize(ass.status)}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </select>
           </div>
 
@@ -442,16 +449,18 @@ export const MaintenanceBoard = () => {
             ></textarea>
           </div>
 
-          <div>
-            <label htmlFor="maintenanceboard-4" className="block font-medium text-muted mb-1.5">Photo link (optional)</label>
-            <input id="maintenanceboard-4"
-              type="text"
-              placeholder="http://example.com/asset-photo.jpg"
-              value={requestForm.photo}
-              onChange={(e) => setRequestForm(prev => ({ ...prev, photo: e.target.value }))}
-              className="control h-10"
-            />
-          </div>
+          {!user.demo && (
+            <div>
+              <label htmlFor="maintenanceboard-4" className="block font-medium text-muted mb-1.5">Photo link (optional)</label>
+              <input id="maintenanceboard-4"
+                type="text"
+                placeholder="http://example.com/asset-photo.jpg"
+                value={requestForm.photo}
+                onChange={(e) => setRequestForm(prev => ({ ...prev, photo: e.target.value }))}
+                className="control h-10"
+              />
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button

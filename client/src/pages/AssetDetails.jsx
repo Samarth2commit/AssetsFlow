@@ -42,6 +42,7 @@ export const AssetDetails = () => {
 
   const isManager = ['ADMIN', 'ASSET_MANAGER'].includes(user.role);
   const canEdit = isManager || user.role === 'DEPARTMENT_HEAD';
+  const canChangeRecord = canEdit && !user.demo;
   const allocation = asset.allocations?.[0];
   const returnWaiting = allocation?.returns.length > 0;
   const isMine = allocation?.employeeId === user.uuid;
@@ -64,13 +65,13 @@ export const AssetDetails = () => {
             {returnWaiting && isManager && <Button variant="primary" icon={Undo2} to="/allocations/returns">Review return</Button>}
             {allocation && !returnWaiting && isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Return</Button>}
             {isMine && !returnWaiting && !isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Request return</Button>}
-            {asset.audits.filter((a) => ['NOT_VERIFIED', 'MISSING'].includes(a.item.status)).map((a) => (
+            {!user.demo && asset.audits.filter((a) => ['NOT_VERIFIED', 'MISSING'].includes(a.item.status)).map((a) => (
               <Button key={a.id} icon={ClipboardCheck} title={a.name} loading={verify.isPending} onClick={() => verify.mutate(a)}>Verify in audit</Button>
             ))}
             {canTransfer && <Button icon={ArrowLeftRight} onClick={() => setDialog('transfer')}>Transfer</Button>}
             {!isOutOfService && <Button icon={TriangleAlert} onClick={() => setDialog('problem')}>Report a problem</Button>}
-            {canEdit && statusOptions(asset).length > 0 && <Button icon={RefreshCw} onClick={() => setDialog('status')}>Change status</Button>}
-            {canEdit && <Button icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}
+            {canChangeRecord && statusOptions(asset).length > 0 && <Button icon={RefreshCw} onClick={() => setDialog('status')}>Change status</Button>}
+            {canChangeRecord && <Button icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}
           </div>
         </div>
       </div>
@@ -80,17 +81,17 @@ export const AssetDetails = () => {
           {asset.isBookable && !allocation ? <BookingsCard asset={asset} /> : <HolderCard asset={asset} />}
           <HealthCard asset={asset} />
           <LifeCard asset={asset} />
-          <ServiceCard asset={asset} canPlan={isManager && !isOutOfService} />
+          <ServiceCard asset={asset} canPlan={isManager && !user.demo && !isOutOfService} />
           <FactsCard asset={asset} />
           <LabelCard asset={asset} />
-          <FilesCard asset={asset} canUpload={canEdit} />
+          <FilesCard asset={asset} canUpload={canChangeRecord} />
         </div>
         <div className="min-w-0 lg:order-1 lg:col-span-2">
           <AssetHistory assetId={id} />
         </div>
       </div>
 
-      {canEdit && (
+      {canChangeRecord && (
         <RegisterAssetDrawer isOpen={dialog === 'edit'} onClose={close} assetId={id} onSuccess={() => queryClient.invalidateQueries()} />
       )}
       {dialog === 'allocate' && <AllocateModal asset={asset} onClose={close} />}
