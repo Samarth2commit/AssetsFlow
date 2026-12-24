@@ -71,3 +71,29 @@ test('loginSchema validates email format and non-empty password', () => {
   });
   assert.equal(invalid.success, false);
 });
+
+test('demo data: same day gives the same rows, and the rows agree with each other', async () => {
+  const { buildDemo, CATEGORIES, DEPARTMENTS, demoId } = await import('../src/prisma/demoData.js');
+  const ids = (rows, key) => Object.fromEntries(rows.map((r) => [r[key], demoId(r[key])]));
+  const build = (now) => buildDemo({ now: new Date(now), departments: ids(DEPARTMENTS, 'code'), categories: ids(CATEGORIES, 'name'), actors: { admin: 'a', manager: 'm' } });
+  const demo = build('2026-08-10T10:00:00Z');
+  assert.deepEqual(demo, build('2026-08-10T10:00:00Z'));
+  assert.deepEqual([demo.assets.length, demo.people.length, DEPARTMENTS.length], [150, 40, 6]);
+
+  for (const now of ['2026-08-10T10:00:00Z', '2027-03-01T04:00:00Z', '2028-02-29T23:00:00Z']) {
+    const { assets, allocations, bookings, ...rest } = build(now);
+    const open = new Map(allocations.filter((l) => !l.returnedDate).map((l) => [l.assetId, l]));
+    for (const a of assets) assert.equal(a.status === 'ALLOCATED', open.has(a.id), a.name);
+    for (const a of assets) if (open.has(a.id)) assert.equal(a.allocatedToId, open.get(a.id).employeeId);
+    assert.ok(allocations.every((l) => l.allocatedDate <= new Date(now) && (!l.returnedDate || l.returnedDate >= l.allocatedDate)));
+    const byResource = [...new Set(bookings.map((b) => b.resourceId))].map((id) => bookings.filter((b) => b.resourceId === id));
+    for (const list of byResource) {
+      list.sort((a, b) => a.startDateTime - b.startDateTime);
+      assert.ok(list.every((b, i) => !i || b.startDateTime >= list[i - 1].endDateTime), 'bookings never overlap');
+    }
+    for (const rows of [assets, allocations, bookings, ...Object.values(rest)]) {
+      const keys = rows.map((r) => r.id ?? r.uuid);
+      assert.equal(new Set(keys).size, keys.length);
+    }
+  }
+});

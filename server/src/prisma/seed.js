@@ -100,9 +100,10 @@ async function main() {
     seededDepartments[dept.code] = dept;
   }
 
-  // Clear all department heads first to avoid unique constraint collisions during seed reruns
+  // A person can head one department, so release this one before assigning it again
   await prisma.department.updateMany({
-    data: { headId: null }
+    where: { headId: seededUsers['manager@assetflow.com'].uuid },
+    data: { headId: null },
   });
 
   // Set IT Department Head as Asset Manager User for demo
@@ -223,9 +224,9 @@ async function main() {
     console.log(`Seeded asset: ${asset.name} (${asset.assetTag})`);
   }
 
-  // Advance Postgres sequence counter to 3 so next asset registered automatically gets AF-0004
-  await prisma.$executeRawUnsafe("SELECT setval('asset_tag_seq', 3);");
-  console.log('Postgres sequence asset_tag_seq set to 3');
+  // Continue after the highest tag in use, so the next registered asset never repeats one
+  await prisma.$executeRaw`
+    SELECT setval('asset_tag_seq', greatest(3, (SELECT max(substring("assetTag" FROM '^AF-([0-9]+)$')::int) FROM assets), (SELECT last_value FROM asset_tag_seq)))`;
 
   console.log('Database seeding completed successfully.');
 }

@@ -10,9 +10,10 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "node src/prisma/seed.js",
+    "db:seed:demo": "node src/prisma/seed.demo.js",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test tests/core.test.js",
-    "test:integration": "node tests/prepareTestDb.js && node --test tests/integration/allocations.test.js tests/integration/maintenance.test.js tests/integration/bookings.test.js tests/integration/audits.test.js tests/integration/access.test.js tests/integration/home.test.js tests/integration/shared.test.js tests/integration/account.test.js"
+    "test:integration": "node tests/prepareTestDb.js && node --test tests/integration/allocations.test.js tests/integration/maintenance.test.js tests/integration/bookings.test.js tests/integration/audits.test.js tests/integration/access.test.js tests/integration/home.test.js tests/integration/shared.test.js tests/integration/account.test.js tests/integration/reports.test.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

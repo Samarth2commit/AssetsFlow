@@ -36,6 +36,7 @@
 
 - **A Home Page for Every Role:** Employees see what they hold and what needs their attention; department heads, asset managers and admins see their approvals, overdue items and repairs.
 - **Notifications:** A live bell and a full page with filters, read and unread, and links to the matching record.
+- **Reports:** Utilization, most-used and idle assets, repairs, allocations, booking times and assets due for service or retirement. Filter by date, department and category, open the records behind any figure, and export to CSV, Excel or a printed page.
 - **Accounts:** Password reset with a single-use link that expires after 30 minutes and signs out every other session. AssetFlow does not send email yet, so in development the link is printed in the API terminal. In production, connect an email service before relying on it.
 - **Light and Dark Mode:** Follows the system setting or your own choice, and works on phones from 375px wide.
 
@@ -49,7 +50,7 @@ Authentication uses short-lived **JWT access tokens** paired with **HTTP-only re
 |---|---|
 | **Admin** | Full access: organization setup, departments, categories, user roles, all assets, audits, and system-wide activity logs |
 | **Asset Manager** | Register/edit/duplicate assets, manage allocations, approve returns/transfers, manage resources, maintenance, and audits |
-| **Department Head** | View and allocate assets scoped to their own department, approve department transfer requests |
+| **Department Head** | View and allocate assets scoped to their own department, approve department transfer requests, and see reports for that department |
 | **Employee** | View assigned assets, request transfers/returns, book shared resources, and raise maintenance tickets |
 
 ---
@@ -192,6 +193,18 @@ Running `npm run db:seed` creates sample departments, categories, 3 sample asset
 | **Department Head (IT)** | `manager@assetflow.com` | `Employee1234#` |
 | **Employee** | `employee@assetflow.com` | `Employee1234#` |
 
+### A Year of Demo Data (Optional)
+
+To see the reports with something in them, add about 150 assets, 40 people, 6 departments and 12 months of allocations, bookings, repairs and audits:
+
+```bash
+cd server
+npm run db:seed        # first, if you have not run it yet
+npm run db:seed:demo
+```
+
+It never runs by itself and refuses to run when `NODE_ENV` is `production`. Running it again moves the dates up to today and replaces everything recorded against the demo assets, rooms and audits. Your own assets, people and rooms are left alone. Demo people sign in with `Employee1234#`, for example `ananya.iyer@example.com`.
+
 ---
 
 ## Project Structure
@@ -262,7 +275,7 @@ psql -U postgres -c "CREATE DATABASE assetflow_test;"
 
 ## API Documentation
 
-All 14 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
+All 15 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, `/api/reports`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 

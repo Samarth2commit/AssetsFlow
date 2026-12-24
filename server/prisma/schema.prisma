@@ -184,6 +184,7 @@ model AssetStatusHistory {
   asset      Asset    @relation(fields: [assetId], references: [id])
   changer    User     @relation("StatusChanger", fields: [changedBy], references: [uuid])
 
+  @@index([assetId, createdAt])
   @@map("asset_status_histories")
 }
 
@@ -211,6 +212,7 @@ model Allocation {
   returns               ReturnRequest[]
   transfers             TransferRequest[]
 
+  @@index([assetId, allocatedDate])
   @@map("allocations")
 }
 
@@ -411,6 +413,7 @@ model Booking {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
+  @@index([resourceId, startDateTime])
   @@map("bookings")
 }
 
@@ -434,6 +437,7 @@ model MaintenanceRequest {
   updatedAt       DateTime            @updatedAt
   completedAt     DateTime?
 
+  @@index([assetId, createdAt])
   @@map("maintenance_requests")
 }
 

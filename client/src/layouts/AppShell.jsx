@@ -42,13 +42,13 @@ export const AppShell = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen md:pl-sidebar">
+    <div className="min-h-screen md:pl-sidebar print:!pl-0">
       <a href="#content" className="sr-only z-50 rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-2">Skip to content</a>
-      <aside className="fixed inset-y-0 left-0 hidden w-sidebar border-r border-frame-hover md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-sidebar border-r border-frame-hover md:block print:!hidden">
         <Sidebar role={user?.role} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-shell items-center gap-1 border-b border-line bg-surface px-2 sm:px-4 lg:px-6">
+      <header className="sticky top-0 z-30 flex h-shell items-center gap-1 border-b border-line bg-surface px-2 sm:px-4 lg:px-6 print:hidden">
         <Button variant="ghost" size="icon" icon={MenuIcon} onClick={() => setIsMenuOpen(true)} aria-label="Open menu" className="md:hidden" />
         <button
           type="button"

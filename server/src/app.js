@@ -17,6 +17,7 @@ import maintenanceRoutes from './routes/maintenance.routes.js';
 import auditRoutes from './routes/audit.routes.js';
 import activityRoutes from './routes/activity.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import reportRoutes from './routes/report.routes.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { ApiResponse } from './utils/apiResponse.js';
@@ -32,6 +33,7 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    exposedHeaders: ['Content-Disposition'], // the name of a downloaded report
   })
 );
 
@@ -90,6 +92,7 @@ app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/audit-cycles', auditRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Health Check Route
 app.get('/health', (req, res) => {

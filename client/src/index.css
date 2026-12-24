@@ -101,7 +101,7 @@
 }
 
 /* On phones a table becomes a list: one block per row, each value beside its column name */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .list-table,
   .list-table tbody {
     display: block;
@@ -155,8 +155,19 @@
   }
 }
 
-/* Print the audit report alone, at full length */
+@page {
+  margin: 14mm;
+}
+
 @media print {
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body {
+    background: none;
+  }
+  /* The audit report prints alone, at full length */
   body:has(#print-area) * {
     visibility: hidden;
   }

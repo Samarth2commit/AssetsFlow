@@ -26,8 +26,15 @@ export const ThemeProvider = ({ children }) => {
     };
     apply();
     try { localStorage.setItem('theme', choice); } catch { /* storage blocked: lasts until reload */ }
+    const forPaper = () => { document.documentElement.dataset.theme = 'light'; };
     media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
+    window.addEventListener('beforeprint', forPaper);
+    window.addEventListener('afterprint', apply);
+    return () => {
+      media.removeEventListener('change', apply);
+      window.removeEventListener('beforeprint', forPaper);
+      window.removeEventListener('afterprint', apply);
+    };
   }, [choice]);
 
   return <ThemeContext.Provider value={{ choice, setChoice, isDark }}>{children}</ThemeContext.Provider>;
