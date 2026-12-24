@@ -1,4 +1,4 @@
-import { Badge, Button, Facts, Modal, Textarea } from '../components/ui';
+import { Badge, Button, Facts, Input, Modal, Textarea } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -7,11 +7,11 @@ import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchEmployees } from '../services/lookups';
 import { fileUrl } from '../services/files';
-import { humanize, REPAIR_TONES } from '../services/format';
+import { formatDate, humanize, REPAIR_TONES } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import StatusBadge from '../components/StatusBadge';
-import { Plus, Search, UserCheck } from 'lucide-react';
+import { CalendarClock, Plus, Search, UserCheck } from 'lucide-react';
 
 export const MaintenanceBoard = () => {
   const { user } = useAuth();
@@ -50,6 +50,7 @@ export const MaintenanceBoard = () => {
 
   const [resolveForm, setResolveForm] = useState({
     resolutionNotes: '',
+    repairCost: '',
   });
 
   const [rejectReason, setRejectReason] = useState('');
@@ -192,8 +193,8 @@ export const MaintenanceBoard = () => {
   });
 
   const resolveMutation = useMutation({
-    mutationFn: async ({ id, resolutionNotes }) => {
-      const res = await api.patch(`/api/maintenance/${id}/resolve`, { resolutionNotes });
+    mutationFn: async ({ id, ...result }) => {
+      const res = await api.patch(`/api/maintenance/${id}/resolve`, result);
       return res.data.data;
     },
     onSuccess: () => {
@@ -202,7 +203,7 @@ export const MaintenanceBoard = () => {
       queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       setIsResolveModalOpen(false);
-      setResolveForm({ resolutionNotes: '' });
+      setResolveForm({ resolutionNotes: '', repairCost: '' });
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
@@ -298,7 +299,7 @@ export const MaintenanceBoard = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 md:shrink-0">
             <select
               aria-label="All Priorities"
               value={priorityFilter}
@@ -312,6 +313,7 @@ export const MaintenanceBoard = () => {
               <option value="LOW">Low</option>
             </select>
 
+            {isAdminOrManager && <Button icon={CalendarClock} to="/maintenance/schedules">Planned service</Button>}
             <Button
               onClick={() => { resetRequestForm(); setIsRequestDrawerOpen(true); }}
               variant="primary"
@@ -521,10 +523,11 @@ export const MaintenanceBoard = () => {
 
       <Modal isOpen={isResolveModalOpen && Boolean(selectedRequest)} onClose={() => setIsResolveModalOpen(false)} title="Finish the repair">
         <form
-          onSubmit={(e) => { e.preventDefault(); resolveMutation.mutate({ id: selectedRequest.id, resolutionNotes: resolveForm.resolutionNotes.trim() }); }}
+          onSubmit={(e) => { e.preventDefault(); resolveMutation.mutate({ id: selectedRequest.id, resolutionNotes: resolveForm.resolutionNotes.trim(), repairCost: resolveForm.repairCost }); }}
           className="space-y-4"
         >
-          <Textarea label="What was done" hint="For example what was fixed or which parts were replaced." required value={resolveForm.resolutionNotes} onChange={(e) => setResolveForm({ resolutionNotes: e.target.value })} />
+          <Textarea label="What was done" hint="For example what was fixed or which parts were replaced." required value={resolveForm.resolutionNotes} onChange={(e) => setResolveForm({ ...resolveForm, resolutionNotes: e.target.value })} />
+          <Input label="Repair cost" type="number" min="0" step="0.01" hint="Leave empty if you do not know it." value={resolveForm.repairCost} onChange={(e) => setResolveForm({ ...resolveForm, repairCost: e.target.value })} />
           <div className="flex justify-end gap-2">
             <Button onClick={() => setIsResolveModalOpen(false)}>Close</Button>
             <Button type="submit" variant="primary" loading={resolveMutation.isPending}>Mark as resolved</Button>
@@ -567,10 +570,12 @@ export const MaintenanceBoard = () => {
                 ['Asset', <Link key="tag" to={`/assets/${selectedRequest.assetId}`} className="asset-tag">{selectedRequest.asset.assetTag}</Link>],
                 ['Status', <Badge key="status" tone={REPAIR_TONES[selectedRequest.status]}>{humanize(selectedRequest.status)}</Badge>],
                 ['Priority', humanize(selectedRequest.priority)],
-                ['Problem', selectedRequest.description],
+                [selectedRequest.dueDate ? 'Planned service' : 'Problem', <span key="text" className="whitespace-pre-line">{selectedRequest.description}</span>],
                 ['Reported by', selectedRequest.raisedBy.name],
                 ['Technician', selectedRequest.technician?.name ?? 'Not assigned'],
+                ['Service due', formatDate(selectedRequest.dueDate)],
                 ['What was done', selectedRequest.resolutionNotes],
+                ['Repair cost', selectedRequest.repairCost && Number(selectedRequest.repairCost).toLocaleString()],
               ]}
             />
           </div>

@@ -18,6 +18,7 @@ import auditRoutes from './routes/audit.routes.js';
 import activityRoutes from './routes/activity.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import reportRoutes from './routes/report.routes.js';
+import { kitRoutes, offboardingRoutes, onboardingRoutes, scheduleRoutes } from './routes/operations.routes.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { ApiResponse } from './utils/apiResponse.js';
@@ -93,6 +94,10 @@ app.use('/api/audit-cycles', auditRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/schedules', scheduleRoutes);
+app.use('/api/kits', kitRoutes);
+app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/offboarding', offboardingRoutes);
 
 // Health Check Route
 app.get('/health', (req, res) => {

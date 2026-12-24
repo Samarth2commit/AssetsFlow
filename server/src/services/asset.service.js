@@ -2,9 +2,12 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import { getAssetTimeline } from './assetTimeline.service.js';
+import { assetHealth, isRecentRepair } from './assetHealth.js';
+import { openAuditsFor } from './audit.service.js';
+import { schedulesFor } from './schedule.service.js';
 import QRCode from 'qrcode';
 import { assertCanChangeBookable, bookingBlocker, cancelAssetBookings, syncAssetResource } from './assetBooking.js';
-import { OPEN_ALLOCATION, findOpenAllocation, hasOpenRepair, lockAsset, markAssetLost, setAssetStatus } from './assetState.js';
+import { OPEN_ALLOCATION, findByCode, findOpenAllocation, hasOpenRepair, lockAsset, markAssetLost, setAssetStatus } from './assetState.js';
 
 // Manual changes only. ALLOCATED is normally set by allocation.service.js, never by hand; the one
 // exception below puts a held asset back in use if it was left under maintenance without a repair.
@@ -209,6 +212,39 @@ class AssetService {
     assertAssetScope(asset, user);
 
     return { ...asset, bookingBlocker: asset.isBookable ? bookingBlocker(asset) : null };
+  }
+
+  /**
+   * The asset page: the asset with its health, its next service and any audit the user can check it in.
+   * Health counts everyone's repairs, so Employees do not get it.
+   */
+  async getAssetDetails(id, user) {
+    const asset = await this.getAssetById(id, user);
+    const [audits, services, repairs] = await Promise.all([
+      openAuditsFor(id, user),
+      schedulesFor(asset),
+      user.role === 'EMPLOYEE' ? null : prisma.maintenanceRequest.findMany({
+        where: { assetId: id, status: { not: 'REJECTED' } },
+        select: { priority: true, createdAt: true, status: true, repairCost: true, dueDate: true },
+      }),
+    ]);
+    if (!repairs) return { ...asset, audits, services };
+
+    const finished = repairs.filter((r) => r.status === 'RESOLVED');
+    const costed = finished.filter((r) => r.repairCost !== null);
+    return {
+      ...asset, audits, services,
+      health: assetHealth({ ...asset, lifeYears: asset.category.depreciationYears, repairs: repairs.filter(isRecentRepair()) }),
+      repairCosts: { total: costed.reduce((sum, r) => sum + Number(r.repairCost), 0), costed: costed.length, unknown: finished.length - costed.length },
+    };
+  }
+
+  /** The asset behind a printed code, or behind a tag typed as AF-0012, af12 or 12 */
+  async lookup(code, user) {
+    const asset = await findByCode(code);
+    if (!asset) throw new ApiError(404, 'No asset has this code');
+    assertAssetScope(asset, user);
+    return { id: asset.id, name: asset.name, assetTag: asset.assetTag };
   }
 
   /**

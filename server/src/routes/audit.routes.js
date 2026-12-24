@@ -15,6 +15,7 @@ router.post('/:id/close', auditController.closeAudit);
 
 // Audit items operations
 router.get('/:id/items', auditController.getItemsForCycle);
+router.post('/:id/scan', auditController.scanItem);
 router.patch('/items/:id', auditController.updateAuditVerificationItem);
 
 // Discrepancy reports operations

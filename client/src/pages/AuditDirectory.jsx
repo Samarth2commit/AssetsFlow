@@ -10,7 +10,7 @@ import api from '../services/api';
 import { fetchDepartments, fetchEmployees } from '../services/lookups';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import DataTable from '../components/DataTable';
-import { Plus, Users, FileText, Search, MapPin, Eye, Lock } from 'lucide-react';
+import { Plus, Users, FileText, Search, MapPin, Eye, Lock, ScanLine } from 'lucide-react';
 
 const AUDIT_TONES = { DRAFT: 'neutral', ACTIVE: 'info', COMPLETED: 'success', CLOSED: 'neutral' };
 const ITEM_TONES = { NOT_VERIFIED: 'neutral', VERIFIED: 'success', MISSING: 'danger', DAMAGED: 'warning' };
@@ -411,6 +411,7 @@ export const AuditDirectory = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={AUDIT_TONES[selectedCycle.status]}>{humanize(selectedCycle.status)}</Badge>
                 <span className="flex-1" />
+                {canVerify && <Button variant="primary" icon={ScanLine} to={`/audits/${cycleId}/scan`}>Scan assets</Button>}
                 {isAdminOrManager && ['DRAFT', 'ACTIVE'].includes(selectedCycle.status) && (
                   <Button icon={Users} onClick={() => { setSelectedAuditorIds(selectedCycle.assignments.map((x) => x.auditorId)); setIsAssignOpen(true); }}>Choose auditors</Button>
                 )}

@@ -1,6 +1,6 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
-import { lockAsset, markAssetLost } from './assetState.js';
+import { findByCode, lockAsset, markAssetLost } from './assetState.js';
 
 /** Who may open an audit: managers, its assigned auditors, and the head of the audited department. */
 const assertCanView = (cycle, user) => {
@@ -221,20 +221,56 @@ export const getAuditItems = async (cycleId) => {
   });
 };
 
+/** Lock an audit for recording. Only an Admin or an assigned auditor may, and only while it is active. */
+const openForResults = async (tx, cycleId, user) => {
+  await lockCycle(tx, cycleId);
+  const cycle = await tx.auditCycle.findUnique({ where: { id: cycleId }, include: { assignments: true } });
+  if (!cycle) throw new ApiError(404, 'Audit Cycle not found');
+  if (user.role !== 'ADMIN' && !cycle.assignments.some((a) => a.auditorId === user.uuid)) {
+    throw new ApiError(403, 'Access denied. Only an assigned auditor can record results.');
+  }
+  if (cycle.status !== 'ACTIVE') {
+    throw new ApiError(400, 'Verify operations are only allowed on ACTIVE audit cycles');
+  }
+  return cycle;
+};
+
+/** Active audits that include this asset and that this user may record results in */
+export const openAuditsFor = async (assetId, user) => {
+  const items = await prisma.auditItem.findMany({
+    where: { assetId, auditCycle: { status: 'ACTIVE', ...(user.role === 'ADMIN' ? {} : { assignments: { some: { auditorId: user.uuid } } }) } },
+    select: { id: true, status: true, auditCycle: { select: { id: true, name: true } } },
+  });
+  return items.map(({ auditCycle, ...item }) => ({ ...auditCycle, item }));
+};
+
+/**
+ * Record one scanned code. The first scan verifies the asset, and so does finding one that was
+ * marked missing. A result someone already recorded is left as it is.
+ */
+export const scanAuditItem = async (cycleId, code, user) => prisma.$transaction(async (tx) => {
+  await openForResults(tx, cycleId, user);
+  const found = await findByCode(code);
+  const asset = found && { id: found.id, name: found.name, assetTag: found.assetTag, location: found.location };
+  let item = found && await tx.auditItem.findFirst({ where: { auditCycleId: cycleId, assetId: found.id } });
+  let result = 'VERIFIED';
+  if (!found) result = 'UNKNOWN';
+  else if (!item) result = 'OUTSIDE';
+  else if (['VERIFIED', 'DAMAGED'].includes(item.status)) result = 'ALREADY';
+  else item = await tx.auditItem.update({ where: { id: item.id }, data: { status: 'VERIFIED', verifiedAt: new Date(), verifiedBy: user.uuid } });
+
+  const counts = await tx.auditItem.groupBy({ by: ['status'], where: { auditCycleId: cycleId }, _count: true });
+  const total = counts.reduce((sum, c) => sum + c._count, 0);
+  const waiting = counts.find((c) => c.status === 'NOT_VERIFIED')?._count ?? 0;
+  return { result, asset, item: item && { id: item.id, status: item.status }, progress: { total, checked: total - waiting } };
+});
+
 export const updateAuditItem = async (itemId, data, user) => {
   const item = await prisma.auditItem.findUnique({ where: { id: itemId }, select: { auditCycleId: true } });
   if (!item) throw new ApiError(404, 'Audit Item record not found');
 
   return prisma.$transaction(async (tx) => {
-    await lockCycle(tx, item.auditCycleId);
-    const cycle = await tx.auditCycle.findUnique({ where: { id: item.auditCycleId }, include: { assignments: true } });
-
-    if (user.role !== 'ADMIN' && !cycle.assignments.some((a) => a.auditorId === user.uuid)) {
-      throw new ApiError(403, 'Access denied. Only an assigned auditor can record results.');
-    }
-    if (cycle.status !== 'ACTIVE') {
-      throw new ApiError(400, 'Verify operations are only allowed on ACTIVE audit cycles');
-    }
+    await openForResults(tx, item.auditCycleId, user);
 
     return tx.auditItem.update({
       where: { id: itemId },

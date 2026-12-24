@@ -15,6 +15,7 @@ import {
   getAssetQrCode,
   searchAssets,
   getTimeline,
+  lookupAsset,
 } from '../controllers/asset.controller.js';
 
 // Multer Storage Configuration (stores locally in server/uploads/assets)
@@ -55,6 +56,7 @@ router.use(authenticateToken);
 // Read-only routes (scoped by role inside the Service layer)
 router.get('/', getAssets);
 router.get('/search', searchAssets);
+router.get('/lookup', lookupAsset);
 router.get('/:id', getAssetById);
 router.get('/:id/qr', getAssetQrCode);
 router.get('/:id/timeline', getTimeline);

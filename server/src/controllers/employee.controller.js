@@ -56,6 +56,6 @@ export const updateEmployeeStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Validation Error', validated.error.errors);
   }
 
-  const employee = await employeeService.updateEmployeeStatus(req.params.id, validated.data.status, req.user.uuid);
+  const employee = await employeeService.updateEmployeeStatus(req.params.id, validated.data.status, req.user.uuid, validated.data.confirm);
   return res.status(200).json(new ApiResponse(200, employee, `Employee account successfully set to ${validated.data.status}`));
 });

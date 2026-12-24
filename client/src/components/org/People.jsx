@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { UserMinus } from 'lucide-react';
 import api from '../../services/api';
 import { formatDate, humanize } from '../../services/format';
 import { fetchDepartments } from '../../services/lookups';
@@ -21,7 +22,15 @@ const PersonDrawer = ({ person, departments, onClose }) => {
   const done = () => setConfirm(null);
   const setDepartment = useSave((departmentId) => api.patch(`/api/employees/${person.uuid}/department`, { departmentId: departmentId || null }), 'Department changed');
   const setRole = useSave((role) => api.patch(`/api/employees/${person.uuid}/role`, { role }), 'Role changed', done);
-  const setStatus = useSave((status) => api.patch(`/api/employees/${person.uuid}/status`, { status }), (status) => (status === 'ACTIVE' ? 'Account is active again' : 'Account deactivated'), done);
+  // The server refuses to deactivate someone who still holds things until that is confirmed
+  const setStatus = useSave(
+    ({ status, confirm: sure }) => api.patch(`/api/employees/${person.uuid}/status`, { status, confirm: sure }).catch((e) => {
+      if (e.response?.data?.errors?.[0]?.code !== 'STILL_HOLDS') throw e;
+      return { warning: e.response.data.message };
+    }),
+    ({ status }, { warning }) => !warning && (status === 'ACTIVE' ? 'Account is active again' : 'Account deactivated'),
+    ({ warning }) => setConfirm(warning ? { title: 'They still hold things', message: warning, text: 'Deactivate anyway', run: () => setStatus.mutate({ status: 'INACTIVE', confirm: true }) } : null),
+  );
 
   const { data: held = [] } = useQuery({
     queryKey: ['allocations', 'person', person.uuid],
@@ -66,14 +75,15 @@ const PersonDrawer = ({ person, departments, onClose }) => {
             </ul>
           )}
         </section>
+        {!isSelf && isActive && <Button to={`/onboarding?tab=offboard&person=${person.uuid}`} icon={UserMinus} className="w-full">Offboard</Button>}
         {!isSelf && (
           <Button
             variant={isActive ? 'danger' : 'secondary'} loading={setStatus.isPending} className="w-full"
             onClick={() => (isActive ? setConfirm({
               title: `Deactivate ${person.name}?`, text: 'Deactivate',
-              message: held.length ? `They are logged out and still hold ${held.length} of your assets. Collect these separately.` : 'They are logged out and cannot log in again until you reactivate the account.',
-              run: () => setStatus.mutate('INACTIVE'),
-            }) : setStatus.mutate('ACTIVE'))}
+              message: 'They are logged out and cannot log in again until you reactivate the account.',
+              run: () => setStatus.mutate({ status: 'INACTIVE' }),
+            }) : setStatus.mutate({ status: 'ACTIVE' }))}
           >
             {isActive ? 'Deactivate account' : 'Activate account'}
           </Button>

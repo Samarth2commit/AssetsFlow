@@ -297,7 +297,7 @@ class MaintenanceService {
    * Resolve a request. The asset goes back to its holder if it has one, otherwise to inventory.
    */
   async resolveRequest(id, data, actor) {
-    const changes = { resolutionNotes: data.resolutionNotes, completedAt: new Date() };
+    const changes = { resolutionNotes: data.resolutionNotes, repairCost: data.repairCost ?? null, completedAt: new Date() };
     const { request, updated } = await this.transition(id, 'RESOLVED', actor, changes, async (tx, asset) => {
       // Leave it alone if another repair is open, or if it was marked lost or retired meanwhile.
       if (asset.status !== 'UNDER_MAINTENANCE' || (await hasOpenRepair(tx, asset.id))) return;

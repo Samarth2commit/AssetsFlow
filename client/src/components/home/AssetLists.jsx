@@ -87,6 +87,21 @@ export const BookingsList = ({ bookings, showPerson }) => (
   </Card>
 );
 
+export const ServiceList = ({ services }) => (
+  <Card title="Service due in 14 days" count={services.length} flush action={<Link to="/maintenance/schedules" className="text-sm font-medium text-primary hover:underline">Open plan</Link>}>
+    {services.length === 0 ? <EmptyState title="No service is due" /> : (
+      <ul className="divide-y divide-line">
+        {services.map((s) => (
+          <li key={s.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+            <span className="min-w-0"><span className="block font-medium">{s.title}</span><span className="mt-0.5 block text-muted">{s.asset ? `${s.asset.assetTag} ${s.asset.name}` : `${s.category.name}, ${plural(s.assetCount, 'asset')}`}</span></span>
+            <span className="shrink-0 text-muted">{formatDate(s.dueDate)}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Card>
+);
+
 const dueBadge = (days) => {
   if (days < 0) return <Badge tone="danger">{plural(-days, 'day')} late</Badge>;
   if (days === 0) return <Badge tone="warning">Due today</Badge>;

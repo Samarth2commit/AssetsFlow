@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiError } from '../src/utils/apiError.js';
 import { ApiResponse } from '../src/utils/apiResponse.js';
 import { asyncHandler } from '../src/utils/asyncHandler.js';
+import { assetHealth } from '../src/services/assetHealth.js';
 import { signupSchema, loginSchema } from '../src/validators/auth.validator.js';
 
 test('ApiResponse sets success=true for 2xx status codes and false for 4xx/5xx', () => {
@@ -92,8 +93,54 @@ test('demo data: same day gives the same rows, and the rows agree with each othe
       assert.ok(list.every((b, i) => !i || b.startDateTime >= list[i - 1].endDateTime), 'bookings never overlap');
     }
     for (const rows of [assets, allocations, bookings, ...Object.values(rest)]) {
-      const keys = rows.map((r) => r.id ?? r.uuid);
+      const keys = rows.map((r) => r.id ?? r.uuid ?? r.allocationId); // offboarding items have no id of their own
       assert.equal(new Set(keys).size, keys.length);
     }
+    assert.equal(new Set(rest.services.map((r) => `${r.scheduleId} ${r.assetId} ${+r.dueDate}`)).size, rest.services.length, 'one ticket per service, asset and date');
+    assert.ok(rest.services.length > 0 && rest.offboardingItems.length > 0);
   }
+});
+
+const NOW = new Date('2026-12-24T12:00:00Z');
+const ago = (days) => new Date(NOW - days * 86_400_000);
+const healthy = { status: 'AVAILABLE', condition: 'GOOD', acquisitionDate: ago(365), lifeYears: 4, warrantyExpiry: ago(-300), repairs: [] };
+const health = (changes) => assetHealth({ ...healthy, ...changes }, NOW);
+
+test('health: a sound asset scores 100 and needs no reasons', () => {
+  assert.deepEqual(health({}), { score: 100, suggestion: 'Healthy', reasons: [], missing: [] });
+});
+
+test('health: age costs nothing until half its life, 30 points at the end and 40 at most', () => {
+  const points = (years) => 100 - health({ acquisitionDate: ago(years * 365.25) }).score;
+  assert.deepEqual([1, 2, 3, 4, 20].map(points), [0, 0, 15, 30, 40]);
+  assert.match(health({ acquisitionDate: ago(5 * 365.25) }).reasons[0].reason, /Past its expected life of 4 years/);
+});
+
+test('health: condition, repairs, critical repairs and warranty each take off fixed points, with limits', () => {
+  assert.deepEqual(['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED'].map((condition) => health({ condition }).score), [100, 100, 90, 75, 65]);
+  const repairs = (n, priority, days = 10) => Array.from({ length: n }, () => ({ priority, createdAt: ago(days) }));
+  assert.equal(health({ repairs: repairs(2, 'LOW') }).score, 88);
+  assert.equal(health({ repairs: repairs(9, 'LOW') }).score, 76, 'at most 24 for repairs');
+  assert.equal(health({ repairs: repairs(1, 'CRITICAL') }).score, 84);
+  assert.equal(health({ repairs: repairs(1, 'CRITICAL', 250) }).score, 94, 'only recent critical repairs count extra');
+  assert.equal(health({ repairs: repairs(9, 'CRITICAL') }).score, 56, 'at most 20 for critical repairs');
+  assert.equal(health({ warrantyExpiry: ago(1) }).score, 95);
+});
+
+test('health: each suggestion starts at its own score, and every point has a reason', () => {
+  const critical = (n) => Array.from({ length: n }, () => ({ priority: 'CRITICAL', createdAt: ago(5) }));
+  assert.equal(health({ condition: 'POOR' }).suggestion, 'Healthy'); // 75
+  assert.equal(health({ condition: 'POOR', warrantyExpiry: ago(1) }).suggestion, 'Watch'); // 70
+  assert.equal(health({ condition: 'DAMAGED', repairs: critical(1) }).suggestion, 'Plan replacement'); // 49
+  const worst = health({ condition: 'DAMAGED', repairs: critical(6), acquisitionDate: ago(9000), warrantyExpiry: ago(900) });
+  assert.equal(worst.score, 0);
+  assert.equal(worst.suggestion, 'Replace');
+  const mixed = health({ condition: 'FAIR', repairs: critical(1), warrantyExpiry: ago(1) });
+  assert.equal(mixed.score, 100 - mixed.reasons.reduce((sum, r) => sum + r.points, 0));
+});
+
+test('health: missing facts are listed and cost nothing, and an asset out of service has no score', () => {
+  assert.deepEqual(health({ acquisitionDate: null, warrantyExpiry: null }), { score: 100, suggestion: 'Healthy', reasons: [], missing: ['Purchase date', 'Warranty end date'] });
+  assert.deepEqual(health({ lifeYears: null }).missing, ['Expected life of its category']);
+  for (const status of ['LOST', 'RETIRED', 'DISPOSED']) assert.equal(health({ status }), null);
 });

@@ -8,7 +8,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { Button, Input, Modal, Select, Textarea } from '../ui';
 
 /** A dialog with one form: submits, shows the result, refreshes the page's data and closes. */
-const ActionModal = ({ title, submitLabel, variant = 'primary', submit, success, failure, onClose, children }) => {
+export const ActionModal = ({ title, submitLabel, variant = 'primary', submit, success, failure, onClose, children }) => {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const mutation = useMutation({

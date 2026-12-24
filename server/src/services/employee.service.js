@@ -2,6 +2,7 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import departmentService from './department.service.js';
+import { holdingsOf } from './people.service.js';
 
 class EmployeeService {
   /**
@@ -214,7 +215,7 @@ class EmployeeService {
    * Activate / Deactivate employee user status.
    * Runs last-admin guard check.
    */
-  async updateEmployeeStatus(uuid, status, actorUuid) {
+  async updateEmployeeStatus(uuid, status, actorUuid, confirmed = false) {
     if (uuid === actorUuid) {
       throw new ApiError(400, 'Admins cannot change their own account status.');
     }
@@ -227,6 +228,15 @@ class EmployeeService {
     // 1. Last active admin guard
     if (employee.role === 'ADMIN' && status === 'INACTIVE') {
       await this.assertAtLeastOneAdmin(uuid);
+    }
+
+    // 2. Assets would be stranded with someone who can no longer return them
+    if (employee.status === 'ACTIVE' && status === 'INACTIVE' && !confirmed) {
+      const held = await holdingsOf(uuid);
+      if (held.assets + held.bookings > 0) {
+        const list = [[held.assets, 'asset'], [held.bookings, 'booking']].filter(([n]) => n).map(([n, word]) => `${n} ${word}${n === 1 ? '' : 's'}`).join(' and ');
+        throw new ApiError(409, `${employee.name} still has ${list}. Offboard them first, or confirm to deactivate anyway.`, [{ code: 'STILL_HOLDS', ...held }]);
+      }
     }
 
     await prisma.$transaction(async (tx) => {

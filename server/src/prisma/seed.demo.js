@@ -37,6 +37,9 @@ export const seedDemo = async (prisma, now = new Date()) => {
     const assetId = { in: demo.assets.map((a) => a.id) };
     const cycles = { in: demo.audits.map((a) => a.id) };
     const tags = new Map((await tx.asset.findMany({ where: { id: assetId }, select: { id: true, assetTag: true, qrCode: true } })).map((a) => [a.id, a]));
+    await tx.maintenanceSchedule.deleteMany({ where: { id: { in: demo.schedules.map((s) => s.id) } } });
+    await tx.kit.deleteMany({ where: { id: { in: demo.kits.map((k) => k.id) } } });
+    await tx.offboarding.deleteMany({ where: { id: { in: demo.offboardings.map((o) => o.id) } } });
     await tx.auditCycle.deleteMany({ where: { id: cycles } });
     await tx.resource.deleteMany({ where: { OR: [{ id: { in: demo.resources.map((r) => r.id) } }, { assetId }] } }); // and their bookings
     for (const table of ['allocationEvent', 'transferRequest', 'returnRequest', 'allocation', 'assetStatusHistory', 'assetDocument']) await tx[table].deleteMany({ where: { assetId } });
@@ -63,6 +66,15 @@ export const seedDemo = async (prisma, now = new Date()) => {
     await tx.auditCycle.createMany({ data: demo.audits });
     await tx.auditAssignment.createMany({ data: demo.auditors });
     await tx.auditItem.createMany({ data: demo.auditItems });
+    await tx.maintenanceSchedule.createMany({ data: demo.schedules });
+    await tx.maintenanceRequest.createMany({ data: demo.services });
+    // Skip a kit whose name you already use, and a person you are already offboarding
+    await tx.kit.createMany({ data: demo.kits, skipDuplicates: true });
+    const kits = new Set((await tx.kit.findMany({ select: { id: true } })).map((k) => k.id));
+    await tx.kitItem.createMany({ data: demo.kitItems.filter((i) => kits.has(i.kitId)) });
+    if ((await tx.offboarding.createMany({ data: demo.offboardings, skipDuplicates: true })).count) {
+      await tx.offboardingItem.createMany({ data: demo.offboardingItems });
+    }
     return Object.fromEntries(Object.entries(demo).map(([k, rows]) => [k, rows.length]));
   }, { timeout: 120_000, maxWait: 10_000 });
 };

@@ -2,6 +2,7 @@ import assetService from '../services/asset.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
+import { scanSchema } from '../validators/operations.validator.js';
 import { createAssetSchema, updateAssetSchema, changeStatusSchema } from '../validators/asset.validator.js';
 
 /**
@@ -18,8 +19,16 @@ export const getAssets = asyncHandler(async (req, res) => {
  * Get Single Asset Details by ID
  */
 export const getAssetById = asyncHandler(async (req, res) => {
-  const asset = await assetService.getAssetById(req.params.id, req.user);
+  const asset = await assetService.getAssetDetails(req.params.id, req.user);
   return res.status(200).json(new ApiResponse(200, asset, 'Asset details retrieved successfully'));
+});
+
+/**
+ * Find the asset behind a scanned QR code or a typed tag
+ */
+export const lookupAsset = asyncHandler(async (req, res) => {
+  const { code } = scanSchema.parse(req.query);
+  return res.status(200).json(new ApiResponse(200, await assetService.lookup(code, req.user), 'Asset found'));
 });
 
 /**

@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Download, FileText, Image, Printer, Upload } from 'lucide-react';
+import { Copy, Download, FileText, Image, Plus, Printer, Upload } from 'lucide-react';
 import api from '../../services/api';
 import { downloadQr, fileUrl, printQr } from '../../services/files';
-import { errorMessage, formatDate, formatSlot, humanize, plural } from '../../services/format';
+import { errorMessage, every, formatDate, formatSlot, humanize, plural } from '../../services/format';
 import { useToast } from '../../contexts/ToastContext';
 import AssetQr from '../AssetQr';
 import { Badge, Button, Card } from '../ui';
@@ -50,6 +50,49 @@ const Progress = ({ label, value, share, over }) => (
     </div>
   </div>
 );
+
+const HEALTH_TONES = { Healthy: 'success', Watch: 'info', 'Plan replacement': 'warning', Replace: 'danger' };
+const amount = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+/** The score, what it suggests and every reason for it. Sent to managers and department heads only. */
+export const HealthCard = ({ asset }) => {
+  if (!asset.health) return null;
+  const { score, suggestion, reasons, missing } = asset.health;
+  const { total, costed, unknown } = asset.repairCosts;
+  return (
+    <Card title="Health">
+      <div className="flex items-center justify-between gap-3">
+        <p><span className="text-3xl font-semibold tabular-nums">{score}</span> <span className="text-sm text-muted">out of 100</span></p>
+        <Badge tone={HEALTH_TONES[suggestion]}>{suggestion}</Badge>
+      </div>
+      {reasons.length === 0 ? <p className="mt-3 text-sm text-muted">Nothing counts against it.</p> : (
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {reasons.map((r) => <li key={r.reason} className="flex justify-between gap-3"><span>{r.reason}</span><span className="shrink-0 tabular-nums text-muted">−{r.points}</span></li>)}
+        </ul>
+      )}
+      {missing.length > 0 && <p className="mt-3 text-sm text-muted">Not recorded, so not counted: {missing.join(', ').toLowerCase()}.</p>}
+      {costed + unknown > 0 && (
+        <p className="mt-3 border-t border-line pt-3 text-sm">
+          {costed > 0 ? `Repairs have cost ${amount(total)}.` : 'No repair cost is recorded.'}
+          {costed > 0 && unknown > 0 && <span className="text-muted"> {plural(unknown, 'finished repair')} {unknown === 1 ? 'has' : 'have'} no cost recorded.</span>}
+        </p>
+      )}
+    </Card>
+  );
+};
+
+export const ServiceCard = ({ asset, canPlan }) => {
+  if (!asset.services.length && !canPlan) return null;
+  return (
+    <Card title="Planned service" action={canPlan && <Button size="sm" variant="ghost" icon={Plus} to={`/maintenance/schedules?asset=${asset.assetTag}`}>Add</Button>}>
+      {asset.services.length === 0 ? <p className="text-sm text-muted">None planned.</p> : (
+        <ul className="space-y-3 text-sm">
+          {asset.services.map((s) => <li key={s.id}><p className="font-medium">{s.title}</p><p className="text-muted">Next {formatDate(s.nextDueDate)}. {every(s)}.</p></li>)}
+        </ul>
+      )}
+    </Card>
+  );
+};
 
 /** How far through its warranty and expected life the asset is. Hidden without a purchase date. */
 export const LifeCard = ({ asset }) => {

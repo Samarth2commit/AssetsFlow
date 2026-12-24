@@ -154,6 +154,8 @@ export const Reports = () => {
             {card('repairs-by-asset', <Bars rows={top('repairs-by-asset', (r) => ({ label: r.name, note: r.assetTag, value: r.repairs }))} onOpen={(r) => open(`${r.label}: problems reported`, 'repairs', { assetId: r.id })} />, { title: 'No problems reported', text: 'Nothing was reported in this period.' })}
           </div>
           {card('allocations', null, { title: 'No allocations', text: 'Nothing was held, given out or returned in this period.' }, { renderCell: countCell })}
+          {card('health', null, { title: 'Every asset is healthy', text: 'Nothing in service scores below 75.' }, { renderCell: tagCell })}
+          {card('service', null, { title: 'No planned service in the next 90 days', text: 'Add planned service from the Maintenance page.' }, { renderCell: tagCell })}
           {card('attention', null, { title: 'Nothing needs attention', text: 'No asset is in poor condition, often repaired or near the end of its life.' }, { renderCell: tagCell })}
         </div>
       )}

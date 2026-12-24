@@ -163,13 +163,11 @@ class AllocationService {
     return { ...alloc, isOverdue: isOverdue(alloc) };
   }
 
-  /**
-   * Allocate an Asset (Admin / Asset Manager only)
-   */
-  async allocate(data, actor) {
+  /** The person receiving an asset, if this user may allocate to them */
+  async getRecipient(employeeId, actor) {
     // Fetch employee to capture departmentId snapshot
     const employee = await prisma.user.findUnique({
-      where: { uuid: data.employeeId },
+      where: { uuid: employeeId },
       include: { department: true },
     });
 
@@ -186,86 +184,96 @@ class AllocationService {
         throw new ApiError(403, 'Access Denied: Department Head can only allocate assets to employees within their own department');
       }
     }
+    return employee;
+  }
 
+  /**
+   * Allocate an Asset (Admin / Asset Manager only)
+   */
+  async allocate(data, actor) {
+    const employee = await this.getRecipient(data.employeeId, actor);
+    return prisma.$transaction((tx) => this.allocateIn(tx, data, employee, actor));
+  }
+
+  /** Allocate inside a transaction the caller has started, so several can succeed or fail together. */
+  async allocateIn(tx, data, employee, actor) {
     const snapshotDeptId = employee.departmentId || data.departmentId;
     if (!snapshotDeptId) {
       throw new ApiError(400, 'Allocation department must be specified (employee does not belong to a department)');
     }
 
-    return await prisma.$transaction(async (tx) => {
-      const asset = await lockAsset(tx, data.assetId);
-      if (asset.deletedAt) {
-        throw new ApiError(400, 'Cannot allocate a soft-deleted asset');
-      }
-      if (asset.departmentId) {
-        assertDepartment(actor, asset.departmentId, 'Department Head can only allocate assets from their own department');
-      }
-      const held = await findOpenAllocation(tx, asset.id);
-      if (held) throw heldBy(held);
-      if (asset.isBookable) {
-        throw new ApiError(409, 'This asset is shared through Bookings. Turn off "Bookable" on the asset before allocating it to one person.');
-      }
-      if (asset.status !== 'AVAILABLE') {
-        throw new ApiError(409, `This asset cannot be allocated while it is ${asset.status.replace(/_/g, ' ').toLowerCase()}.`);
-      }
+    const asset = await lockAsset(tx, data.assetId);
+    if (asset.deletedAt) {
+      throw new ApiError(400, 'Cannot allocate a soft-deleted asset');
+    }
+    if (asset.departmentId) {
+      assertDepartment(actor, asset.departmentId, 'Department Head can only allocate assets from their own department');
+    }
+    const held = await findOpenAllocation(tx, asset.id);
+    if (held) throw heldBy(held);
+    if (asset.isBookable) {
+      throw new ApiError(409, 'This asset is shared through Bookings. Turn off "Bookable" on the asset before allocating it to one person.');
+    }
+    if (asset.status !== 'AVAILABLE') {
+      throw new ApiError(409, `This asset cannot be allocated while it is ${asset.status.replace(/_/g, ' ').toLowerCase()}.`);
+    }
 
-      // 1. Create Allocation row
-      const allocation = await tx.allocation.create({
-        data: {
-          assetId: data.assetId,
-          employeeId: data.employeeId,
-          departmentId: snapshotDeptId,
-          allocatedById: actor.uuid,
-          expectedReturnDate: data.expectedReturnDate ? new Date(data.expectedReturnDate) : null,
-          conditionAtAllocation: data.conditionAtAllocation || 'NEW',
-          status: 'ACTIVE',
-          returnNotes: data.remarks || null,
-        },
-      });
-
-      // 2. Flip Asset status
-      await tx.asset.update({ where: { id: asset.id }, data: { allocatedToId: data.employeeId } });
-      await setAssetStatus(tx, asset, 'ALLOCATED', actor.uuid, `Allocated to ${employee.name}`);
-
-      // 3. Log Event
-      await tx.allocationEvent.create({
-        data: {
-          assetId: data.assetId,
-          allocationId: allocation.id,
-          eventType: 'ALLOCATED',
-          actorId: actor.uuid,
-          metadata: {
-            employeeId: data.employeeId,
-            employeeName: employee.name,
-            condition: data.conditionAtAllocation || 'NEW',
-            expectedReturnDate: data.expectedReturnDate || null,
-          },
-        },
-      });
-
-      // 4. Log Audit
-      await tx.auditLog.create({
-        data: {
-          actorId: actor.uuid,
-          action: 'ASSET_ALLOCATED',
-          entityType: 'Allocation',
-          entityId: allocation.id,
-          metadata: { assetId: data.assetId, employeeId: data.employeeId, tag: asset.assetTag },
-        },
-      });
-
-      // 5. Send Notification
-      await tx.notification.create({
-        data: {
-          userId: data.employeeId,
-          type: 'ASSET_ALLOCATED',
-          message: `Asset ${asset.name} (${asset.assetTag}) has been allocated to you. Expected return: ${data.expectedReturnDate ? new Date(data.expectedReturnDate).toLocaleDateString() : 'None'}`,
-          relatedEntityId: allocation.id,
-        },
-      });
-
-      return allocation;
+    // 1. Create Allocation row
+    const allocation = await tx.allocation.create({
+      data: {
+        assetId: data.assetId,
+        employeeId: data.employeeId,
+        departmentId: snapshotDeptId,
+        allocatedById: actor.uuid,
+        expectedReturnDate: data.expectedReturnDate ? new Date(data.expectedReturnDate) : null,
+        conditionAtAllocation: data.conditionAtAllocation || 'NEW',
+        status: 'ACTIVE',
+        returnNotes: data.remarks || null,
+      },
     });
+
+    // 2. Flip Asset status
+    await tx.asset.update({ where: { id: asset.id }, data: { allocatedToId: data.employeeId } });
+    await setAssetStatus(tx, asset, 'ALLOCATED', actor.uuid, `Allocated to ${employee.name}`);
+
+    // 3. Log Event
+    await tx.allocationEvent.create({
+      data: {
+        assetId: data.assetId,
+        allocationId: allocation.id,
+        eventType: 'ALLOCATED',
+        actorId: actor.uuid,
+        metadata: {
+          employeeId: data.employeeId,
+          employeeName: employee.name,
+          condition: data.conditionAtAllocation || 'NEW',
+          expectedReturnDate: data.expectedReturnDate || null,
+        },
+      },
+    });
+
+    // 4. Log Audit
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.uuid,
+        action: 'ASSET_ALLOCATED',
+        entityType: 'Allocation',
+        entityId: allocation.id,
+        metadata: { assetId: data.assetId, employeeId: data.employeeId, tag: asset.assetTag },
+      },
+    });
+
+    // 5. Send Notification
+    await tx.notification.create({
+      data: {
+        userId: data.employeeId,
+        type: 'ASSET_ALLOCATED',
+        message: `Asset ${asset.name} (${asset.assetTag}) has been allocated to you. Expected return: ${data.expectedReturnDate ? new Date(data.expectedReturnDate).toLocaleDateString() : 'None'}`,
+        relatedEntityId: allocation.id,
+      },
+    });
+
+    return allocation;
   }
 
   /**
