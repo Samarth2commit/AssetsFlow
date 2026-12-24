@@ -9,7 +9,7 @@ export const Sidebar = ({ role, onNavigate }) => (
       <Logo />
     </div>
     <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-      {pagesFor(role).map(({ label, path, icon: Icon }) => (
+      {pagesFor(role).map(({ label, path, icon: Icon, mark }) => (
         <NavLink
           key={path}
           to={path}
@@ -22,6 +22,7 @@ export const Sidebar = ({ role, onNavigate }) => (
         >
           <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
           {label}
+          {mark && <span className="ml-auto rounded-full border border-current px-2 py-0.5 text-xs font-medium">{mark}</span>}
         </NavLink>
       ))}
     </nav>
