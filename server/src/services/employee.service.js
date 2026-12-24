@@ -113,7 +113,7 @@ class EmployeeService {
 
     // 2. Last active admin guard
     if (employee.role === 'ADMIN' && role !== 'ADMIN') {
-      await this.assertAtLeastOneAdmin(uuid);
+      await this.assertAtLeastOneAdmin();
     }
 
     // 3. Department head reassignment logic
@@ -227,7 +227,7 @@ class EmployeeService {
 
     // 1. Last active admin guard
     if (employee.role === 'ADMIN' && status === 'INACTIVE') {
-      await this.assertAtLeastOneAdmin(uuid);
+      await this.assertAtLeastOneAdmin();
     }
 
     // 2. Assets would be stranded with someone who can no longer return them
@@ -269,7 +269,7 @@ class EmployeeService {
   /**
    * Guard checking to ensure at least one active admin remains in the system.
    */
-  async assertAtLeastOneAdmin(targetUuid) {
+  async assertAtLeastOneAdmin() {
     const activeAdmins = await prisma.user.count({
       where: {
         role: 'ADMIN',

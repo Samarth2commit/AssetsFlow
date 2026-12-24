@@ -1,32 +1,27 @@
 import { Button, Drawer, Facts } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../contexts/AuthContext';
 import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 import DataTable from '../components/DataTable';
-import { Clock, User, Globe, Search, Eye, FileSpreadsheet } from 'lucide-react';
+import { Clock, Globe, Search, Eye, FileSpreadsheet } from 'lucide-react';
 
 export const ActivityTrail = () => {
-  const { user } = useAuth();
-
   // Search & Filters states
   const [searchQuery, setSearchQuery] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
-  const [actionFilter, setActionFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedLog, setSelectedLog] = useState(null);
 
   // Fetch activity logs
   const { data: logsData, isLoading } = useQuery({
-    queryKey: ['activity-logs', searchQuery, moduleFilter, actionFilter, startDate, endDate],
+    queryKey: ['activity-logs', searchQuery, moduleFilter, startDate, endDate],
     queryFn: async () => {
       const params = {};
       if (searchQuery) params.search = searchQuery;
       if (moduleFilter) params.module = moduleFilter;
-      if (actionFilter) params.action = actionFilter;
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
       const res = await api.get('/api/activity', { params });

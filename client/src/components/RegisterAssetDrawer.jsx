@@ -9,7 +9,7 @@ import api from '../services/api';
 import { fetchCategories, fetchDepartments } from '../services/lookups';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
-import { FileUp, Info, ShieldCheck, DollarSign, Calendar, Paperclip } from 'lucide-react';
+import { FileUp, Info, ShieldCheck, DollarSign, Paperclip } from 'lucide-react';
 
 const createAssetSchema = z.object({
   name: z.string().trim().min(2, 'Asset name must be at least 2 characters long').max(100, 'Asset name cannot exceed 100 characters'),

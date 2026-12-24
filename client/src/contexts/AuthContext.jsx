@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
         // Attempt to fetch current user profile (will succeed if cookies are present and access token can be refreshed)
         const profile = await authService.getMe();
         setUser(profile);
-      } catch (error) {
+      } catch {
         // Safe to ignore on startup if user is not logged in
         setUser(null);
       } finally {

@@ -1,7 +1,5 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 
 import AllocationTabs from '../components/AllocationTabs';
@@ -11,8 +9,6 @@ import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { History, FileClock } from 'lucide-react';
 
 export const AllocationHistory = () => {
-  const { user } = useAuth();
-
   // Fetch chronological allocation timeline events
   const { data: historyEvents, isLoading } = useQuery({
     queryKey: ['allocation-history-events'],

@@ -33,7 +33,7 @@ export const getAllocationById = asyncHandler(async (req, res) => {
 export const allocateAsset = asyncHandler(async (req, res) => {
   const validated = createAllocationSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const alloc = await allocationService.allocate(validated.data, req.user);
@@ -46,7 +46,7 @@ export const allocateAsset = asyncHandler(async (req, res) => {
 export const updateAllocation = asyncHandler(async (req, res) => {
   const validated = updateAllocationSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const alloc = await allocationService.updateAllocation(req.params.id, validated.data, req.user);
@@ -59,7 +59,7 @@ export const updateAllocation = asyncHandler(async (req, res) => {
 export const requestTransfer = asyncHandler(async (req, res) => {
   const validated = createTransferSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const transfer = await allocationService.requestTransfer(validated.data, req.user);
@@ -80,7 +80,7 @@ export const approveTransfer = asyncHandler(async (req, res) => {
 export const rejectTransfer = asyncHandler(async (req, res) => {
   const validated = reviewRequestSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const transfer = await allocationService.rejectTransfer(req.params.id, validated.data.rejectedReason, req.user);
@@ -93,7 +93,7 @@ export const rejectTransfer = asyncHandler(async (req, res) => {
 export const requestReturn = asyncHandler(async (req, res) => {
   const validated = createReturnSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   let photoUrl = null;
@@ -128,7 +128,7 @@ export const approveReturn = asyncHandler(async (req, res) => {
 export const rejectReturn = asyncHandler(async (req, res) => {
   const validated = reviewRequestSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const returnReq = await allocationService.rejectReturn(req.params.id, validated.data.rejectedReason, req.user);

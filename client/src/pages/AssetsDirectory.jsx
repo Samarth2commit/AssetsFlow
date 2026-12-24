@@ -50,7 +50,7 @@ export const AssetsDirectory = () => {
   useEffect(() => {
     const timer = setTimeout(() => { if (search.trim() !== get('search')) update({ search: search.trim() }); }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps -- only typing starts a search
 
   const [dialog, setDialog] = useState(get('new') === '1' && canEdit ? { type: 'form' } : null); // { type, asset }
   const [isFiltering, setIsFiltering] = useState(false);

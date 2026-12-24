@@ -1,0 +1,171 @@
+1
+00:00:00,450 --> 00:00:03,087
+Every organisation owns things that people share.
+
+2
+00:00:03,407 --> 00:00:06,299
+Laptops, monitors, meeting rooms, projectors.
+
+3
+00:00:06,619 --> 00:00:08,979
+And many still keep track of it all in a spreadsheet.
+
+4
+00:00:09,979 --> 00:00:11,729
+So simple questions get hard.
+
+5
+00:00:12,049 --> 00:00:13,317
+Who has that laptop?
+
+6
+00:00:13,637 --> 00:00:14,998
+Is this room really free?
+
+7
+00:00:15,318 --> 00:00:16,738
+When does that warranty end?
+
+8
+00:00:17,738 --> 00:00:19,089
+The list goes out of date.
+
+9
+00:00:19,409 --> 00:00:21,041
+Two teams book the same room.
+
+10
+00:00:21,361 --> 00:00:23,911
+And equipment nobody can find gets bought again.
+
+11
+00:00:24,230 --> 00:00:28,050
+It is one problem: there is no single record that everyone trusts.
+
+12
+00:00:29,049 --> 00:00:30,211
+This is AssetFlow.
+
+13
+00:00:30,531 --> 00:00:34,950
+One place for every asset, everyone who holds one, and every room you share.
+
+14
+00:00:35,951 --> 00:00:37,526
+A manager starts the day here.
+
+15
+00:00:37,846 --> 00:00:42,299
+What needs a decision, what is overdue, and what is in repair, all on one page.
+
+16
+00:00:43,299 --> 00:00:46,519
+Every asset has its own page, and its own QR label.
+
+17
+00:00:46,839 --> 00:00:52,305
+You can see who holds it, where it has been, and a health score that explains every point it takes off.
+
+18
+00:00:53,305 --> 00:00:55,909
+Point a phone at the label, and the asset opens.
+
+19
+00:00:56,229 --> 00:00:57,967
+No searching, and no typing.
+
+20
+00:00:58,966 --> 00:01:01,797
+When someone new joins, choose the person and a kit.
+
+21
+00:01:02,117 --> 00:01:05,397
+AssetFlow suggests free equipment, best condition first.
+
+22
+00:01:05,717 --> 00:01:10,316
+One click hands over all of it, and if any part fails, nothing is left half done.
+
+23
+00:01:11,317 --> 00:01:12,968
+Rooms cannot be booked twice.
+
+24
+00:01:13,288 --> 00:01:17,966
+If the time is taken, you see who has it, and the next free time is one click away.
+
+25
+00:01:18,966 --> 00:01:22,035
+Repairs move through clear steps, from report to fixed.
+
+26
+00:01:22,355 --> 00:01:25,754
+And planned service creates its own tickets, before things break.
+
+27
+00:01:26,754 --> 00:01:28,793
+A year of records becomes decisions.
+
+28
+00:01:29,113 --> 00:01:32,541
+What sits idle, what breaks most, and what to replace next.
+
+29
+00:01:32,861 --> 00:01:36,187
+Open the records behind a figure, or export it to Excel.
+
+30
+00:01:37,187 --> 00:01:38,285
+Or, simply ask.
+
+31
+00:01:38,605 --> 00:01:41,714
+Which laptops in IT have been idle for 60 days?
+
+32
+00:01:42,034 --> 00:01:46,093
+The answer comes from live records, and it needs no paid AI service.
+
+33
+00:01:47,093 --> 00:01:49,078
+Everyone sees only what they should.
+
+34
+00:01:49,398 --> 00:01:54,416
+Employees get a simple view of their own equipment, on any phone, in light or dark.
+
+35
+00:01:55,416 --> 00:01:56,338
+And it is quick.
+
+36
+00:01:56,658 --> 00:02:02,909
+With over 3,000 bookings on record, a full year of reports comes back in under a tenth of a second.
+
+37
+00:02:03,229 --> 00:02:05,808
+It is checked by 97 automated tests.
+
+38
+00:02:06,808 --> 00:02:08,006
+So, how does it grow?
+
+39
+00:02:08,326 --> 00:02:15,169
+Next, we put it online, with email alerts, and bulk import, so a whole company can load its assets in one go.
+
+40
+00:02:15,489 --> 00:02:19,998
+After that, asset requests, calendar sync, and help with repairs from a photo.
+
+41
+00:02:20,998 --> 00:02:22,449
+Stop searching for things.
+
+42
+00:02:22,769 --> 00:02:24,095
+Start knowing where they are.
+
+43
+00:02:24,415 --> 00:02:25,245
+AssetFlow.

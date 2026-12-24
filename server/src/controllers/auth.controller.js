@@ -15,7 +15,7 @@ const cookieOptions = {
 const parse = (schema, body) => {
   const result = schema.safeParse(body);
   if (!result.success) {
-    throw new ApiError(400, result.error.errors[0].message, result.error.errors.map((e) => ({ field: e.path.join('.'), message: e.message })));
+    throw new ApiError(400, result.error.issues[0].message, result.error.issues.map((e) => ({ field: e.path.join('.'), message: e.message })));
   }
   return result.data;
 };
@@ -47,7 +47,7 @@ export const signup = asyncHandler(async (req, res) => {
   // Validate request parameters
   const validationResult = signupSchema.safeParse(req.body);
   if (!validationResult.success) {
-    const errorDetails = validationResult.error.errors.map(err => ({
+    const errorDetails = validationResult.error.issues.map(err => ({
       field: err.path.join('.'),
       message: err.message
     }));
@@ -69,7 +69,7 @@ export const login = asyncHandler(async (req, res) => {
   // Validate request parameters
   const validationResult = loginSchema.safeParse(req.body);
   if (!validationResult.success) {
-    const errorDetails = validationResult.error.errors.map(err => ({
+    const errorDetails = validationResult.error.issues.map(err => ({
       field: err.path.join('.'),
       message: err.message
     }));

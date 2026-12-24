@@ -31,7 +31,7 @@ export const getDepartmentById = asyncHandler(async (req, res) => {
 export const createDepartment = asyncHandler(async (req, res) => {
   const validated = createDepartmentSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const dept = await departmentService.createDepartment(validated.data, req.user.uuid);
@@ -41,7 +41,7 @@ export const createDepartment = asyncHandler(async (req, res) => {
 export const updateDepartment = asyncHandler(async (req, res) => {
   const validated = updateDepartmentSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const dept = await departmentService.updateDepartment(req.params.id, validated.data, req.user.uuid);

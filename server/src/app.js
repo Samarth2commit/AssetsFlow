@@ -22,9 +22,13 @@ import assistantRoutes from './routes/assistant.routes.js';
 import { kitRoutes, offboardingRoutes, onboardingRoutes, scheduleRoutes } from './routes/operations.routes.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
+import { z } from 'zod';
 import { ApiResponse } from './utils/apiResponse.js';
 
 const app = express();
+
+// A missing field reads "Required" instead of naming its type
+z.config({ customError: (issue) => (issue.code === 'invalid_type' && issue.input === undefined ? 'Required' : undefined) });
 
 // Security Middlewares
 app.use(helmet());
