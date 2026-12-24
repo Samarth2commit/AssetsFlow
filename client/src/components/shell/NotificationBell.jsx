@@ -30,7 +30,7 @@ export const NotificationBell = ({ onOpenLink }) => {
 
   useEffect(() => {
     if (!user?.uuid) return undefined;
-    const socket = io(import.meta.env.VITE_API_URL || undefined, {
+    const socket = io(import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || undefined, {
       withCredentials: true,
       // Read on every (re)connect, so a refreshed token is picked up
       auth: (send) => send({ token: getAccessToken() }),

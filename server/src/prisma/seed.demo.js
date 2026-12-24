@@ -13,7 +13,7 @@ export const seedDemo = async (prisma, now = new Date()) => {
   const admin = await prisma.user.findUnique({ where: { email: 'admin@assetflow.com' } });
   const manager = await prisma.user.findUnique({ where: { email: 'assetmanager@assetflow.com' } });
   if (!admin || !manager) throw new Error('Run "npm run db:seed" first. The demo data builds on its accounts.');
-  const password = await bcrypt.hash('Employee1234#', 10);
+  const password = await bcrypt.hash(process.env.DEMO_PASSWORD || 'Employee1234#', 10);
 
   return prisma.$transaction(async (tx) => {
     const departments = {};
@@ -80,15 +80,15 @@ export const seedDemo = async (prisma, now = new Date()) => {
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('Refusing to add demo data: NODE_ENV is production.');
+  if (process.env.NODE_ENV === 'production' && !process.env.DEMO_PASSWORD) {
+    console.error('Refusing to add demo data: NODE_ENV is production and DEMO_PASSWORD is not set.');
     process.exit(1);
   }
   // A plain client: the app's own one writes an activity log entry for every change.
   const prisma = new PrismaClient();
   try {
     console.log('Demo data added:', await seedDemo(prisma));
-    console.log('Every demo person signs in with Employee1234#, for example ananya.iyer@example.com.');
+    console.log(`Every demo person signs in with ${process.env.DEMO_PASSWORD ? 'DEMO_PASSWORD' : 'Employee1234#'}, for example ananya.iyer@example.com.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

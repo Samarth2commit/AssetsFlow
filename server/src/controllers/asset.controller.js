@@ -1,3 +1,4 @@
+import { withUpload } from '../services/upload.service.js';
 import assetService from '../services/asset.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
@@ -99,8 +100,6 @@ export const uploadAssetDocument = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'No file was uploaded');
   }
 
-  // Create document entry
-  const fileUrl = `/uploads/assets/${req.file.filename}`;
   // Map mime types to simple file types e.g. "photo", "invoice", "manual"
   let fileType = 'document';
   if (req.file.mimetype.startsWith('image/')) {
@@ -115,12 +114,7 @@ export const uploadAssetDocument = asyncHandler(async (req, res) => {
     }
   }
 
-  const document = await assetService.addAssetDocument(
-    req.params.id,
-    fileUrl,
-    fileType,
-    req.user
-  );
+  const document = await withUpload(req.file, (fileUrl) => assetService.addAssetDocument(req.params.id, fileUrl, fileType, req.user));
 
   return res.status(201).json(new ApiResponse(201, document, 'Document uploaded and attached successfully'));
 });

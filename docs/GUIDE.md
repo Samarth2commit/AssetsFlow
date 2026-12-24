@@ -40,7 +40,7 @@ npm run db:seed        # first, if you have not run it yet
 npm run db:seed:demo
 ```
 
-It never runs by itself and refuses to run when `NODE_ENV` is `production`. Running it again moves the dates up to today and replaces everything recorded against the demo assets, rooms and audits. Your own assets, people and rooms are left alone. Demo people sign in with `Employee1234#`, for example `ananya.iyer@example.com`.
+It never runs by itself and refuses to run when `NODE_ENV` is `production`, unless `DEMO_PASSWORD` gives the sample accounts a private password. Running it again moves the dates up to today and replaces everything recorded against the demo assets, rooms and audits. Your own assets, people and rooms are left alone. Demo people sign in with `Employee1234#`, for example `ananya.iyer@example.com`.
 
 ## Password Resets
 

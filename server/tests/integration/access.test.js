@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { prisma, call, makeOrg, makeAsset, tokenFor, server, baseUrl } from './helpers.js';
+import { prisma, call, makeOrg, makeAsset, makeUser, tokenFor, server, baseUrl } from './helpers.js';
 import { initSocket } from '../../src/config/socket.js';
 
 const { io: connect } = createRequire(import.meta.url)('socket.io-client');
@@ -82,13 +82,41 @@ test('bug 18: return photos are stored as relative URLs and can be shown cross-o
     method: 'POST', headers: { Authorization: `Bearer ${tokenFor(org.priya)}` }, body: form,
   });
   const { photoUrl } = (await res.json()).data;
-  const { rm } = await import('node:fs/promises');
   const photo = await fetch(new URL(photoUrl, baseUrl));
-  await photo.arrayBuffer();
-  await rm(new URL(photoUrl, baseUrl).pathname.slice(1), { force: true });
+  assert.equal(await photo.text(), 'fake');
+  assert.equal(photo.headers.get('content-type'), 'image/png');
   assert.match(photoUrl, /^\/uploads\//);
   assert.equal(photo.status, 200);
   assert.equal(photo.headers.get('cross-origin-resource-policy'), 'cross-origin');
+});
+
+test('uploads: wrong or large files are refused with a reason, and a refused request leaves no file behind', async () => {
+  const asset = await makeAsset(org);
+  const send = async (user, name, type, size = 4) => {
+    const form = new FormData();
+    form.set('file', new Blob([Buffer.alloc(size, 7)], { type }), name);
+    const res = await fetch(`${baseUrl}/api/assets/${asset.id}/documents`, { method: 'POST', headers: { Authorization: `Bearer ${tokenFor(user)}` }, body: form });
+    return { status: res.status, body: await res.json() };
+  };
+  const wrong = await send(org.manager, 'page.html', 'text/html');
+  assert.equal(wrong.status, 400);
+  assert.match(wrong.body.message, /Only JPEG/);
+  assert.equal((await send(org.manager, 'big.png', 'image/png', 5 * 1024 * 1024 + 1)).status, 400);
+  const saved = await send(org.manager, 'Fine.PNG', 'image/png', 1000);
+  assert.equal(saved.status, 201);
+  const file = await fetch(new URL(saved.body.data.fileUrl, baseUrl));
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.alloc(1000, 7));
+
+  const elsewhere = await makeUser('DEPARTMENT_HEAD', org.otherDept.id);
+  const marker = 4321;
+  assert.equal((await send(elsewhere, 'photo.png', 'image/png', marker)).status, 403);
+  const [{ n }] = await prisma.$queryRaw`SELECT count(*)::int AS n FROM uploaded_files WHERE length(data) = ${marker}`;
+  assert.equal(n, 0);
+  assert.equal((await fetch(`${baseUrl}/uploads/assets/nothing.png`)).status, 404);
+});
+
+test('answers from the API are never cached on the way', async () => {
+  assert.equal((await call(org.priya, 'GET', '/api/home')).headers.get('cache-control'), 'private, no-store');
 });
 
 test('bug 21: duplicate errors name the right thing', async () => {

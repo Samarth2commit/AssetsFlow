@@ -13,6 +13,7 @@
     "dev": "nodemon src/server.js",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
+    "build:live": "npm ci --include=dev && prisma generate && prisma migrate deploy && node src/prisma/setup.live.js",
     "db:seed": "node src/prisma/seed.js",
     "db:seed:demo": "node src/prisma/seed.demo.js",
     "test": "npm run test:unit && npm run test:integration",

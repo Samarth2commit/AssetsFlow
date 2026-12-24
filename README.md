@@ -114,7 +114,7 @@ npm run dev
 | Department Head | `manager@assetflow.com` | `Employee1234#` |
 | Employee | `employee@assetflow.com` | `Employee1234#` |
 
-Never run the seed commands on a public server, because these passwords are published here.
+These passwords are published here, so a live site never uses them. See [Put it online](docs/DEPLOYMENT.md).
 
 ## How It Is Built
 
@@ -150,7 +150,7 @@ docs/           API reference, guide, demo video, images
 
 ## Tests
 
-97 automated tests cover the rules, the permissions of each role and actions that happen at the same moment. They need their own empty database, which is **wiped on every run**. Its name must end in `_test`.
+99 automated tests cover the rules, the permissions of each role and actions that happen at the same moment. They need their own empty database, which is **wiped on every run**. Its name must end in `_test`.
 
 ```bash
 docker compose exec postgres createdb -U assetflow assetflow_test   # or: psql -U postgres -c "CREATE DATABASE assetflow_test;"
@@ -170,11 +170,12 @@ npm run build
 | Email alerts and password reset emails | Calendar sync |
 | Bulk import with printable label sheets | Repair help from a photo, and free conversation in the assistant (both need an AI model) |
 
-**Known limits today:** no email is sent, uploaded files are kept on the API server's disk, and phone cameras need an https address.
+**Known limits today:** no email is sent, uploaded files share the database's storage, and phone cameras need an https address.
 
 ## Documentation
 
 - [API reference](docs/API.md)
+- [Put it online](docs/DEPLOYMENT.md): Vercel, Render and Neon, step by step
 - [Guide](docs/GUIDE.md): scanning on a phone, the health score, sample data and password resets
 - [Contributing](CONTRIBUTING.md)
 
