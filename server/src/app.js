@@ -20,6 +20,8 @@ import notificationRoutes from './routes/notification.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import assistantRoutes from './routes/assistant.routes.js';
 import { kitRoutes, offboardingRoutes, onboardingRoutes, scheduleRoutes } from './routes/operations.routes.js';
+import { sendUpload } from './services/upload.service.js';
+import { asyncHandler } from './utils/asyncHandler.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { z } from 'zod';
@@ -29,6 +31,9 @@ const app = express();
 
 // A missing field reads "Required" instead of naming its type
 z.config({ customError: (issue) => (issue.code === 'invalid_type' && issue.input === undefined ? 'Required' : undefined) });
+
+// How many proxies stand in front, so that rate limits count each visitor and not the proxy
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
 
 // Security Middlewares
 app.use(helmet());
@@ -74,7 +79,12 @@ app.use(express.urlencoded({ extended: true, limit: '16kb' }));
 app.use(cookieParser());
 app.use(requestContextMiddleware);
 // Photos are embedded by the client, which may be served from another origin.
-app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }), express.static('uploads'));
+app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }));
+app.get('/uploads/assets/:name', asyncHandler(sendUpload));
+app.use('/uploads', express.static('uploads'));
+
+// Answers depend on who asks, so nothing between the server and the browser may keep a copy
+app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
 
 // Limit password guessing only. Every page load calls /me and /refresh, so counting those
 // would lock out ordinary users, especially several behind one office address.

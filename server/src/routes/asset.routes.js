@@ -1,7 +1,5 @@
 import { Router } from 'express';
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
+import acceptFile from '../services/upload.service.js';
 import { authenticateToken, authorizeRoles } from '../middlewares/auth.middleware.js';
 import {
   getAssets,
@@ -17,36 +15,6 @@ import {
   getTimeline,
   lookupAsset,
 } from '../controllers/asset.controller.js';
-
-// Multer Storage Configuration (stores locally in server/uploads/assets)
-// Note: In production environments, this storage mechanism should be swapped with an S3-compatible cloud storage solution.
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = 'uploads/assets/';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
-  },
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Cap size at 5MB
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|pdf/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    if (extname && mimetype) {
-      return cb(null, true);
-    }
-    cb(new Error('Upload failed: Only JPEG, JPG, PNG, WEBP and PDF files up to 5MB are allowed!'));
-  },
-});
 
 const router = Router();
 
@@ -67,6 +35,6 @@ router.put('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), 
 router.patch('/:id/status', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAssetStatus);
 router.post('/:id/duplicate', authorizeRoles('ADMIN', 'ASSET_MANAGER'), duplicateAsset);
 router.delete('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER'), deleteAsset);
-router.post('/:id/documents', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), upload.single('file'), uploadAssetDocument);
+router.post('/:id/documents', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), acceptFile, uploadAssetDocument);
 
 export default router;

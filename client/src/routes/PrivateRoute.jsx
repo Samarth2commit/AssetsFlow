@@ -1,4 +1,5 @@
 import { Navigate } from 'react-router-dom';
+import FullPageLoading from '../components/FullPageLoading';
 import { useAuth } from '../contexts/AuthContext';
 
 /**
@@ -7,13 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 export const PrivateRoute = ({ children, allowedRoles }) => {
   const { isAuthenticated, user, isLoading } = useAuth();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-canvas">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <FullPageLoading />;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

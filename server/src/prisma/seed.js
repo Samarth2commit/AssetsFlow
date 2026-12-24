@@ -1,5 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+
+// The usual sample passwords are public, so a live site must bring its own. Nobody is told the Admin's there.
+const { DEMO_PASSWORD, NODE_ENV } = process.env;
+if (NODE_ENV === 'production' && !DEMO_PASSWORD) {
+  console.error('Refusing to add sample accounts: NODE_ENV is production and DEMO_PASSWORD is not set.');
+  process.exit(1);
+}
 
 const prisma = new PrismaClient();
 
@@ -7,8 +15,8 @@ async function main() {
   console.log('Seeding database with Phase 1 & 2 default users and sample data...');
 
   const salt = await bcrypt.genSalt(10);
-  const adminPassword = await bcrypt.hash('Admin1234#', salt);
-  const employeePassword = await bcrypt.hash('Employee1234#', salt);
+  const adminPassword = await bcrypt.hash(DEMO_PASSWORD ? randomBytes(24).toString('hex') : 'Admin1234#', salt);
+  const employeePassword = await bcrypt.hash(DEMO_PASSWORD || 'Employee1234#', salt);
 
   // 1. Create Default Demo Users (covering all 4 RBAC roles)
   const usersToSeed = [

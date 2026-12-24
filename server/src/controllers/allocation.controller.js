@@ -1,3 +1,4 @@
+import { withUpload } from '../services/upload.service.js';
 import allocationService from '../services/allocation.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
@@ -96,12 +97,7 @@ export const requestReturn = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
-  let photoUrl = null;
-  if (req.file) {
-    photoUrl = `/uploads/assets/${req.file.filename}`;
-  }
-
-  const returnReq = await allocationService.requestReturn(validated.data, req.user, photoUrl);
+  const returnReq = await withUpload(req.file, (photoUrl) => allocationService.requestReturn(validated.data, req.user, photoUrl));
   return res.status(201).json(new ApiResponse(201, returnReq, 'Return request created successfully'));
 });
 

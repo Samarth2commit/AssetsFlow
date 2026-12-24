@@ -179,6 +179,16 @@ model AssetDocument {
   @@map("asset_documents")
 }
 
+/// Photos and documents, kept here because free hosts wipe the disk
+model UploadedFile {
+  name      String   @id
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("uploaded_files")
+}
+
 model AssetStatusHistory {
   id         String   @id @default(uuid())
   assetId    String
