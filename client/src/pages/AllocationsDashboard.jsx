@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { employeeLabel, fetchDepartments, fetchEmployees } from '../services/lookups';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
@@ -89,28 +90,22 @@ export const AllocationsDashboard = () => {
       const res = await api.get('/api/employees/dashboard-stats');
       return res.data.data;
     },
+    enabled: user?.role === 'ADMIN', // the endpoint is Admin-only
   });
 
   // Fetch departments & categories
   const { data: departments } = useQuery({
-    queryKey: ['departments-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/departments', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'departments'],
+    queryFn: fetchDepartments,
   });
+
+  // Anyone may be the target of a transfer, including people in other departments
+  const { data: allEmployees } = useQuery({ queryKey: ['lookup', 'employees'], queryFn: () => fetchEmployees() });
 
   // Fetch active employees — scope to dept for DEPARTMENT_HEAD
   const { data: employees } = useQuery({
     queryKey: ['employees-all-list', user?.role, user?.departmentId],
-    queryFn: async () => {
-      const params = { limit: 100, status: 'ACTIVE' };
-      if (isDeptHead && user?.departmentId) {
-        params.departmentId = user.departmentId;
-      }
-      const res = await api.get('/api/employees', { params });
-      return res.data.data;
-    },
+    queryFn: () => fetchEmployees(user?.role === 'DEPARTMENT_HEAD' ? { departmentId: user.departmentId } : undefined),
   });
 
   // Fetch available assets for direct allocation — scope to dept for DEPARTMENT_HEAD
@@ -153,14 +148,23 @@ export const AllocationsDashboard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Asset allocated successfully!');
+      addToast('Asset allocated successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsAllocateOpen(false);
       resetAllocateForm();
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to allocate asset');
+      addToast(err.response?.data?.message || 'Failed to allocate asset', 'error');
+      const held = err.response?.data?.errors?.[0];
+      if (held?.code === 'ASSET_HELD') {
+        // Someone else holds it: offer a transfer to the person just chosen
+        const asset = availableAssets?.find((a) => a.id === allocateAssetId);
+        setTransferTarget({ id: held.allocationId, employeeId: held.holderId, asset: { name: `${asset?.name ?? 'this asset'} (held by ${held.holderName})` } });
+        setTransferTargetEmployeeId(allocateEmployeeId);
+        setIsAllocateOpen(false);
+        setIsTransferOpen(true);
+      }
     },
   });
 
@@ -171,7 +175,7 @@ export const AllocationsDashboard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Transfer request submitted successfully. Target Allocation status is pending.');
+      addToast('Transfer request submitted successfully. Target Allocation status is pending.', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsTransferOpen(false);
@@ -180,7 +184,7 @@ export const AllocationsDashboard = () => {
       setTransferReason('');
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to submit transfer request');
+      addToast(err.response?.data?.message || 'Failed to submit transfer request', 'error');
     },
   });
 
@@ -206,7 +210,7 @@ export const AllocationsDashboard = () => {
   const handleAllocateSubmit = (e) => {
     e.preventDefault();
     if (!allocateAssetId || !allocateEmployeeId || !allocateDepartmentId) {
-      addToast('error', 'Please fill in all required fields');
+      addToast('Please fill in all required fields', 'error');
       return;
     }
     allocateMutation.mutate({
@@ -233,7 +237,7 @@ export const AllocationsDashboard = () => {
       await api.post('/api/allocations/returns', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      addToast('success', 'Return request raised successfully');
+      addToast('Return request raised successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsReturnOpen(false);
@@ -241,7 +245,7 @@ export const AllocationsDashboard = () => {
       setReturnNotes('');
       setReturnPhoto(null);
     } catch (err) {
-      addToast('error', err.response?.data?.message || 'Failed to submit return request');
+      addToast(err.response?.data?.message || 'Failed to submit return request', 'error');
     } finally {
       setIsSubmittingReturn(false);
     }
@@ -301,7 +305,7 @@ export const AllocationsDashboard = () => {
         let type = 'neutral';
         if (row.status === 'ACTIVE') type = 'success';
         if (row.status === 'TRANSFER_PENDING') type = 'warning';
-        if (row.status === 'OVERDUE' || row.isOverdue) type = 'danger';
+        if (['OVERDUE', 'LOST'].includes(row.status) || row.isOverdue) type = 'danger';
         return <StatusBadge type={type} label={row.isOverdue ? 'OVERDUE' : row.status} />;
       },
     },
@@ -407,7 +411,7 @@ export const AllocationsDashboard = () => {
 
         {/* Dashboard Statistics Panels */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {formattedStats.map((item, idx) => {
+          {stats && formattedStats.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div key={idx} className="bg-white border border-odoo-border rounded-card p-5 flex items-center justify-between shadow-sm">
@@ -507,7 +511,7 @@ export const AllocationsDashboard = () => {
               <option value="">Select Employee</option>
               {employees?.map(emp => (
                 <option key={emp.uuid} value={emp.uuid}>
-                  {emp.name} ({emp.email})
+                  {employeeLabel(emp)}
                 </option>
               ))}
             </select>
@@ -604,6 +608,7 @@ export const AllocationsDashboard = () => {
               <option value="TRANSFER_PENDING">TRANSFER_PENDING (Moving)</option>
               <option value="OVERDUE">OVERDUE</option>
               <option value="RETURNED">RETURNED (Closed)</option>
+              <option value="LOST">LOST (Closed, asset missing)</option>
             </select>
           </div>
 
@@ -699,9 +704,9 @@ export const AllocationsDashboard = () => {
                   required
                 >
                   <option value="">Select Employee</option>
-                  {employees?.filter(e => e.uuid !== transferTarget?.employeeId).map(emp => (
+                  {allEmployees?.filter(e => e.uuid !== transferTarget?.employeeId).map(emp => (
                     <option key={emp.uuid} value={emp.uuid}>
-                      {emp.name} ({emp.email})
+                      {employeeLabel(emp)}
                     </option>
                   ))}
                 </select>

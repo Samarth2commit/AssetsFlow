@@ -266,7 +266,7 @@ Base path: `/api/assets`
 ### 3. Get Asset Details
 - **Endpoint:** `GET /api/assets/:id`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
-- **Description:** Fetches specifications, uploader details, documents, manual transition history, and audit log action entries for a single asset.
+- **Description:** Fetches specifications, uploader details, documents, manual transition history, and audit log action entries for a single asset. `allocations` contains the open allocation, if any, so the current holder is `allocations[0].employee`.
 
 ---
 
@@ -286,7 +286,7 @@ Base path: `/api/assets`
 ### 6. Change Lifecycle Status
 - **Endpoint:** `PATCH /api/assets/:id/status`
 - **Access:** Protected (ADMIN and ASSET_MANAGER Only)
-- **Description:** Adjusts the asset's lifecycle status. Transition must follow the matrix rules or it will reject with a 400 error.
+- **Description:** Adjusts the asset's lifecycle status. Transition must follow the matrix rules or it will reject with a 400 error. An asset that is held can only be marked `LOST` here (return it first for anything else), and the status cannot be changed by hand while a repair is open.
 
 #### Request Body
 ```json
@@ -320,6 +320,19 @@ Base path: `/api/assets`
 
 ---
 
+## 🔎 Lookups
+Base path: `/api/lookups` (All signed-in roles, read-only)
+
+Names for dropdowns. Management of these records stays on the Admin endpoints.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/lookups/departments` | Department names |
+| `GET` | `/api/lookups/categories` | Category names |
+| `GET` | `/api/lookups/employees` | Employee names, without email addresses |
+
+---
+
 ## 🔄 Allocations, Transfers & Returns
 Base path: `/api/allocations` (All routes require authentication)
 
@@ -328,16 +341,19 @@ Base path: `/api/allocations` (All routes require authentication)
 | `GET` | `/api/allocations` | All (role-scoped) | List active/past asset allocations |
 | `GET` | `/api/allocations/history` | All (role-scoped) | Fetch allocation event history |
 | `GET` | `/api/allocations/:id` | All (role-scoped) | Get single allocation details |
-| `POST` | `/api/allocations` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Allocate an available asset to an employee |
+| `POST` | `/api/allocations` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Allocate an available asset to an employee. Returns 409 if it is already held (see below) |
+| `POST` | `/api/allocations/:id/return` | `ADMIN`, `ASSET_MANAGER` | Record a return directly, without a return request |
 | `PATCH` | `/api/allocations/:id` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Update allocation details or expected return date |
 | `GET` | `/api/allocations/transfers` | All (role-scoped) | List asset transfer requests |
 | `POST` | `/api/allocations/transfers` | All | Request transfer of an allocated asset |
 | `PATCH` | `/api/allocations/transfers/:id/approve` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Approve a pending transfer request |
 | `PATCH` | `/api/allocations/transfers/:id/reject` | `ADMIN`, `ASSET_MANAGER`, `DEPARTMENT_HEAD` | Reject a pending transfer request |
 | `GET` | `/api/allocations/returns` | All (role-scoped) | List asset return requests |
-| `POST` | `/api/allocations/returns` | `ADMIN`, `ASSET_MANAGER`, `EMPLOYEE` | Submit a return request (supports multipart `file` photo up to 5MB) |
+| `POST` | `/api/allocations/returns` | All | Submit a return request (supports multipart `file` photo up to 5MB) |
 | `PATCH` | `/api/allocations/returns/:id/approve` | `ADMIN`, `ASSET_MANAGER` | Approve return and release asset |
 | `PATCH` | `/api/allocations/returns/:id/reject` | `ADMIN`, `ASSET_MANAGER` | Reject return request with reason |
+
+This is the only way to allocate: `PATCH /api/assets/:id/allocate` has been removed. Allocating a held asset returns 409 with the message "currently held by …" and `errors[0]` containing `code: "ASSET_HELD"` and the `allocationId`, which can be used to request a transfer.
 
 ---
 
@@ -351,8 +367,9 @@ Base paths: `/api/resources` and `/api/bookings` (All routes require authenticat
 | `POST` | `/api/resources` | `ADMIN`, `ASSET_MANAGER` | Create a new bookable resource |
 | `PUT` | `/api/resources/:id` | `ADMIN`, `ASSET_MANAGER` | Update resource metadata or status |
 | `GET` | `/api/bookings` | All | List resource bookings |
+| `GET` | `/api/bookings/availability` | All | Busy times for a resource. Query: `resourceId`, `start`, `end` (up to 62 days). Shows times and `isMine` only, not who booked or why |
 | `GET` | `/api/bookings/:id` | All | Get booking details |
-| `POST` | `/api/bookings` | All | Create a new resource booking (validates time conflicts) |
+| `POST` | `/api/bookings` | All | Create a new resource booking (409 on a time conflict). `employeeId` and `departmentId` are optional and default to the signed-in user |
 | `PATCH` | `/api/bookings/:id` | All | Reschedule an existing booking |
 | `PATCH` | `/api/bookings/:id/cancel` | All | Cancel an upcoming booking |
 | `DELETE` | `/api/bookings/:id` | All | Delete a booking record |
@@ -367,7 +384,7 @@ Base path: `/api/maintenance` (All routes require authentication)
 | `GET` | `/api/maintenance` | List maintenance tickets |
 | `GET` | `/api/maintenance/:id` | Get ticket details |
 | `POST` | `/api/maintenance` | Raise a new maintenance request |
-| `PATCH` | `/api/maintenance/:id` | Update maintenance ticket status |
+| `PATCH` | `/api/maintenance/:id` | Move a ticket to its next status. Accepts `technicianId`, `resolutionNotes` and `rejectedReason`; skipped or backward steps are rejected |
 | `PATCH` | `/api/maintenance/:id/approve` | Approve a pending ticket |
 | `PATCH` | `/api/maintenance/:id/reject` | Reject a pending ticket |
 | `PATCH` | `/api/maintenance/:id/assign-technician` | Assign a technician |
@@ -387,7 +404,7 @@ Base path: `/api/audit-cycles` (All routes require authentication)
 | `POST` | `/api/audit-cycles/:id/assign` | Assign auditors to a cycle |
 | `POST` | `/api/audit-cycles/:id/close` | Close a completed audit cycle |
 | `GET` | `/api/audit-cycles/:id/items` | List verification items in a cycle |
-| `PATCH` | `/api/audit-cycles/items/:id` | Update an item's verification status (`VERIFIED`, `MISSING`, `DAMAGED`) |
+| `PATCH` | `/api/audit-cycles/items/:id` | Update an item's verification status (`VERIFIED`, `MISSING`, `DAMAGED`). Assigned auditors and `ADMIN` only |
 | `GET` | `/api/audit-cycles/:id/report` | Generate discrepancy report for a cycle |
 
 ---

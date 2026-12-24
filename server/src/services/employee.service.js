@@ -2,6 +2,7 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import departmentService from './department.service.js';
+import { OPEN_ALLOCATION, overdueCutoff } from './assetState.js';
 
 class EmployeeService {
   /**
@@ -299,8 +300,8 @@ class EmployeeService {
           OR: [
             { status: 'OVERDUE' },
             {
-              status: 'ACTIVE',
-              expectedReturnDate: { lt: new Date() }
+              status: { in: OPEN_ALLOCATION },
+              expectedReturnDate: { lt: overdueCutoff() }
             }
           ]
         }

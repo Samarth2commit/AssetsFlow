@@ -2,16 +2,31 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import QRCode from 'qrcode';
+import { OPEN_ALLOCATION, findOpenAllocation, hasOpenRepair, lockAsset, markAssetLost, setAssetStatus } from './assetState.js';
 
-// Transition Matrix
+// Manual changes only. ALLOCATED is normally set by allocation.service.js, never by hand; the one
+// exception below puts a held asset back in use if it was left under maintenance without a repair.
 const VALID_TRANSITIONS = {
-  AVAILABLE: ['ALLOCATED', 'RESERVED', 'UNDER_MAINTENANCE', 'LOST', 'RETIRED'],
-  ALLOCATED: ['AVAILABLE', 'UNDER_MAINTENANCE', 'LOST'],
-  RESERVED: ['AVAILABLE', 'ALLOCATED', 'UNDER_MAINTENANCE'],
-  UNDER_MAINTENANCE: ['AVAILABLE', 'LOST', 'RETIRED'],
+  AVAILABLE: ['RESERVED', 'UNDER_MAINTENANCE', 'LOST', 'RETIRED'],
+  ALLOCATED: ['LOST'],
+  RESERVED: ['AVAILABLE', 'UNDER_MAINTENANCE'],
+  UNDER_MAINTENANCE: ['AVAILABLE', 'ALLOCATED', 'LOST', 'RETIRED'],
   LOST: ['AVAILABLE', 'RETIRED'],
   RETIRED: ['DISPOSED'],
   DISPOSED: [], // Terminal
+};
+
+/** Department Heads work with their own department's assets and shared ones that belong to no department. */
+const assertAssetScope = (asset, user) => {
+  if (user.role === 'DEPARTMENT_HEAD' && asset.departmentId && asset.departmentId !== user.departmentId) {
+    throw new ApiError(403, 'Access Denied: Asset does not belong to your department');
+  }
+};
+
+// The open allocation, if any, so the client can act on it (return, transfer)
+const openAllocationId = {
+  where: { status: { in: OPEN_ALLOCATION }, deletedAt: null },
+  select: { id: true, status: true, employeeId: true, expectedReturnDate: true },
 };
 
 class AssetService {
@@ -135,6 +150,7 @@ class AssetService {
           department: { select: { id: true, name: true, code: true } },
           documents: { select: { id: true, fileUrl: true, fileType: true } },
           allocatedTo: { select: { uuid: true, name: true, email: true } },
+          allocations: openAllocationId,
         },
         orderBy: { [sortBy]: order },
         skip,
@@ -168,6 +184,7 @@ class AssetService {
           department: true,
           creator: { select: { uuid: true, name: true, email: true } },
           allocatedTo: { select: { uuid: true, name: true, email: true } },
+          allocations: openAllocationId,
           documents: {
             include: {
               uploader: { select: { uuid: true, name: true, email: true } },
@@ -195,9 +212,7 @@ class AssetService {
     }
 
     // Access Scoping checks
-    if (user.role === 'DEPARTMENT_HEAD' && asset.departmentId !== user.departmentId) {
-      throw new ApiError(403, 'Access Denied: Asset does not belong to your department');
-    }
+    assertAssetScope(asset, user);
 
     return { ...asset, auditLogs };
   }
@@ -422,55 +437,43 @@ class AssetService {
   /**
    * Update Asset Lifecycle Status (Manual Status Transition)
    */
-  async updateAssetStatus(id, toStatus, reason, userUuid) {
-    const asset = await prisma.asset.findUnique({ where: { id } });
-    if (!asset) {
-      throw new ApiError(404, 'Asset not found');
-    }
+  async updateAssetStatus(id, toStatus, reason, user) {
+    return prisma.$transaction(async (tx) => {
+      const asset = await lockAsset(tx, id);
+      assertAssetScope(asset, user);
+      if (asset.deletedAt) {
+        throw new ApiError(400, 'Cannot change status of a soft-deleted asset');
+      }
 
-    if (asset.deletedAt) {
-      throw new ApiError(400, 'Cannot change status of a soft-deleted asset');
-    }
+      const held = await findOpenAllocation(tx, id);
+      if (held && toStatus !== 'LOST' && toStatus !== 'ALLOCATED') {
+        throw new ApiError(409, `This asset is currently held by ${held.employee.name}. Return it first, or raise a repair request.`);
+      }
+      if (!VALID_TRANSITIONS[asset.status].includes(toStatus)) {
+        throw new ApiError(400, `Lifecycle transition from ${asset.status} to ${toStatus} is invalid`);
+      }
+      if (toStatus === 'ALLOCATED' && !held) {
+        throw new ApiError(400, 'Allocate the asset to someone instead of changing its status by hand');
+      }
+      if (asset.status === 'UNDER_MAINTENANCE' && toStatus !== 'LOST' && (await hasOpenRepair(tx, id))) {
+        throw new ApiError(409, 'This asset has an open repair. Resolve it on the maintenance board first.');
+      }
 
-    const fromStatus = asset.status;
+      const why = reason || 'Manual status adjustment';
+      const updated = toStatus === 'LOST'
+        ? await markAssetLost(tx, asset, user.uuid, why)
+        : await setAssetStatus(tx, asset, toStatus, user.uuid, why);
 
-    // Validate transition matrix
-    const allowed = VALID_TRANSITIONS[fromStatus] || [];
-    if (!allowed.includes(toStatus)) {
-      throw new ApiError(400, `Lifecycle transition from ${fromStatus} to ${toStatus} is invalid`);
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      // 1. Update Asset status
-      const updatedAsset = await tx.asset.update({
-        where: { id },
-        data: { status: toStatus },
-      });
-
-      // 2. Add history entry
-      await tx.assetStatusHistory.create({
-        data: {
-          assetId: id,
-          fromStatus,
-          toStatus,
-          changedBy: userUuid,
-          reason: reason || 'Manual status adjustment',
-        },
-      });
-
-      // 3. Audit Logging
       await logAction({
-        actorId: userUuid,
+        actorId: user.uuid,
         action: 'ASSET_STATUS_CHANGED',
         entityType: 'Asset',
         entityId: id,
-        metadata: { fromStatus, toStatus, reason },
+        metadata: { fromStatus: asset.status, toStatus, reason },
       }, tx);
 
-      return updatedAsset;
+      return updated;
     });
-
-    return updated;
   }
 
   /**
@@ -512,11 +515,12 @@ class AssetService {
   /**
    * Add Document file upload link
    */
-  async addAssetDocument(id, fileUrl, fileType, userUuid) {
+  async addAssetDocument(id, fileUrl, fileType, user) {
     const asset = await prisma.asset.findUnique({ where: { id } });
     if (!asset) {
       throw new ApiError(404, 'Asset not found');
     }
+    assertAssetScope(asset, user);
 
     return await prisma.$transaction(async (tx) => {
       const doc = await tx.assetDocument.create({
@@ -524,12 +528,12 @@ class AssetService {
           assetId: id,
           fileUrl,
           fileType,
-          uploadedBy: userUuid,
+          uploadedBy: user.uuid,
         },
       });
 
       await logAction({
-        actorId: userUuid,
+        actorId: user.uuid,
         action: 'ASSET_DOCUMENT_UPLOADED',
         entityType: 'Asset',
         entityId: id,
@@ -550,9 +554,7 @@ class AssetService {
     }
 
     // Access Scope verification
-    if (user.role === 'DEPARTMENT_HEAD' && asset.departmentId !== user.departmentId) {
-      throw new ApiError(403, 'Access Denied: QR belongs to a different department asset');
-    }
+    assertAssetScope(asset, user);
 
     // Enocde tag or url
     const codeData = asset.qrCode;
@@ -562,101 +564,6 @@ class AssetService {
       margin: 2,
       width: 300,
     });
-  }
-
-  /**
-   * Distribute / Allocate Asset to an Employee
-   */
-  async allocateAsset(id, allocatedToId, reason, user) {
-    const asset = await prisma.asset.findUnique({
-      where: { id },
-      include: { allocatedTo: true }
-    });
-
-    if (!asset) {
-      throw new ApiError(404, 'Asset not found');
-    }
-
-    if (asset.deletedAt) {
-      throw new ApiError(400, 'Cannot allocate a soft-deleted asset');
-    }
-
-    // Role-based scoping check
-    if (user.role === 'DEPARTMENT_HEAD') {
-      if (asset.departmentId !== user.departmentId) {
-        throw new ApiError(403, 'Access Denied: Department Head can only allocate assets belonging to their own department');
-      }
-    }
-
-    // Determine target employee status and scope
-    let targetEmployee = null;
-    if (allocatedToId) {
-      targetEmployee = await prisma.user.findUnique({
-        where: { uuid: allocatedToId }
-      });
-
-      if (!targetEmployee) {
-        throw new ApiError(404, 'Target employee user not found');
-      }
-
-      if (targetEmployee.status !== 'ACTIVE') {
-        throw new ApiError(400, 'Target employee account is deactivated');
-      }
-
-      // Department Head can only distribute to employees within their department
-      if (user.role === 'DEPARTMENT_HEAD' && targetEmployee.departmentId !== user.departmentId) {
-        throw new ApiError(403, 'Access Denied: Department Head can only allocate assets to employees in their own department');
-      }
-    }
-
-    const fromStatus = asset.status;
-    const toStatus = allocatedToId ? 'ALLOCATED' : 'AVAILABLE';
-
-    // Validate transition matrix
-    const allowed = VALID_TRANSITIONS[fromStatus] || [];
-    if (!allowed.includes(toStatus) && fromStatus !== toStatus) {
-      throw new ApiError(400, `Invalid lifecycle transition from ${fromStatus} to ${toStatus}`);
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      // 1. Update Asset allocations details
-      const updatedAsset = await tx.asset.update({
-        where: { id },
-        data: {
-          allocatedToId: allocatedToId || null,
-          status: toStatus,
-        },
-      });
-
-      // 2. Add history record
-      await tx.assetStatusHistory.create({
-        data: {
-          assetId: id,
-          fromStatus,
-          toStatus,
-          changedBy: user.uuid,
-          reason: reason || (allocatedToId ? `Allocated to ${targetEmployee.name}` : 'Returned to inventory'),
-        },
-      });
-
-      // 3. Audit logging
-      await logAction({
-        actorId: user.uuid,
-        action: allocatedToId ? 'ASSET_ALLOCATED' : 'ASSET_RETURNED',
-        entityType: 'Asset',
-        entityId: id,
-        metadata: {
-          fromStatus,
-          toStatus,
-          allocatedTo: allocatedToId ? { uuid: targetEmployee.uuid, name: targetEmployee.name } : null,
-          reason,
-        },
-      }, tx);
-
-      return updatedAsset;
-    });
-
-    return updated;
   }
 }
 

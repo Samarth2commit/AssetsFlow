@@ -1,4 +1,19 @@
+import { ZodError } from 'zod';
 import { ApiError } from '../utils/apiError.js';
+
+// "MaintenanceRequest" -> "Maintenance request", "serialNumber" -> "serial number"
+const words = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const fromUniqueViolation = (err) => {
+  const target = [].concat(err.meta?.target ?? []);
+  const model = err.meta?.modelName;
+  if (model === 'Allocation') {
+    return new ApiError(409, 'This asset is already allocated to someone.');
+  }
+  const field = target.length ? words(target[0]) : 'value';
+  return new ApiError(409, `${capitalise(words(model || 'record'))} with this ${field} already exists`);
+};
 
 /**
  * Centralized Error handling middleware.
@@ -12,9 +27,12 @@ const errorHandler = (err, req, res, next) => {
     const message = error.message || 'Something went wrong on the server';
     
     // Check for Prisma unique constraints / DB errors
-    if (err.code === 'P2002') {
-      const field = err.meta?.target?.[0] || 'field';
-      error = new ApiError(409, `User with this ${field} already exists`, [err.message]);
+    if (err instanceof ZodError) {
+      error = new ApiError(400, 'Validation Error', err.errors);
+    } else if (err.code === 'P2002') {
+      error = fromUniqueViolation(err);
+    } else if (err.message?.includes('bookings_no_overlap')) {
+      error = new ApiError(409, 'This resource is already booked.');
     } else {
       error = new ApiError(statusCode, message, err.errors || [], err.stack);
     }

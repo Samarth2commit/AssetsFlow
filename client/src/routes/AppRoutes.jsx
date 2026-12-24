@@ -127,7 +127,11 @@ export const AppRoutes = () => {
             <AuditDirectory />
           </PrivateRoute>
         }
-      />
+      >
+        {/* Opened from notifications. AuditDirectory reads these from the URL. */}
+        <Route path=":id" element={null} />
+        <Route path=":id/report" element={null} />
+      </Route>
       <Route
         path="/activity-logs"
         element={

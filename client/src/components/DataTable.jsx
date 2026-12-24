@@ -9,11 +9,12 @@ export const DataTable = ({
   sortBy = '',
   sortOrder = 'desc',
   onSort = () => {},
-  page = 1,
-  totalPages = 1,
   onPageChange = () => {},
-  totalCount = 0,
-  limit = 20,
+  pagination, // the API's `meta`, or pass the four values below
+  page = pagination?.page ?? 1,
+  totalPages = pagination?.totalPages ?? 1,
+  totalCount = pagination?.total ?? 0,
+  limit = pagination?.limit ?? 20,
 }) => {
   // Normalize column definitions to support both:
   // 1. key / label / render / sortable (Phase 2 style)

@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMatch, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
+import { fetchDepartments, fetchEmployees } from '../services/lookups';
 import DataTable from '../components/DataTable';
 import { 
   Plus, Shield, Users, FileText, CheckCircle2, AlertTriangle, 
-  Trash2, X, Search, Calendar, MapPin, Eye, FileSpreadsheet, Lock
+  Trash2, X, Search, Calendar, MapPin, Eye, FileSpreadsheet, Lock, Wrench
 } from 'lucide-react';
 
 export const AuditDirectory = () => {
@@ -14,14 +17,28 @@ export const AuditDirectory = () => {
   const queryClient = useQueryClient();
   const isAdminOrManager = ['ADMIN', 'ASSET_MANAGER'].includes(user?.role);
 
+  const { addToast } = useToast();
+  const showError = (err) => {
+    const { message, errors } = err.response?.data ?? {};
+    addToast(errors?.[0]?.message || message || 'Something went wrong', 'error');
+  };
+
+  // The open audit lives in the URL, so notification links and the back button work
+  const navigate = useNavigate();
+  const { id: cycleId } = useParams();
+  const isReportOpen = Boolean(useMatch('/audits/:id/report'));
+  const { data: selectedCycle, error: cycleError } = useQuery({
+    queryKey: ['audit-cycles', 'detail', cycleId],
+    queryFn: async () => (await api.get(`/api/audit-cycles/${cycleId}`)).data.data,
+    enabled: Boolean(cycleId),
+    retry: false,
+  });
+
   // States
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedCycle, setSelectedCycle] = useState(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
-  const [isReportOpen, setIsReportOpen] = useState(false);
 
   // Form States
   const [newName, setNewName] = useState('');
@@ -55,23 +72,14 @@ export const AuditDirectory = () => {
 
   // Fetch departments
   const { data: departments } = useQuery({
-    queryKey: ['departments-list-audits'],
-    queryFn: async () => {
-      const res = await api.get('/api/departments');
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'departments'],
+    queryFn: fetchDepartments,
   });
 
   // Fetch employees list for assigning
   const { data: employees } = useQuery({
     queryKey: ['employees-list-auditors', auditorSearch, auditorDeptFilter],
-    queryFn: async () => {
-      const params = { limit: 100 };
-      if (auditorSearch) params.search = auditorSearch;
-      if (auditorDeptFilter) params.departmentId = auditorDeptFilter;
-      const res = await api.get('/api/employees', { params });
-      return res.data.data;
-    },
+    queryFn: () => fetchEmployees({ search: auditorSearch || undefined, departmentId: auditorDeptFilter || undefined }),
     enabled: isAssignOpen,
   });
 
@@ -102,10 +110,12 @@ export const AuditDirectory = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['audit-cycles']);
+      queryClient.invalidateQueries({ queryKey: ['audit-cycles'] });
       setIsCreateOpen(false);
       resetCreateForm();
+      addToast('Audit created. Assign auditors to start it.', 'success');
     },
+    onError: showError,
   });
 
   const assignMutation = useMutation({
@@ -114,10 +124,12 @@ export const AuditDirectory = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['audit-cycles']);
+      queryClient.invalidateQueries({ queryKey: ['audit-cycles'] });
       setIsAssignOpen(false);
       setSelectedAuditorIds([]);
+      addToast('Auditors assigned', 'success');
     },
+    onError: showError,
   });
 
   const verifyItemMutation = useMutation({
@@ -131,6 +143,7 @@ export const AuditDirectory = () => {
       setVerifyRemarks('');
       setVerifyPhoto('');
     },
+    onError: showError,
   });
 
   const closeMutation = useMutation({
@@ -138,10 +151,11 @@ export const AuditDirectory = () => {
       const res = await api.post(`/api/audit-cycles/${cycleId}/close`);
       return res.data.data;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries(['audit-cycles']);
-      setSelectedCycle(data);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['audit-cycles'] });
+      addToast('Audit closed. The discrepancy report is ready.', 'success');
     },
+    onError: showError,
   });
 
   const resetCreateForm = () => {
@@ -204,6 +218,9 @@ export const AuditDirectory = () => {
     }
   };
 
+  const canVerify = selectedCycle?.status === 'ACTIVE' &&
+    (user?.role === 'ADMIN' || selectedCycle.assignments?.some((a) => a.auditorId === user?.uuid));
+
   const columns = [
     {
       header: 'Audit name',
@@ -256,10 +273,7 @@ export const AuditDirectory = () => {
       header: 'Actions',
       render: (row) => (
         <button
-          onClick={() => {
-            setSelectedCycle(row);
-            setIsVerifyOpen(true);
-          }}
+          onClick={() => navigate(`/audits/${row.id}`)}
           className="text-primary hover:text-primary-hover font-bold text-xs flex items-center gap-1"
         >
           <Eye className="w-4 h-4" />
@@ -313,6 +327,12 @@ export const AuditDirectory = () => {
             </button>
           )}
         </div>
+
+        {cycleError && (
+          <p role="alert" className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl">
+            {cycleError.response?.data?.message || 'This audit could not be opened.'}
+          </p>
+        )}
 
         {/* Audit listings table */}
         <div className="bg-white border border-odoo-border rounded-xl shadow-sm overflow-hidden">
@@ -424,9 +444,9 @@ export const AuditDirectory = () => {
         )}
 
         {/* VERIFY / INSPECT DIALOG DRAWER */}
-        {isVerifyOpen && selectedCycle && (
+        {cycleId && selectedCycle && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsVerifyOpen(false)}></div>
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => navigate('/audits')}></div>
             <div className="relative w-full max-w-4xl bg-white h-full shadow-2xl flex flex-col border-l border-odoo-border animate-slide-left z-10">
               <div className="p-6 border-b border-odoo-border flex items-center justify-between shrink-0">
                 <div>
@@ -439,9 +459,12 @@ export const AuditDirectory = () => {
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  {isAdminOrManager && selectedCycle.status === 'DRAFT' && (
+                  {isAdminOrManager && ['DRAFT', 'ACTIVE'].includes(selectedCycle.status) && (
                     <button
-                      onClick={() => setIsAssignOpen(true)}
+                      onClick={() => {
+                        setSelectedAuditorIds(selectedCycle.assignments.map((a) => a.auditorId));
+                        setIsAssignOpen(true);
+                      }}
                       className="px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Users className="w-4 h-4" />
@@ -456,17 +479,17 @@ export const AuditDirectory = () => {
                           closeMutation.mutate(selectedCycle.id);
                         }
                       }}
-                      disabled={closeMutation.isLoading}
+                      disabled={closeMutation.isPending}
                       className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Lock className="w-4 h-4" />
-                      <span>{closeMutation.isLoading ? 'Closing...' : 'Close Audit'}</span>
+                      <span>{closeMutation.isPending ? 'Closing...' : 'Close Audit'}</span>
                     </button>
                   )}
 
                   {selectedCycle.status === 'CLOSED' && (
                     <button
-                      onClick={() => setIsReportOpen(true)}
+                      onClick={() => navigate(`/audits/${cycleId}/report`)}
                       className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <FileText className="w-4 h-4" />
@@ -474,7 +497,7 @@ export const AuditDirectory = () => {
                     </button>
                   )}
 
-                  <button onClick={() => setIsVerifyOpen(false)} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
+                  <button onClick={() => navigate('/audits')} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -534,7 +557,7 @@ export const AuditDirectory = () => {
                             {item.status}
                           </span>
 
-                          {selectedCycle.status === 'ACTIVE' && (
+                          {canVerify && (
                             <button
                               onClick={() => {
                                 setSelectedItem(item);
@@ -675,7 +698,7 @@ export const AuditDirectory = () => {
                   >
                     <div>
                       <span className="font-bold text-odoo-textPrimary">{emp.name}</span>
-                      <span className="text-[10px] text-gray-400 block font-mono">{emp.email}</span>
+                      <span className="text-[10px] text-gray-400 block font-mono">{emp.department?.name || 'No department'}</span>
                     </div>
                     <input
                       type="checkbox"
@@ -697,10 +720,10 @@ export const AuditDirectory = () => {
                 </button>
                 <button
                   onClick={handleAssignAuditors}
-                  disabled={assignMutation.isLoading || selectedAuditorIds.length === 0}
+                  disabled={assignMutation.isPending || selectedAuditorIds.length === 0}
                   className="flex-1 py-2.5 bg-primary disabled:bg-primary-light text-white font-extrabold rounded-lg text-xs shadow-md"
                 >
-                  {assignMutation.isLoading ? 'Assigning...' : `Assign ${selectedAuditorIds.length} Auditor(s)`}
+                  {assignMutation.isPending ? 'Assigning...' : `Assign ${selectedAuditorIds.length} Auditor(s)`}
                 </button>
               </div>
             </div>
@@ -710,7 +733,7 @@ export const AuditDirectory = () => {
         {/* DISCREPANCY REPORT TIMELINE VIEW */}
         {isReportOpen && reportData && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsReportOpen(false)}></div>
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => navigate(`/audits/${cycleId}`)}></div>
             <div className="relative bg-white w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col h-[90vh] border border-odoo-border z-10 overflow-hidden">
               
               <div className="p-6 border-b border-odoo-border flex items-center justify-between shrink-0 bg-gray-50">
@@ -728,7 +751,7 @@ export const AuditDirectory = () => {
                     <FileText className="w-4 h-4" />
                     <span>Print PDF</span>
                   </button>
-                  <button onClick={() => setIsReportOpen(false)} className="p-1.5 text-gray-400 hover:text-gray-600">
+                  <button onClick={() => navigate(`/audits/${cycleId}`)} className="p-1.5 text-gray-400 hover:text-gray-600">
                     <X className="w-5 h-5" />
                   </button>
                 </div>

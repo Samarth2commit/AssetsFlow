@@ -1,5 +1,4 @@
 import prisma from '../config/db.js';
-import { sendRealtimeNotification } from '../config/socket.js';
 
 export const createNotification = async ({
   userId,
@@ -11,7 +10,7 @@ export const createNotification = async ({
   relatedEntityId = null,
 }) => {
   try {
-    // 1. Save to Database
+    // The Prisma middleware in config/db.js also pushes this to the user's open tabs.
     const notification = await prisma.notification.create({
       data: {
         userId,
@@ -25,9 +24,6 @@ export const createNotification = async ({
         isRead: false,
       },
     });
-
-    // 2. Dispatch Live Push
-    sendRealtimeNotification(userId, notification);
 
     return notification;
   } catch (error) {

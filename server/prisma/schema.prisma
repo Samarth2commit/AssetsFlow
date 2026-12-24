@@ -317,6 +317,7 @@ enum AllocationStatus {
   RETURNED
   OVERDUE
   TRANSFER_PENDING
+  LOST
 }
 
 enum TransferStatus {

@@ -20,6 +20,13 @@ const LOGGED_MODELS = [
   'AuditItem'
 ];
 
+// A JSON copy for the activity log. Password hashes must never reach it.
+const toLogValue = (record) => {
+  if (!record) return undefined;
+  const { password, ...rest } = JSON.parse(JSON.stringify(record));
+  return rest;
+};
+
 prisma.$use(async (params, next) => {
   // Real-time socket notify interceptor
   if (params.model === 'Notification' && params.action === 'create') {
@@ -94,10 +101,10 @@ prisma.$use(async (params, next) => {
           userId,
           action: actionLabel,
           module: params.model,
-          entityId: result?.id || result?.uuid || null,
+          entityId: (params.model === 'User' ? result?.uuid : result?.id) ?? null, // User.id is numeric
           entityType: params.model,
-          oldValue: oldValue ? JSON.parse(JSON.stringify(oldValue)) : null,
-          newValue: newValue ? JSON.parse(JSON.stringify(newValue)) : null,
+          oldValue: toLogValue(oldValue),
+          newValue: toLogValue(newValue),
           ipAddress,
           browser,
         },

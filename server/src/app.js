@@ -9,6 +9,7 @@ import categoryRoutes from './routes/category.routes.js';
 import employeeRoutes from './routes/employee.routes.js';
 import assetRoutes from './routes/asset.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
+import lookupRoutes from './routes/lookup.routes.js';
 import resourceRoutes from './routes/resource.routes.js';
 import bookingRoutes from './routes/booking.routes.js';
 import maintenanceRoutes from './routes/maintenance.routes.js';
@@ -34,7 +35,7 @@ app.use(
 );
 
 // Request logger (dev mode)
-if (process.env.NODE_ENV !== 'production') {
+if (!['production', 'test'].includes(process.env.NODE_ENV)) {
   app.use((req, _res, next) => {
     if (req.path.startsWith('/api')) {
       console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`, 
@@ -45,16 +46,17 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-// Rate Limiter
-const authLimiter = rateLimit({
+// Rate limits, per IP address
+const limitAttempts = (options) => rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
     message: 'Too many authentication attempts. Please try again after 15 minutes.',
   },
+  ...options,
 });
 
 // Parsers
@@ -62,10 +64,13 @@ app.use(express.json({ limit: '16kb' }));
 app.use(express.urlencoded({ extended: true, limit: '16kb' }));
 app.use(cookieParser());
 app.use(requestContextMiddleware);
-app.use('/uploads', express.static('uploads'));
+// Photos are embedded by the client, which may be served from another origin.
+app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }), express.static('uploads'));
 
-// Apply rate limiting specifically to authentication routes
-app.use('/api/auth', authLimiter);
+// Limit password guessing only. Every page load calls /me and /refresh, so counting those
+// would lock out ordinary users, especially several behind one office address.
+app.use('/api/auth/login', limitAttempts({ skipSuccessfulRequests: true }));
+app.use('/api/auth/signup', limitAttempts());
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -74,6 +79,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/allocations', allocationRoutes);
+app.use('/api/lookups', lookupRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/maintenance', maintenanceRoutes);

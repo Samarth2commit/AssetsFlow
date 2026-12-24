@@ -1,12 +1,19 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import {
+  OPEN_ALLOCATION, closeAllocation, findOpenAllocation, hasOpenRepair, isOverdue, lockAsset, setAssetStatus,
+} from './assetState.js';
 
-/**
- * Unified timeline metadata formatter
- */
-const formatTimelineMetadata = (event) => {
-  return event;
+const assertDepartment = (actor, departmentId, message) => {
+  if (actor.role === 'DEPARTMENT_HEAD' && (!actor.departmentId || departmentId !== actor.departmentId)) {
+    throw new ApiError(403, `Access Denied: ${message}`);
+  }
 };
+
+const heldBy = (allocation) =>
+  new ApiError(409, `This asset is currently held by ${allocation.employee.name}. You can request a transfer instead.`, [
+    { code: 'ASSET_HELD', allocationId: allocation.id, holderId: allocation.employee.uuid, holderName: allocation.employee.name },
+  ]);
 
 class AllocationService {
   /**
@@ -21,29 +28,30 @@ class AllocationService {
     const order = query.order || 'desc';
 
     // Construct filters
-    const where = { deletedAt: null };
+    // Every condition goes into AND, so a search or filter can only narrow what the role may see.
+    const where = { deletedAt: null, AND: [] };
 
     // Search mapping
     if (query.search) {
-      where.OR = [
-        { asset: { name: { contains: query.search, mode: 'insensitive' } } },
-        { asset: { assetTag: { contains: query.search, mode: 'insensitive' } } },
-        { asset: { serialNumber: { contains: query.search, mode: 'insensitive' } } },
-        { asset: { qrCode: { contains: query.search, mode: 'insensitive' } } },
-        { employee: { name: { contains: query.search, mode: 'insensitive' } } },
-        { department: { name: { contains: query.search, mode: 'insensitive' } } },
-      ];
+      const contains = { contains: query.search, mode: 'insensitive' };
+      where.AND.push({
+        OR: [
+          { asset: { name: contains } },
+          { asset: { assetTag: contains } },
+          { asset: { serialNumber: contains } },
+          { asset: { qrCode: contains } },
+          { employee: { name: contains } },
+          { department: { name: contains } },
+        ],
+      });
     }
 
     // Role-based Read Scope
     if (user.role === 'DEPARTMENT_HEAD') {
       // Scoped to allocations within their department OR allocated by them
-      where.OR = [
-        { departmentId: user.departmentId },
-        { allocatedById: user.uuid },
-      ];
+      where.AND.push({ OR: [{ departmentId: user.departmentId ?? '' }, { allocatedById: user.uuid }] });
     } else if (user.role === 'EMPLOYEE') {
-      where.employeeId = user.uuid;
+      where.AND.push({ employeeId: user.uuid });
     }
 
     // Apply filters
@@ -95,18 +103,7 @@ class AllocationService {
     ]);
 
     // Map allocations to calculate isOverdue dynamically
-    const today = new Date();
-    const formatted = allocations.map((alloc) => {
-      const isOverdue =
-        alloc.status === 'ACTIVE' &&
-        alloc.expectedReturnDate &&
-        new Date(alloc.expectedReturnDate) < today;
-
-      return {
-        ...alloc,
-        isOverdue,
-      };
-    });
+    const formatted = allocations.map((alloc) => ({ ...alloc, isOverdue: isOverdue(alloc) }));
 
     const totalPages = Math.ceil(totalCount / limit);
 
@@ -163,42 +160,13 @@ class AllocationService {
       throw new ApiError(403, 'Access Denied: You can only view your own allocations');
     }
 
-    const today = new Date();
-    const isOverdue =
-      alloc.status === 'ACTIVE' &&
-      alloc.expectedReturnDate &&
-      new Date(alloc.expectedReturnDate) < today;
-
-    return {
-      ...alloc,
-      isOverdue,
-    };
+    return { ...alloc, isOverdue: isOverdue(alloc) };
   }
 
   /**
    * Allocate an Asset (Admin / Asset Manager only)
    */
   async allocate(data, actor) {
-    const asset = await prisma.asset.findUnique({
-      where: { id: data.assetId },
-      include: { allocations: { where: { status: 'ACTIVE' }, include: { employee: true } } },
-    });
-
-    if (!asset) {
-      throw new ApiError(404, 'Asset not found');
-    }
-
-    if (asset.deletedAt) {
-      throw new ApiError(400, 'Cannot allocate a soft-deleted asset');
-    }
-
-    // Autoritative rule: only AVAILABLE is allocateable
-    if (asset.status !== 'AVAILABLE') {
-      const activeAlloc = asset.allocations[0];
-      const holderMsg = activeAlloc ? `allocated to ${activeAlloc.employee.name}` : `in ${asset.status} state`;
-      throw new ApiError(400, `This asset is currently ${holderMsg}.`);
-    }
-
     // Fetch employee to capture departmentId snapshot
     const employee = await prisma.user.findUnique({
       where: { uuid: data.employeeId },
@@ -219,12 +187,25 @@ class AllocationService {
       }
     }
 
-    const snapshotDeptId = data.departmentId || employee.departmentId;
+    const snapshotDeptId = employee.departmentId || data.departmentId;
     if (!snapshotDeptId) {
       throw new ApiError(400, 'Allocation department must be specified (employee does not belong to a department)');
     }
 
     return await prisma.$transaction(async (tx) => {
+      const asset = await lockAsset(tx, data.assetId);
+      if (asset.deletedAt) {
+        throw new ApiError(400, 'Cannot allocate a soft-deleted asset');
+      }
+      if (asset.departmentId) {
+        assertDepartment(actor, asset.departmentId, 'Department Head can only allocate assets from their own department');
+      }
+      const held = await findOpenAllocation(tx, asset.id);
+      if (held) throw heldBy(held);
+      if (asset.status !== 'AVAILABLE') {
+        throw new ApiError(409, `This asset cannot be allocated while it is ${asset.status.replace(/_/g, ' ').toLowerCase()}.`);
+      }
+
       // 1. Create Allocation row
       const allocation = await tx.allocation.create({
         data: {
@@ -240,13 +221,8 @@ class AllocationService {
       });
 
       // 2. Flip Asset status
-      await tx.asset.update({
-        where: { id: data.assetId },
-        data: {
-          status: 'ALLOCATED',
-          allocatedToId: data.employeeId,
-        },
-      });
+      await tx.asset.update({ where: { id: asset.id }, data: { allocatedToId: data.employeeId } });
+      await setAssetStatus(tx, asset, 'ALLOCATED', actor.uuid, `Allocated to ${employee.name}`);
 
       // 3. Log Event
       await tx.allocationEvent.create({
@@ -297,20 +273,20 @@ class AllocationService {
     if (!alloc) {
       throw new ApiError(404, 'Allocation details not found');
     }
+    assertDepartment(actor, alloc.departmentId, 'Allocation belongs to a different department');
 
-    if (alloc.status === 'RETURNED') {
+    if (!OPEN_ALLOCATION.includes(alloc.status)) {
       throw new ApiError(400, 'Cannot edit closed allocation records');
     }
 
-    const updated = await prisma.allocation.update({
-      where: { id },
-      data: {
-        expectedReturnDate: data.expectedReturnDate ? new Date(data.expectedReturnDate) : alloc.expectedReturnDate,
-        returnNotes: data.notes !== undefined ? data.notes : alloc.returnNotes,
-      },
-    });
+    const expectedReturnDate = data.expectedReturnDate ? new Date(data.expectedReturnDate) : alloc.expectedReturnDate;
+    // Extending the date clears the overdue flag; the scheduler sets it again if the new date passes.
+    const status = alloc.status === 'OVERDUE' && !isOverdue({ ...alloc, expectedReturnDate }) ? 'ACTIVE' : alloc.status;
 
-    return updated;
+    return prisma.allocation.update({
+      where: { id },
+      data: { expectedReturnDate, status, returnNotes: data.notes !== undefined ? data.notes : alloc.returnNotes },
+    });
   }
 
   /**
@@ -344,11 +320,21 @@ class AllocationService {
       throw new ApiError(400, 'Target proposed employee does not exist or is inactive');
     }
 
+    if (actor.role === 'DEPARTMENT_HEAD' && alloc.departmentId !== actor.departmentId) {
+      assertDepartment(actor, targetUser.departmentId, 'The transfer must involve your own department');
+    }
+
     if (alloc.employeeId === targetUser.uuid) {
       throw new ApiError(400, 'Cannot transfer an asset to the current holder');
     }
 
     return await prisma.$transaction(async (tx) => {
+      await lockAsset(tx, alloc.assetId);
+      const current = await findOpenAllocation(tx, alloc.assetId);
+      if (current?.id !== alloc.id || current.status === 'TRANSFER_PENDING') {
+        throw new ApiError(409, 'This allocation changed a moment ago. Refresh and try again.');
+      }
+
       // 1. Create TransferRequest
       const req = await tx.transferRequest.create({
         data: {
@@ -451,15 +437,17 @@ class AllocationService {
     return await prisma.$transaction(async (tx) => {
       const now = new Date();
 
-      // 1. Close old Allocation
-      await tx.allocation.update({
-        where: { id: req.allocationId },
-        data: {
-          status: 'RETURNED',
-          returnedDate: now,
-          conditionAtReturn: req.allocation.conditionAtAllocation,
-        },
+      await lockAsset(tx, req.assetId);
+      const { count } = await tx.transferRequest.updateMany({
+        where: { id, status: 'REQUESTED' },
+        data: { status: 'COMPLETED', completedAt: now, approvedAt: now, approvedById: actor.uuid },
       });
+      if (count === 0) throw new ApiError(400, 'This transfer request is already processed');
+
+      // 1. Close old Allocation
+      await closeAllocation(tx, req.allocation, {
+        status: 'RETURNED', returnedDate: now, conditionAtReturn: req.allocation.conditionAtAllocation,
+      }, actor.uuid, 'The asset was transferred to someone else');
 
       // 2. Create new Allocation row
       const newAllocation = await tx.allocation.create({
@@ -471,16 +459,6 @@ class AllocationService {
           allocatedDate: now,
           conditionAtAllocation: req.allocation.conditionAtAllocation || 'NEW',
           status: 'ACTIVE',
-        },
-      });
-
-      // 3. Mark Transfer request as COMPLETED
-      await tx.transferRequest.update({
-        where: { id },
-        data: {
-          status: 'COMPLETED',
-          completedAt: now,
-          approvedById: actor.uuid,
         },
       });
 
@@ -572,10 +550,14 @@ class AllocationService {
     }
 
     return await prisma.$transaction(async (tx) => {
-      // 1. Revert Allocation status back to ACTIVE
+      await lockAsset(tx, req.assetId);
+      const current = await tx.transferRequest.findUnique({ where: { id } });
+      if (current.status !== 'REQUESTED') throw new ApiError(400, 'This transfer request is already processed');
+
+      // 1. Reopen the allocation, still overdue if its date has passed
       await tx.allocation.update({
         where: { id: req.allocationId },
-        data: { status: 'ACTIVE' },
+        data: { status: isOverdue(req.allocation) ? 'OVERDUE' : 'ACTIVE' },
       });
 
       // 2. Reject Transfer Request
@@ -632,12 +614,21 @@ class AllocationService {
       throw new ApiError(400, 'Return requests can only be made on ACTIVE or OVERDUE allocations');
     }
 
+    if (alloc.employeeId !== actor.uuid) {
+      assertDepartment(actor, alloc.departmentId, 'Allocation belongs to a different department');
+    }
+
     // Employees can only request return of assets allocated to themselves
     if (actor.role === 'EMPLOYEE' && alloc.employeeId !== actor.uuid) {
       throw new ApiError(403, 'Access Denied: You cannot request to return someone else\'s asset');
     }
 
     return await prisma.$transaction(async (tx) => {
+      await lockAsset(tx, alloc.assetId);
+      if (await tx.returnRequest.count({ where: { allocationId: alloc.id, status: 'REQUESTED' } })) {
+        throw new ApiError(409, 'A return request for this asset is already waiting for review');
+      }
+
       // 1. Create ReturnRequest
       const req = await tx.returnRequest.create({
         data: {
@@ -706,80 +697,109 @@ class AllocationService {
       throw new ApiError(400, 'This return request is already processed');
     }
 
+    return await prisma.$transaction((tx) => this.completeReturn(tx, req, actor));
+  }
+
+  /**
+   * Take an asset back in one step, for managers who have it in hand.
+   */
+  async returnNow(allocationId, data, actor) {
+    const allocation = await prisma.allocation.findUnique({
+      where: { id: allocationId },
+      include: { employee: true, asset: true },
+    });
+    if (!allocation) {
+      throw new ApiError(404, 'Allocation record not found');
+    }
+
     return await prisma.$transaction(async (tx) => {
-      const now = new Date();
-
-      // 1. Close allocation
-      await tx.allocation.update({
-        where: { id: req.allocationId },
+      await lockAsset(tx, allocation.assetId);
+      if (await tx.returnRequest.count({ where: { allocationId, status: 'REQUESTED' } })) {
+        throw new ApiError(409, 'A return request is already waiting. Review it under Return Requests.');
+      }
+      const req = await tx.returnRequest.create({
         data: {
-          status: 'RETURNED',
-          returnedDate: now,
-          conditionAtReturn: req.condition,
+          allocationId, assetId: allocation.assetId, requestedById: actor.uuid,
+          condition: data.condition, notes: data.notes || null,
         },
       });
+      return this.completeReturn(tx, { ...req, allocation, asset: allocation.asset }, actor);
+    });
+  }
 
-      // 2. Determine target Asset status based on condition
-      const needsMaintenance = req.condition === 'DAMAGED' || req.condition === 'NEEDS_REPAIR';
-      const targetAssetStatus = needsMaintenance ? 'UNDER_MAINTENANCE' : 'AVAILABLE';
+  /**
+   * Close the allocation behind a return and decide what happens to the asset next.
+   */
+  async completeReturn(tx, req, actor) {
+    const now = new Date();
+    const asset = await lockAsset(tx, req.assetId);
+    const open = await findOpenAllocation(tx, req.assetId);
+    if (open?.id !== req.allocationId) {
+      throw new ApiError(400, 'This allocation is already closed, so the return no longer applies');
+    }
 
-      // 3. Sync Asset fields
-      await tx.asset.update({
-        where: { id: req.assetId },
-        data: {
-          status: targetAssetStatus,
-          allocatedToId: null,
-        },
-      });
+    const { count } = await tx.returnRequest.updateMany({
+      where: { id: req.id, status: 'REQUESTED' },
+      data: { status: 'APPROVED', reviewedById: actor.uuid, reviewedAt: now },
+    });
+    if (count === 0) throw new ApiError(400, 'This return request is already processed');
 
-      // 4. Mark ReturnRequest as APPROVED
-      await tx.returnRequest.update({
-        where: { id },
-        data: {
-          status: 'APPROVED',
-          reviewedById: actor.uuid,
-          reviewedAt: now,
-        },
-      });
+    await closeAllocation(tx, open, {
+      status: 'RETURNED', returnedDate: now, conditionAtReturn: req.condition,
+    }, actor.uuid, 'The asset was returned');
 
-      // 5. Write history event
-      await tx.allocationEvent.create({
+    // A damaged return needs a ticket, or nothing would ever bring the asset back into use.
+    // Accepting the return is the manager's approval of the repair.
+    const damaged = ['DAMAGED', 'NEEDS_REPAIR'].includes(req.condition);
+    let inRepair = await hasOpenRepair(tx, req.assetId);
+    if (damaged && !inRepair) {
+      await tx.maintenanceRequest.create({
         data: {
           assetId: req.assetId,
-          allocationId: req.allocationId,
-          eventType: 'RETURN_APPROVED',
-          actorId: actor.uuid,
-          metadata: {
-            returnRequestId: id,
-            condition: req.condition,
-            resolvedAssetStatus: targetAssetStatus,
-          },
+          raisedById: req.requestedById,
+          approvedById: actor.uuid,
+          priority: 'HIGH',
+          status: 'APPROVED',
+          description: `Returned ${req.condition === 'DAMAGED' ? 'damaged' : 'needing repair'}. ${req.notes || 'No notes were given.'}`,
+          photo: req.photoUrl || null,
         },
       });
+      inRepair = true;
+    }
 
-      // 6. Write Audit log
-      await tx.auditLog.create({
-        data: {
-          actorId: actor.uuid,
-          action: 'RETURN_APPROVED',
-          entityType: 'ReturnRequest',
-          entityId: id,
-          metadata: { assetId: req.assetId, employeeId: req.allocation.employeeId, resolvedStatus: targetAssetStatus },
-        },
-      });
+    const resolvedAssetStatus = inRepair ? 'UNDER_MAINTENANCE' : 'AVAILABLE';
+    await setAssetStatus(tx, asset, resolvedAssetStatus, actor.uuid, `Returned by ${req.allocation.employee.name}`);
 
-      // 7. Notify employee
-      await tx.notification.create({
-        data: {
-          userId: req.allocation.employeeId,
-          type: 'RETURN_COMPLETED',
-          message: `Asset return for ${req.asset.name} has been approved. Status: ${targetAssetStatus}.`,
-          relatedEntityId: req.allocationId,
-        },
-      });
-
-      return req;
+    await tx.allocationEvent.create({
+      data: {
+        assetId: req.assetId,
+        allocationId: req.allocationId,
+        eventType: 'RETURN_APPROVED',
+        actorId: actor.uuid,
+        metadata: { returnRequestId: req.id, condition: req.condition, resolvedAssetStatus },
+      },
     });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.uuid,
+        action: 'RETURN_APPROVED',
+        entityType: 'ReturnRequest',
+        entityId: req.id,
+        metadata: { assetId: req.assetId, employeeId: req.allocation.employeeId, resolvedStatus: resolvedAssetStatus },
+      },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: req.allocation.employeeId,
+        type: 'RETURN_COMPLETED',
+        message: `Your return of ${req.asset.name} has been approved.`,
+        relatedEntityId: req.allocationId,
+      },
+    });
+
+    return tx.returnRequest.findUnique({ where: { id: req.id } });
   }
 
   /**

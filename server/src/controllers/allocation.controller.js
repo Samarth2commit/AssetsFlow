@@ -7,6 +7,7 @@ import {
   updateAllocationSchema, 
   createTransferSchema, 
   createReturnSchema, 
+  returnNowSchema,
   reviewRequestSchema 
 } from '../validators/allocation.validator.js';
 
@@ -97,11 +98,20 @@ export const requestReturn = asyncHandler(async (req, res) => {
 
   let photoUrl = null;
   if (req.file) {
-    photoUrl = `${req.protocol}://${req.get('host')}/uploads/assets/${req.file.filename}`;
+    photoUrl = `/uploads/assets/${req.file.filename}`;
   }
 
   const returnReq = await allocationService.requestReturn(validated.data, req.user, photoUrl);
   return res.status(201).json(new ApiResponse(201, returnReq, 'Return request created successfully'));
+});
+
+/**
+ * Take an asset back directly (Admin / Manager only)
+ */
+export const returnNow = asyncHandler(async (req, res) => {
+  const data = returnNowSchema.parse(req.body);
+  const returned = await allocationService.returnNow(req.params.id, data, req.user);
+  return res.status(200).json(new ApiResponse(200, returned, 'Asset returned to inventory'));
 });
 
 /**

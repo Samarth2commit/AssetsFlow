@@ -4,6 +4,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { fileUrl } from '../services/files';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
@@ -46,14 +47,14 @@ export const ReturnRequests = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Return request approved. Asset status synchronized and allocation closed.');
+      addToast('Return request approved. Asset status synchronized and allocation closed.', 'success');
       queryClient.invalidateQueries({ queryKey: ['return-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsReviewOpen(false);
       setReviewTarget(null);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to approve return request');
+      addToast(err.response?.data?.message || 'Failed to approve return request', 'error');
     },
   });
 
@@ -64,7 +65,7 @@ export const ReturnRequests = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Return request rejected successfully.');
+      addToast('Return request rejected successfully.', 'success');
       queryClient.invalidateQueries({ queryKey: ['return-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsReviewOpen(false);
@@ -73,7 +74,7 @@ export const ReturnRequests = () => {
       setShowRejectForm(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to reject return request');
+      addToast(err.response?.data?.message || 'Failed to reject return request', 'error');
     },
   });
 
@@ -84,7 +85,7 @@ export const ReturnRequests = () => {
   const handleRejectSubmit = (e) => {
     e.preventDefault();
     if (!rejectReason.trim()) {
-      addToast('error', 'Please provide a rejection reason');
+      addToast('Please provide a rejection reason', 'error');
       return;
     }
     rejectMutation.mutate({ id: reviewTarget.id, reason: rejectReason.trim() });
@@ -242,7 +243,7 @@ export const ReturnRequests = () => {
                 <div className="py-2.5 space-y-1.5">
                   <span className="font-semibold block">Inspection Attachment Photo:</span>
                   <a
-                    href={reviewTarget.photoUrl}
+                    href={fileUrl(reviewTarget.photoUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-primary hover:underline font-bold"
@@ -252,7 +253,7 @@ export const ReturnRequests = () => {
                   </a>
                   <div className="border border-odoo-border rounded-lg overflow-hidden max-h-48 flex justify-center bg-gray-50">
                     <img
-                      src={reviewTarget.photoUrl}
+                      src={fileUrl(reviewTarget.photoUrl)}
                       alt="Inspection attachment"
                       className="object-contain max-h-full"
                     />

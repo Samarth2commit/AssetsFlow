@@ -65,7 +65,7 @@ export const updateRequestStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Validation Error', validated.error.errors);
   }
 
-  const request = await maintenanceService.updateRequestStatus(req.params.id, validated.data.status, req.user);
+  const request = await maintenanceService.updateRequestStatus(req.params.id, validated.data, req.user);
   return res.status(200).json(new ApiResponse(200, request, 'Status updated successfully'));
 });
 export const startRequest = asyncHandler(async (req, res) => {

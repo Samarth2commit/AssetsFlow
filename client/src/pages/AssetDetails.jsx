@@ -4,10 +4,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { employeeLabel, fetchEmployees } from '../services/lookups';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 import RegisterAssetDrawer from '../components/RegisterAssetDrawer';
 import StatusBadge from '../components/StatusBadge';
+import AssetQr from '../components/AssetQr';
+import ReturnAssetModal from '../components/ReturnAssetModal';
+import TransferAssetModal from '../components/TransferAssetModal';
+import { downloadQr, fileUrl, printQr } from '../services/files';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
 import { 
@@ -28,6 +33,8 @@ export const AssetDetails = () => {
 
   // Allocation state
   const [isAllocateOpen, setIsAllocateOpen] = useState(false);
+  const [isReturnOpen, setIsReturnOpen] = useState(false);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [allocateEmployeeId, setAllocateEmployeeId] = useState('');
   const [allocateReason, setAllocateReason] = useState('');
 
@@ -61,13 +68,13 @@ export const AssetDetails = () => {
       return res.data.data;
     },
     onSuccess: (data) => {
-      addToast('success', `Lifecycle status changed to ${data.status}`);
+      addToast(`Lifecycle status changed to ${data.status}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['asset-details', id] });
       setIsStatusOpen(false);
       setStatusReason('');
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to update status');
+      addToast(err.response?.data?.message || 'Failed to update status', 'error');
     },
   });
 
@@ -92,32 +99,27 @@ export const AssetDetails = () => {
   // Fetch employees list
   const { data: employees } = useQuery({
     queryKey: ['employees-allocation-list-details', user?.departmentId],
-    queryFn: async () => {
-      const params = { limit: 100, status: 'ACTIVE' };
-      if (user?.role === 'DEPARTMENT_HEAD') {
-        params.departmentId = user.departmentId;
-      }
-      const res = await api.get('/api/employees', { params });
-      return res.data.data;
-    },
+    queryFn: () => fetchEmployees(user?.role === 'DEPARTMENT_HEAD' ? { departmentId: user.departmentId } : undefined),
     enabled: isAllocateOpen,
   });
 
   // Allocation mutation
   const allocateMutation = useMutation({
-    mutationFn: async ({ allocatedToId, reason }) => {
-      const res = await api.patch(`/api/assets/${id}/allocate`, { allocatedToId, reason });
+    mutationFn: async ({ employeeId, remarks }) => {
+      const res = await api.post('/api/allocations', {
+        assetId: id, employeeId, remarks, conditionAtAllocation: asset.condition,
+      });
       return res.data.data;
     },
-    onSuccess: (data) => {
-      addToast('success', data.allocatedToId ? 'Asset successfully distributed' : 'Asset successfully returned to inventory');
-      queryClient.invalidateQueries({ queryKey: ['asset-details', id] });
+    onSuccess: () => {
+      addToast('Asset allocated', 'success');
+      queryClient.invalidateQueries();
       setIsAllocateOpen(false);
       setAllocateEmployeeId('');
       setAllocateReason('');
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to distribute asset');
+      addToast(err.response?.data?.message || 'Failed to distribute asset', 'error');
     },
   });
 
@@ -134,31 +136,26 @@ export const AssetDetails = () => {
       await api.post(`/api/assets/${id}/documents`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      addToast('success', 'Document uploaded and attached successfully');
+      addToast('Document uploaded and attached successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['asset-details', id] });
       setUploadFile(null);
     } catch (err) {
-      addToast('error', err.response?.data?.message || 'Upload failed');
+      addToast(err.response?.data?.message || 'Upload failed', 'error');
     } finally {
       setIsUploading(false);
     }
   };
 
   // Print QR Helper
-  const handlePrintQr = () => {
-    const printWindow = window.open(`/api/assets/${id}/qr`, '_blank', 'width=450,height=450');
-    if (printWindow) {
-      printWindow.onload = () => {
-        printWindow.print();
-      };
-    }
-  };
+  const handlePrintQr = () => printQr(id, asset.assetTag).catch((err) => addToast(err.message, 'error'));
+  const handleDownloadQr = () =>
+    downloadQr(id, asset.assetTag).catch(() => addToast('Could not download the QR code', 'error'));
 
   // Copy Tag helper
   const handleCopyTag = () => {
     if (!asset) return;
     navigator.clipboard.writeText(asset.assetTag);
-    addToast('success', 'Asset tag copied to clipboard');
+    addToast('Asset tag copied to clipboard', 'success');
   };
 
   if (isAssetLoading) {
@@ -232,6 +229,7 @@ export const AssetDetails = () => {
     }
   };
 
+  const openAllocation = asset.allocations?.[0];
   const primaryPhoto = asset.documents?.find(d => d.fileType === 'photo');
 
   return (
@@ -256,7 +254,7 @@ export const AssetDetails = () => {
           {/* Photo */}
           <div className="w-full md:w-36 h-36 rounded-xl border border-odoo-border overflow-hidden shrink-0 bg-odoo-bg flex items-center justify-center relative">
             {primaryPhoto ? (
-              <img src={primaryPhoto.fileUrl} className="w-full h-full object-cover" alt="Asset" />
+              <img src={fileUrl(primaryPhoto.fileUrl)} className="w-full h-full object-cover" alt="Asset" />
             ) : (
               <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider text-center p-4">
                 No Photo Uploaded
@@ -317,12 +315,12 @@ export const AssetDetails = () => {
               className="w-20 h-20 bg-white border border-odoo-border rounded-lg flex items-center justify-center cursor-zoom-in hover:scale-105 transition-transform p-1.5"
               title="Click to zoom"
             >
-              <img src={`/api/assets/${id}/qr`} className="w-full h-full" alt="QR Code" />
+              <AssetQr assetId={id} alt={`QR code for ${asset.assetTag}`} />
             </div>
             
             <div className="flex gap-2">
               <button
-                onClick={() => window.open(`/api/assets/${id}/qr`, '_blank')}
+                onClick={handleDownloadQr}
                 className="p-1.5 bg-white border border-odoo-border hover:border-primary rounded-md text-odoo-textPrimary hover:text-primary transition-colors"
                 title="Download QR PNG"
               >
@@ -366,7 +364,7 @@ export const AssetDetails = () => {
               <span>Change Status</span>
             </button>
 
-            {(asset.status === 'AVAILABLE' || asset.status === 'RESERVED') && (
+            {asset.status === 'AVAILABLE' && (
               <button
                 onClick={() => setIsAllocateOpen(true)}
                 className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-lg text-sm flex items-center gap-2 transition-all-custom shadow-md hover:shadow-lg"
@@ -376,13 +374,19 @@ export const AssetDetails = () => {
               </button>
             )}
 
-            {asset.status === 'ALLOCATED' && (
+            {openAllocation && openAllocation.status !== 'TRANSFER_PENDING' && (
               <button
-                onClick={() => {
-                  setAllocateEmployeeId('');
-                  setAllocateReason('');
-                  allocateMutation.mutate({ allocatedToId: null, reason: 'Returned to inventory' });
-                }}
+                onClick={() => setIsTransferOpen(true)}
+                className="px-4 py-2.5 bg-white border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
+              >
+                <User className="w-4 h-4 text-primary" />
+                <span>Request Transfer</span>
+              </button>
+            )}
+
+            {isAdminOrManager && openAllocation && (
+              <button
+                onClick={() => setIsReturnOpen(true)}
                 className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-sm flex items-center gap-2 transition-all-custom shadow-md hover:shadow-lg"
               >
                 <User className="w-4 h-4" />
@@ -621,7 +625,7 @@ export const AssetDetails = () => {
                           <div className="min-w-0">
                             <span className="block text-xs font-bold text-odoo-textPrimary uppercase">{doc.fileType}</span>
                             <a
-                              href={doc.fileUrl}
+                              href={fileUrl(doc.fileUrl)}
                               target="_blank"
                               rel="noreferrer"
                               className="text-[10px] text-primary font-semibold hover:underline block truncate"
@@ -714,7 +718,7 @@ export const AssetDetails = () => {
             <h3 className="text-sm font-bold text-odoo-textPrimary uppercase">QR Code: {asset.assetTag}</h3>
             
             <div className="w-64 h-64 bg-white border border-odoo-border rounded-xl p-2 shrink-0">
-              <img src={`/api/assets/${id}/qr`} className="w-full h-full" alt="Zoomed QR" />
+              <AssetQr assetId={id} alt={`QR code for ${asset.assetTag}`} />
             </div>
 
             <div className="flex gap-2 w-full">
@@ -758,7 +762,9 @@ export const AssetDetails = () => {
                 >
                   <option value="">Select Status</option>
                   <option value="AVAILABLE">AVAILABLE (Available for allocation)</option>
-                  <option value="ALLOCATED">ALLOCATED (Assigned to employee)</option>
+                  {asset.status === 'UNDER_MAINTENANCE' && openAllocation && (
+                    <option value="ALLOCATED">ALLOCATED (Back with its holder)</option>
+                  )}
                   <option value="RESERVED">RESERVED (On hold for department)</option>
                   <option value="UNDER_MAINTENANCE">UNDER_MAINTENANCE (Repair status)</option>
                   <option value="LOST">LOST (Asset misplaced/unaccounted)</option>
@@ -802,6 +808,16 @@ export const AssetDetails = () => {
           </div>
         </div>
       )}
+      {isReturnOpen && openAllocation && <ReturnAssetModal asset={asset} onClose={() => setIsReturnOpen(false)} />}
+      {isTransferOpen && openAllocation && (
+        <TransferAssetModal
+          assetName={asset.name}
+          holderName={asset.allocatedTo?.name}
+          allocation={openAllocation}
+          onClose={() => setIsTransferOpen(false)}
+        />
+      )}
+
       {/* Distribute Asset Allocation Modal */}
       {isAllocateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -827,7 +843,7 @@ export const AssetDetails = () => {
                   <option value="">Choose Employee</option>
                   {employees?.map(emp => (
                     <option key={emp.uuid} value={emp.uuid}>
-                      {emp.name} ({emp.email}) {emp.department ? `- ${emp.department.name}` : ''}
+                      {employeeLabel(emp)}
                     </option>
                   ))}
                 </select>
@@ -857,8 +873,8 @@ export const AssetDetails = () => {
                 type="button"
                 disabled={!allocateEmployeeId || !allocateReason.trim() || allocateMutation.isPending}
                 onClick={() => allocateMutation.mutate({
-                  allocatedToId: allocateEmployeeId,
-                  reason: allocateReason.trim()
+                  employeeId: allocateEmployeeId,
+                  remarks: allocateReason.trim()
                 })}
                 className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50"
               >

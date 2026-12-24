@@ -122,6 +122,12 @@ async function main() {
     },
   });
 
+  // The demo employee needs a department to receive assets and make bookings
+  await prisma.user.update({
+    where: { email: 'employee@assetflow.com' },
+    data: { departmentId: seededDepartments['IT'].id },
+  });
+
   // 3. Create Sample Categories
   const categoriesToSeed = [
     { name: 'Laptops & Workstations', description: 'Developer laptops, desktop towers', warrantyMonths: 36, depreciationYears: 3 },

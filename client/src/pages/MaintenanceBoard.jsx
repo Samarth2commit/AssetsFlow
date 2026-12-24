@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { employeeLabel, fetchEmployees } from '../services/lookups';
+import { fileUrl } from '../services/files';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import StatusBadge from '../components/StatusBadge';
@@ -84,11 +86,8 @@ export const MaintenanceBoard = () => {
 
   // 3. Fetch Technicians/Employees
   const { data: technicians } = useQuery({
-    queryKey: ['technicians-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/employees', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'employees'],
+    queryFn: () => fetchEmployees(),
   });
 
   // Mutations
@@ -98,14 +97,14 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Maintenance request raised successfully!');
+      addToast('Maintenance request raised successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsRequestDrawerOpen(false);
       resetRequestForm();
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to submit maintenance request');
+      addToast(err.response?.data?.message || 'Failed to submit maintenance request', 'error');
     },
   });
 
@@ -115,13 +114,13 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: (data) => {
-      addToast('success', `Status updated to ${data.status.replace('_', ' ')}`);
+      addToast(`Status updated to ${data.status.replace('_', ' ')}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Unauthorized or invalid status transition');
+      addToast(err.response?.data?.message || 'Unauthorized or invalid status transition', 'error');
     },
   });
 
@@ -131,14 +130,14 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Request approved. Asset is now Under Maintenance.');
+      addToast('Request approved. Asset is now Under Maintenance.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to approve');
+      addToast(err.response?.data?.message || 'Failed to approve', 'error');
     },
   });
 
@@ -148,7 +147,7 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('warning', 'Maintenance request rejected');
+      addToast('Maintenance request rejected', 'warning');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsRejectOpen(false);
@@ -156,7 +155,7 @@ export const MaintenanceBoard = () => {
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to reject');
+      addToast(err.response?.data?.message || 'Failed to reject', 'error');
     },
   });
 
@@ -166,14 +165,14 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Technician assigned successfully!');
+      addToast('Technician assigned successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       setIsAssignDrawerOpen(false);
       setAssignForm({ technicianId: '' });
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to assign technician');
+      addToast(err.response?.data?.message || 'Failed to assign technician', 'error');
     },
   });
 
@@ -183,12 +182,12 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Repair work started!');
+      addToast('Repair work started!', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to start maintenance');
+      addToast(err.response?.data?.message || 'Failed to start maintenance', 'error');
     },
   });
 
@@ -198,7 +197,7 @@ export const MaintenanceBoard = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Asset maintenance resolved. Asset returned to inventory.');
+      addToast('Repair resolved. The asset is back in use.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -207,7 +206,7 @@ export const MaintenanceBoard = () => {
       if (selectedRequest) setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to resolve request');
+      addToast(err.response?.data?.message || 'Failed to resolve request', 'error');
     },
   });
 
@@ -219,7 +218,7 @@ export const MaintenanceBoard = () => {
   const handleCreateSubmit = (e) => {
     e.preventDefault();
     if (!requestForm.assetId || !requestForm.description) {
-      addToast('error', 'Asset and issue description are required');
+      addToast('Asset and issue description are required', 'error');
       return;
     }
     createRequestMutation.mutate(requestForm);
@@ -248,7 +247,7 @@ export const MaintenanceBoard = () => {
         // Enforce transition validations or handle approvals separately
         if (targetStatus === 'APPROVED' && req.status === 'PENDING') {
           approveMutation.mutate(id);
-        } else if (targetStatus === 'RESOLVED') {
+        } else if (targetStatus === 'RESOLVED' && req.status === 'IN_PROGRESS') {
           setSelectedRequest(req);
           setIsResolveModalOpen(true);
         } else if (targetStatus === 'IN_PROGRESS' && req.status === 'TECHNICIAN_ASSIGNED') {
@@ -497,7 +496,7 @@ export const MaintenanceBoard = () => {
               <option value="">Choose Employee</option>
               {technicians?.map(tech => (
                 <option key={tech.uuid} value={tech.uuid}>
-                  {tech.name} ({tech.email}) {tech.role === 'ASSET_MANAGER' ? '- Manager' : ''}
+                  {employeeLabel(tech)}
                 </option>
               ))}
             </select>
@@ -575,7 +574,7 @@ export const MaintenanceBoard = () => {
             <div className="flex justify-between items-start">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-primary uppercase bg-primary-light px-2 py-0.5 rounded border border-primary/20 font-mono">
-                  {selectedBooking?.resource?.category || selectedRequest.asset.assetTag}
+                  {selectedRequest.asset.assetTag}
                 </span>
                 <h3 className="text-sm font-black text-odoo-textPrimary">{selectedRequest.asset.name}</h3>
               </div>
@@ -586,7 +585,7 @@ export const MaintenanceBoard = () => {
 
             {/* Photos */}
             {selectedRequest.photo && (
-              <img src={selectedRequest.photo} className="w-full h-40 object-cover rounded-xl border border-odoo-border" alt="Asset Fail details" />
+              <img src={fileUrl(selectedRequest.photo)} className="w-full h-40 object-cover rounded-xl border border-odoo-border" alt="Asset Fail details" />
             )}
 
             {/* Info panel */}
@@ -642,7 +641,7 @@ export const MaintenanceBoard = () => {
 
               {isAdminOrManager && ['APPROVED', 'TECHNICIAN_ASSIGNED'].includes(selectedRequest.status) && (
                 <button
-                  onClick={() => setIsAssignDrawerOpen(true)}
+                  onClick={() => { setIsDetailsOpen(false); setIsAssignDrawerOpen(true); }}
                   className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary-hover transition-colors flex items-center justify-center gap-1"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
@@ -661,7 +660,7 @@ export const MaintenanceBoard = () => {
 
               {selectedRequest.status === 'IN_PROGRESS' && (selectedRequest.technicianId === user.uuid || isAdminOrManager) && (
                 <button
-                  onClick={() => setIsResolveModalOpen(true)}
+                  onClick={() => { setIsDetailsOpen(false); setIsResolveModalOpen(true); }}
                   className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition-colors"
                 >
                   Resolve

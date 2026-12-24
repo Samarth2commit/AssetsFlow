@@ -33,23 +33,7 @@ export const listAuditCycles = asyncHandler(async (req, res) => {
 
 export const getAuditCycleDetails = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const cycle = await auditService.getAuditCycleById(id);
-
-  if (!cycle) {
-    throw new ApiError(404, 'Audit Cycle not found');
-  }
-
-  // Security Check: enforce role restriction
-  if (req.user.role === 'EMPLOYEE') {
-    const isAssigned = cycle.assignments.some((a) => a.auditor.uuid === req.user.uuid);
-    if (!isAssigned) {
-      throw new ApiError(403, 'Access denied. You can only view audit cycles assigned to you.');
-    }
-  } else if (req.user.role === 'DEPARTMENT_HEAD') {
-    if (cycle.departmentId && cycle.departmentId !== req.user.departmentId) {
-      throw new ApiError(403, 'Access denied. You can only view audits related to your department.');
-    }
-  }
+  const cycle = await auditService.getAuditCycleById(id, req.user);
 
   res.status(200).json({
     success: true,
@@ -76,24 +60,7 @@ export const assignAuditorsToCycle = asyncHandler(async (req, res) => {
 export const getItemsForCycle = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  // Enforce cycle existence check
-  const cycle = await auditService.getAuditCycleById(id);
-  if (!cycle) {
-    throw new ApiError(404, 'Audit Cycle not found');
-  }
-
-  // RBAC checks
-  if (req.user.role === 'EMPLOYEE') {
-    const isAssigned = cycle.assignments.some((a) => a.auditor.uuid === req.user.uuid);
-    if (!isAssigned) {
-      throw new ApiError(403, 'Access denied. You can only verify items for cycles assigned to you.');
-    }
-  } else if (req.user.role === 'DEPARTMENT_HEAD') {
-    if (cycle.departmentId && cycle.departmentId !== req.user.departmentId) {
-      throw new ApiError(403, 'Access denied. You can only view items for audits in your department.');
-    }
-  }
-
+  await auditService.getAuditCycleById(id, req.user); // 404 or 403 if they may not see it
   const items = await auditService.getAuditItems(id);
 
   res.status(200).json({
@@ -106,7 +73,7 @@ export const updateAuditVerificationItem = asyncHandler(async (req, res) => {
   const { id } = req.params; // Item ID
   const validatedData = updateAuditItemSchema.parse(req.body);
 
-  const updatedItem = await auditService.updateAuditItem(id, validatedData, req.user.uuid);
+  const updatedItem = await auditService.updateAuditItem(id, validatedData, req.user);
 
   res.status(200).json({
     success: true,
@@ -130,7 +97,7 @@ export const closeAudit = asyncHandler(async (req, res) => {
 
 export const getDiscrepancyAuditReport = asyncHandler(async (req, res) => {
   const { id } = req.params; // Cycle ID
-  const report = await auditService.getDiscrepancyReport(id);
+  const report = await auditService.getDiscrepancyReport(id, req.user);
 
   res.status(200).json({
     success: true,

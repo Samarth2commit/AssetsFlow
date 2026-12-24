@@ -6,7 +6,7 @@ import {
   Wrench, ShieldCheck, FileText, Bell, ChevronRight, Menu, X, Shield 
 } from 'lucide-react';
 import { io } from 'socket.io-client';
-import api from '../services/api';
+import api, { getAccessToken } from '../services/api';
 
 export const DashboardLayout = ({ children, title = '', breadcrumbs = [] }) => {
   const { user, logout } = useAuth();
@@ -47,12 +47,17 @@ export const DashboardLayout = ({ children, title = '', breadcrumbs = [] }) => {
       loadNotifications();
 
       // Initialize Socket.IO connection
-      const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
+      const socket = io(import.meta.env.VITE_API_URL || undefined, {
         withCredentials: true,
+        // Read on every (re)connect, so a refreshed token is picked up
+        auth: (send) => send({ token: getAccessToken() }),
       });
 
-      // Register client
-      socket.emit('register', user.uuid);
+      // Socket.IO does not retry after a refusal. The token may just have expired, so try again shortly.
+      let retry;
+      socket.on('connect_error', () => {
+        if (!socket.active) retry = setTimeout(() => socket.connect(), 30_000);
+      });
 
       // Listen for notification
       socket.on('notification', (newNotif) => {
@@ -61,6 +66,7 @@ export const DashboardLayout = ({ children, title = '', breadcrumbs = [] }) => {
       });
 
       return () => {
+        clearTimeout(retry);
         socket.disconnect();
       };
     }

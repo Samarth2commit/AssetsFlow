@@ -1,6 +1,17 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
-import { createNotification } from './notification.service.js';
+import { lockAsset, markAssetLost } from './assetState.js';
+
+/** Who may open an audit: managers, its assigned auditors, and the head of the audited department. */
+const assertCanView = (cycle, user) => {
+  if (['ADMIN', 'ASSET_MANAGER'].includes(user.role)) return;
+  if (cycle.assignments.some((a) => a.auditorId === user.uuid)) return;
+  if (user.role === 'DEPARTMENT_HEAD' && user.departmentId && cycle.departmentId === user.departmentId) return;
+  throw new ApiError(403, 'Access denied. You can only view audits assigned to you or your department.');
+};
+
+/** Lock the cycle so results cannot be recorded while it is being closed. */
+const lockCycle = (tx, cycleId) => tx.$queryRaw`SELECT 1 FROM "audit_cycles" WHERE "id" = ${cycleId} FOR UPDATE`;
 
 export const createAuditCycle = async (data, creatorUuid) => {
   return prisma.$transaction(async (tx) => {
@@ -76,8 +87,8 @@ export const getAuditCycles = async ({ search = '', status, departmentId, locati
       },
     };
   } else if (user.role === 'DEPARTMENT_HEAD') {
-    // Department heads can see audits for their department
-    where.departmentId = user.departmentId;
+    // Department heads can see audits for their department, plus any they are assigned to
+    where.AND = [{ OR: [{ departmentId: user.departmentId ?? '' }, { assignments: { some: { auditorId: user.uuid } } }] }];
   }
 
   const offset = (page - 1) * limit;
@@ -116,8 +127,8 @@ export const getAuditCycles = async ({ search = '', status, departmentId, locati
   };
 };
 
-export const getAuditCycleById = async (id) => {
-  return prisma.auditCycle.findUnique({
+export const getAuditCycleById = async (id, user) => {
+  const cycle = await prisma.auditCycle.findUnique({
     where: { id },
     include: {
       department: true,
@@ -128,8 +139,12 @@ export const getAuditCycleById = async (id) => {
           auditor: { select: { id: true, uuid: true, name: true, email: true } },
         },
       },
+      _count: { select: { items: true } },
     },
   });
+  if (!cycle) throw new ApiError(404, 'Audit Cycle not found');
+  assertCanView(cycle, user);
+  return cycle;
 };
 
 export const assignAuditors = async (cycleId, auditorIds, managerUuid) => {
@@ -138,6 +153,11 @@ export const assignAuditors = async (cycleId, auditorIds, managerUuid) => {
 
   if (cycle.status === 'CLOSED') {
     throw new ApiError(400, 'Cannot assign auditors to a closed audit cycle');
+  }
+
+  const activeAuditors = await prisma.user.count({ where: { uuid: { in: auditorIds }, status: 'ACTIVE' } });
+  if (activeAuditors !== new Set(auditorIds).size) {
+    throw new ApiError(400, 'One or more selected auditors do not exist or are inactive');
   }
 
   return prisma.$transaction(async (tx) => {
@@ -201,69 +221,60 @@ export const getAuditItems = async (cycleId) => {
   });
 };
 
-export const updateAuditItem = async (itemId, data, auditorUuid) => {
-  const item = await prisma.auditItem.findUnique({
-    where: { id: itemId },
-    include: { auditCycle: true },
-  });
-
+export const updateAuditItem = async (itemId, data, user) => {
+  const item = await prisma.auditItem.findUnique({ where: { id: itemId }, select: { auditCycleId: true } });
   if (!item) throw new ApiError(404, 'Audit Item record not found');
-  if (item.auditCycle.status !== 'ACTIVE') {
-    throw new ApiError(400, 'Verify operations are only allowed on ACTIVE audit cycles');
-  }
 
-  return prisma.auditItem.update({
-    where: { id: itemId },
-    data: {
-      status: data.status,
-      remarks: data.remarks || null,
-      photo: data.photo || null,
-      verifiedAt: new Date(),
-      verifiedBy: auditorUuid,
-    },
+  return prisma.$transaction(async (tx) => {
+    await lockCycle(tx, item.auditCycleId);
+    const cycle = await tx.auditCycle.findUnique({ where: { id: item.auditCycleId }, include: { assignments: true } });
+
+    if (user.role !== 'ADMIN' && !cycle.assignments.some((a) => a.auditorId === user.uuid)) {
+      throw new ApiError(403, 'Access denied. Only an assigned auditor can record results.');
+    }
+    if (cycle.status !== 'ACTIVE') {
+      throw new ApiError(400, 'Verify operations are only allowed on ACTIVE audit cycles');
+    }
+
+    return tx.auditItem.update({
+      where: { id: itemId },
+      data: {
+        status: data.status,
+        remarks: data.remarks || null,
+        photo: data.photo || null,
+        verifiedAt: new Date(),
+        verifiedBy: user.uuid,
+      },
+    });
   });
 };
 
 export const closeAuditCycle = async (cycleId, managerUuid) => {
-  const cycle = await prisma.auditCycle.findUnique({
-    where: { id: cycleId },
-    include: {
-      items: {
-        include: { asset: true },
-      },
-    },
-  });
-
-  if (!cycle) throw new ApiError(404, 'Audit Cycle not found');
-  if (cycle.status === 'CLOSED') {
-    throw new ApiError(400, 'Audit cycle is already closed');
-  }
-
   return prisma.$transaction(async (tx) => {
+    await lockCycle(tx, cycleId);
+    const cycle = await tx.auditCycle.findUnique({
+      where: { id: cycleId },
+      include: { items: { where: { status: { in: ['MISSING', 'DAMAGED'] } }, include: { asset: true }, orderBy: { assetId: 'asc' } } },
+    });
+    if (!cycle) throw new ApiError(404, 'Audit Cycle not found');
+    if (cycle.status === 'CLOSED') {
+      throw new ApiError(400, 'Audit cycle is already closed');
+    }
+
+    const managers = await tx.user.findMany({
+      where: { role: { in: ['ADMIN', 'ASSET_MANAGER'] }, status: 'ACTIVE' },
+      select: { uuid: true },
+    });
+
     // 1. Process business rules for audit items
     for (const item of cycle.items) {
       if (item.status === 'MISSING') {
-        // Rule: Automatically mark asset as LOST
-        await tx.asset.update({
-          where: { id: item.assetId },
-          data: { status: 'LOST' },
-        });
-
-        // Log transition in asset status history
-        await tx.assetStatusHistory.create({
-          data: {
-            assetId: item.assetId,
-            status: 'LOST',
-            remarks: `Marked LOST automatically because it was reported MISSING in Audit Cycle: ${cycle.name}`,
-            changedById: managerUuid,
-          },
-        });
+        // An asset that was sold or scrapped during the audit is expected to be gone
+        const asset = await lockAsset(tx, item.assetId);
+        if (asset.status === 'DISPOSED') continue;
+        await markAssetLost(tx, asset, managerUuid, `Reported missing in audit: ${cycle.name}`);
 
         // Notify managers about missing asset
-        const managers = await tx.user.findMany({
-          where: { role: { in: ['ADMIN', 'ASSET_MANAGER'] } },
-        });
-
         for (const manager of managers) {
           await tx.notification.create({
             data: {
@@ -290,10 +301,6 @@ export const closeAuditCycle = async (cycleId, managerUuid) => {
         });
 
         // Notify managers
-        const managers = await tx.user.findMany({
-          where: { role: { in: ['ADMIN', 'ASSET_MANAGER'] } },
-        });
-
         for (const manager of managers) {
           await tx.notification.create({
             data: {
@@ -332,10 +339,10 @@ export const closeAuditCycle = async (cycleId, managerUuid) => {
     });
 
     return updatedCycle;
-  });
+  }, { timeout: 60_000 }); // large audits touch many assets
 };
 
-export const getDiscrepancyReport = async (cycleId) => {
+export const getDiscrepancyReport = async (cycleId, user) => {
   const cycle = await prisma.auditCycle.findUnique({
     where: { id: cycleId },
     include: {
@@ -363,6 +370,7 @@ export const getDiscrepancyReport = async (cycleId) => {
   });
 
   if (!cycle) throw new ApiError(404, 'Audit Cycle not found');
+  assertCanView(cycle, user);
 
   const missing = cycle.items.filter((i) => i.status === 'MISSING');
   const damaged = cycle.items.filter((i) => i.status === 'DAMAGED');

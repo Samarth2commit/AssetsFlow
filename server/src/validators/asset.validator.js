@@ -33,9 +33,3 @@ export const changeStatusSchema = z.object({
   toStatus: assetStatusSchema,
   reason: z.string().trim().min(1, 'Reason is required for status changes').max(500, 'Reason cannot exceed 500 characters').nullable().optional(),
 });
-
-// Asset Allocation / Distribution Schema
-export const allocateAssetSchema = z.object({
-  allocatedToId: z.string().uuid('Invalid employee UUID').nullable().optional(),
-  reason: z.string().trim().max(500, 'Reason cannot exceed 500 characters').nullable().optional(),
-});

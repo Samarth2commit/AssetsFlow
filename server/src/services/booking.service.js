@@ -2,18 +2,54 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 
+const TAKEN = ['UPCOMING', 'ONGOING'];
+
+/**
+ * Bring stored statuses in line with the clock. The scheduler runs this every minute, and reads run it
+ * first so lists and status filters are never behind. Raw SQL keeps it out of the activity log.
+ */
+export const syncBookingStatuses = async () => {
+  // Columns hold UTC without a zone, so compare with UTC whatever the database's own timezone is.
+  await prisma.$executeRaw`
+    WITH clock AS (SELECT now() AT TIME ZONE 'UTC' AS t)
+    UPDATE "bookings"
+    SET "status" = CASE WHEN "endDateTime" <= t THEN 'COMPLETED' ELSE 'ONGOING' END::"BookingStatus",
+        "updatedAt" = t
+    FROM clock
+    WHERE ("status" IN ('UPCOMING', 'ONGOING') AND "endDateTime" <= t)
+       OR ("status" = 'UPCOMING' AND "startDateTime" <= t)`;
+};
+
+const assertBookable = (resource) => {
+  if (!resource.bookable) {
+    throw new ApiError(400, 'This resource is not marked as bookable');
+  }
+  if (resource.status !== 'ACTIVE') {
+    throw new ApiError(400, `Cannot book resource in ${resource.status} state`);
+  }
+};
+
+const GRACE_MS = 5 * 60 * 1000; // so "book it now" still works a few minutes into the slot
+const assertNotPast = (start) => {
+  if (start.getTime() < Date.now() - GRACE_MS) {
+    throw new ApiError(400, 'Choose a start time that has not passed');
+  }
+};
+
 class BookingService {
   /**
    * Fetch all bookings with search/filters/scoping
    */
   async getBookings(query, user) {
+    await syncBookingStatuses();
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 20;
     const skip = (page - 1) * limit;
     const sortBy = query.sortBy || 'startDateTime';
     const order = query.order || 'asc';
 
-    const where = {};
+    // Conditions are combined with AND, so search and filters never widen what the role may see.
+    const where = { AND: [] };
 
     // Role-based Access Scoping
     if (user.role === 'EMPLOYEE') {
@@ -21,10 +57,7 @@ class BookingService {
       where.employeeId = user.uuid;
     } else if (user.role === 'DEPARTMENT_HEAD') {
       // Dept Head sees department bookings or their own
-      where.OR = [
-        { departmentId: user.departmentId || '' },
-        { employeeId: user.uuid }
-      ];
+      where.AND.push({ OR: [{ departmentId: user.departmentId ?? '' }, { employeeId: user.uuid }] });
     }
 
     // Optional filters
@@ -47,13 +80,14 @@ class BookingService {
 
     if (query.search) {
       const search = query.search.trim();
-      where.OR = [
-        ...(where.OR || []),
-        { title: { contains: search, mode: 'insensitive' } },
-        { purpose: { contains: search, mode: 'insensitive' } },
-        { resource: { name: { contains: search, mode: 'insensitive' } } },
-        { employee: { name: { contains: search, mode: 'insensitive' } } },
-      ];
+      where.AND.push({
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { purpose: { contains: search, mode: 'insensitive' } },
+          { resource: { name: { contains: search, mode: 'insensitive' } } },
+          { employee: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
     }
 
     const [bookings, totalCount] = await Promise.all([
@@ -86,9 +120,23 @@ class BookingService {
   }
 
   /**
+   * Busy times for one resource. Open to everyone, so it says when but never who or why.
+   */
+  async getAvailability({ resourceId, start, end }, user) {
+    await syncBookingStatuses();
+    const bookings = await prisma.booking.findMany({
+      where: { resourceId, status: { in: TAKEN }, startDateTime: { lt: end }, endDateTime: { gt: start } },
+      orderBy: { startDateTime: 'asc' },
+      select: { id: true, startDateTime: true, endDateTime: true, status: true, employeeId: true },
+    });
+    return bookings.map(({ employeeId, ...slot }) => ({ ...slot, isMine: employeeId === user.uuid }));
+  }
+
+  /**
    * Fetch single booking by ID
    */
   async getBookingById(id, user) {
+    await syncBookingStatuses();
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: {
@@ -107,6 +155,9 @@ class BookingService {
     if (user.role === 'EMPLOYEE' && booking.employeeId !== user.uuid) {
       throw new ApiError(403, 'Access Denied: You can only view your own bookings');
     }
+    if (user.role === 'DEPARTMENT_HEAD' && booking.employeeId !== user.uuid && booking.departmentId !== user.departmentId) {
+      throw new ApiError(403, 'Access Denied: Booking belongs to a different department');
+    }
 
     return booking;
   }
@@ -114,14 +165,15 @@ class BookingService {
   /**
    * Scan upcoming bookings and find the next available slot for a given duration
    */
-  async getNextAvailableSlot(resourceId, requestedStart, requestedEnd) {
+  async getNextAvailableSlot(resourceId, requestedStart, requestedEnd, ignoreId) {
     const duration = requestedEnd.getTime() - requestedStart.getTime();
     let candidateStart = new Date(Math.max(requestedStart.getTime(), Date.now()));
 
     const bookings = await prisma.booking.findMany({
       where: {
+        ...(ignoreId ? { id: { not: ignoreId } } : {}),
         resourceId,
-        status: { in: ['UPCOMING', 'ONGOING'] },
+        status: { in: TAKEN },
         endDateTime: { gt: candidateStart },
       },
       orderBy: { startDateTime: 'asc' },
@@ -152,6 +204,67 @@ class BookingService {
   }
 
   /**
+   * The person a booking is for. Employees book for themselves, Department Heads for their department.
+   */
+  async resolveBookedFor(employeeId, actor) {
+    const employee = await prisma.user.findUnique({ where: { uuid: employeeId || actor.uuid } });
+    if (employee?.status !== 'ACTIVE') {
+      throw new ApiError(400, 'Selected employee is inactive or does not exist');
+    }
+    if (employee.uuid !== actor.uuid) {
+      if (actor.role === 'EMPLOYEE') {
+        throw new ApiError(403, 'Access Denied: You can only book for yourself');
+      }
+      if (actor.role === 'DEPARTMENT_HEAD' && (!actor.departmentId || employee.departmentId !== actor.departmentId)) {
+        throw new ApiError(403, 'Access Denied: You can only book for people in your own department');
+      }
+    }
+    return employee;
+  }
+
+  async conflictError(resourceId, start, end, actor, ignoreId) {
+    const clash = await prisma.booking.findFirst({
+      where: {
+        ...(ignoreId ? { id: { not: ignoreId } } : {}),
+        resourceId, status: { in: TAKEN }, startDateTime: { lt: end }, endDateTime: { gt: start },
+      },
+      include: { employee: { select: { name: true } } },
+    });
+    if (!clash) return null;
+
+    const suggested = await this.getNextAvailableSlot(resourceId, start, end, ignoreId);
+    const range = (from, to) => `${from.toLocaleString()} - ${to.toLocaleString()}`;
+    const maySeeDetails = ['ADMIN', 'ASSET_MANAGER'].includes(actor.role) || clash.employeeId === actor.uuid;
+    return new ApiError(409, 'This resource is already booked.', [{
+      ...(maySeeDetails ? { title: clash.title, bookedBy: clash.employee.name } : {}),
+      timeSlot: range(clash.startDateTime, clash.endDateTime),
+      start: clash.startDateTime.toISOString(),
+      end: clash.endDateTime.toISOString(),
+      suggestedSlot: range(suggested.startDateTime, suggested.endDateTime),
+      suggestedStart: suggested.startDateTime.toISOString(),
+      suggestedEnd: suggested.endDateTime.toISOString(),
+    }]);
+  }
+
+  /**
+   * Check for a clash, then write. If someone else takes the slot between the two, the database
+   * constraint refuses the write and this returns the same helpful 409.
+   */
+  async writeWithoutOverlap(resourceId, start, end, actor, write, ignoreId) {
+    const conflict = await this.conflictError(resourceId, start, end, actor, ignoreId);
+    if (conflict) throw conflict;
+    try {
+      return await write();
+    } catch (error) {
+      // Prisma reports exclusion violations without a code. A deadlock between two such writes means the same thing.
+      if (/bookings_no_overlap|23P01|40P01/.test(error.message)) {
+        throw (await this.conflictError(resourceId, start, end, actor, ignoreId)) ?? new ApiError(409, 'This resource is already booked.');
+      }
+      throw error;
+    }
+  }
+
+  /**
    * Create booking with strict conflict validation
    */
   async createBooking(data, actor) {
@@ -163,65 +276,43 @@ class BookingService {
       throw new ApiError(404, 'Resource not found');
     }
 
-    if (!resource.bookable) {
-      throw new ApiError(400, 'This resource is not marked as bookable');
-    }
-
-    if (['INACTIVE', 'RETIRED', 'DISPOSED'].includes(resource.status)) {
-      throw new ApiError(400, `Cannot book resource in ${resource.status} state`);
-    }
+    assertBookable(resource);
 
     const start = new Date(data.startDateTime);
     const end = new Date(data.endDateTime);
 
-    // Overlap validation
-    const conflictingBooking = await prisma.booking.findFirst({
-      where: {
-        resourceId: data.resourceId,
-        status: { in: ['UPCOMING', 'ONGOING'] },
-        startDateTime: { lt: end },
-        endDateTime: { gt: start },
-      },
-      include: {
-        employee: { select: { name: true } }
-      }
-    });
+    assertNotPast(start);
 
-    if (conflictingBooking) {
-      const suggested = await this.getNextAvailableSlot(data.resourceId, start, end);
-      const conflictMeta = {
-        title: conflictingBooking.title,
-        bookedBy: conflictingBooking.employee.name,
-        timeSlot: `${new Date(conflictingBooking.startDateTime).toLocaleString()} - ${new Date(conflictingBooking.endDateTime).toLocaleString()}`,
-        suggestedSlot: `${suggested.startDateTime.toLocaleString()} - ${suggested.endDateTime.toLocaleString()}`,
-        suggestedStart: suggested.startDateTime.toISOString(),
-        suggestedEnd: suggested.endDateTime.toISOString(),
-      };
-      throw new ApiError(409, 'This resource is already booked.', [conflictMeta]);
+    const employee = await this.resolveBookedFor(data.employeeId, actor);
+    const isManager = ['ADMIN', 'ASSET_MANAGER'].includes(actor.role);
+    const departmentId = employee.departmentId || (isManager ? data.departmentId : null);
+    if (!departmentId) {
+      throw new ApiError(400, 'A department is needed to book. Ask an Admin to assign one.');
     }
 
-    const booking = await prisma.booking.create({
-      data: {
-        resourceId: data.resourceId,
-        employeeId: data.employeeId,
-        departmentId: data.departmentId,
-        title: data.title,
-        purpose: data.purpose,
-        startDateTime: start,
-        endDateTime: end,
-        status: 'UPCOMING',
-        notes: data.notes || null,
-        createdBy: actor.uuid,
-      },
-      include: {
-        resource: true,
-      }
-    });
+    await syncBookingStatuses();
+    const booking = await this.writeWithoutOverlap(data.resourceId, start, end, actor, () =>
+      prisma.booking.create({
+        data: {
+          resourceId: data.resourceId,
+          employeeId: employee.uuid,
+          departmentId,
+          title: data.title,
+          purpose: data.purpose,
+          startDateTime: start,
+          endDateTime: end,
+          status: 'UPCOMING',
+          notes: data.notes || null,
+          createdBy: actor.uuid,
+        },
+        include: { resource: true },
+      })
+    );
 
     // Notify employee of booking created
     await prisma.notification.create({
       data: {
-        userId: data.employeeId,
+        userId: employee.uuid,
         type: 'BOOKING_CREATED',
         message: `Resource Booking Created: "${booking.title}" for ${booking.resource.name} starts at ${start.toLocaleString()}`,
         relatedEntityId: booking.id,
@@ -244,6 +335,7 @@ class BookingService {
    * Reschedule or modify booking details
    */
   async rescheduleBooking(id, data, actor) {
+    await syncBookingStatuses();
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: { resource: true },
@@ -262,42 +354,22 @@ class BookingService {
     const start = new Date(data.startDateTime);
     const end = new Date(data.endDateTime);
 
-    // Overlap validation (excluding this booking itself)
-    const conflictingBooking = await prisma.booking.findFirst({
-      where: {
-        id: { not: booking.id },
-        resourceId: booking.resourceId,
-        status: { in: ['UPCOMING', 'ONGOING'] },
-        startDateTime: { lt: end },
-        endDateTime: { gt: start },
-      },
-      include: {
-        employee: { select: { name: true } }
-      }
-    });
-
-    if (conflictingBooking) {
-      const suggested = await this.getNextAvailableSlot(booking.resourceId, start, end);
-      const conflictMeta = {
-        title: conflictingBooking.title,
-        bookedBy: conflictingBooking.employee.name,
-        timeSlot: `${new Date(conflictingBooking.startDateTime).toLocaleString()} - ${new Date(conflictingBooking.endDateTime).toLocaleString()}`,
-        suggestedSlot: `${suggested.startDateTime.toLocaleString()} - ${suggested.endDateTime.toLocaleString()}`,
-        suggestedStart: suggested.startDateTime.toISOString(),
-        suggestedEnd: suggested.endDateTime.toISOString(),
-      };
-      throw new ApiError(409, 'This resource is already booked.', [conflictMeta]);
+    if (booking.status !== 'UPCOMING') {
+      throw new ApiError(400, `A booking that is ${booking.status.toLowerCase()} cannot be rescheduled`);
     }
+    assertBookable(booking.resource);
+    assertNotPast(start);
 
-    const updated = await prisma.booking.update({
-      where: { id },
-      data: {
-        startDateTime: start,
-        endDateTime: end,
-        notes: data.notes !== undefined ? data.notes : booking.notes,
-        reminderSent: false, // reset reminder status so they get notified again
-      },
-    });
+    const updated = await this.writeWithoutOverlap(booking.resourceId, start, end, actor, () =>
+      prisma.booking.update({
+        where: { id },
+        data: {
+          startDateTime: start,
+          endDateTime: end,
+          notes: data.notes !== undefined ? data.notes : booking.notes,
+          reminderSent: false, // so they are reminded again at the new time
+        },
+      }), booking.id);
 
     // Notify employee
     await prisma.notification.create({
@@ -325,6 +397,7 @@ class BookingService {
    * Cancel booking
    */
   async cancelBooking(id, actor) {
+    await syncBookingStatuses();
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: { resource: true },
@@ -337,6 +410,10 @@ class BookingService {
     const isAuthorized = actor.role === 'ADMIN' || actor.role === 'ASSET_MANAGER' || booking.employeeId === actor.uuid || booking.createdBy === actor.uuid;
     if (!isAuthorized) {
       throw new ApiError(403, 'Access Denied: You cannot cancel this booking');
+    }
+
+    if (!TAKEN.includes(booking.status)) {
+      throw new ApiError(400, `This booking is already ${booking.status.toLowerCase()}`);
     }
 
     const updated = await prisma.booking.update({

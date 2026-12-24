@@ -20,4 +20,7 @@ export const resolveMaintenanceSchema = z.object({
 
 export const updateMaintenanceStatusSchema = z.object({
   status: maintenanceStatusSchema,
+  technicianId: assignTechnicianSchema.shape.technicianId.optional(),
+  resolutionNotes: resolveMaintenanceSchema.shape.resolutionNotes.optional(),
+  rejectedReason: z.string().trim().max(500).nullable().optional(),
 });

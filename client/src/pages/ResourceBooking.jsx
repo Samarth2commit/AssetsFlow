@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { employeeLabel, fetchDepartments, fetchEmployees } from '../services/lookups';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import DataTable from '../components/DataTable';
@@ -69,20 +70,14 @@ export const ResourceBooking = () => {
 
   // Fetch Departments
   const { data: departments } = useQuery({
-    queryKey: ['departments-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/departments', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'departments'],
+    queryFn: fetchDepartments,
   });
 
   // Fetch Active Employees
   const { data: employees } = useQuery({
-    queryKey: ['employees-list-all'],
-    queryFn: async () => {
-      const res = await api.get('/api/employees', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'employees', 'bookable', user?.departmentId],
+    queryFn: () => fetchEmployees(user?.role === 'DEPARTMENT_HEAD' ? { departmentId: user.departmentId } : undefined),
   });
 
   // Fetch Resources
@@ -99,7 +94,7 @@ export const ResourceBooking = () => {
   const { data: bookingsData, isLoading: isBookingsLoading } = useQuery({
     queryKey: ['bookings', activeResource?.id],
     queryFn: async () => {
-      const params = { limit: 200 };
+      const params = { limit: 200, sortBy: 'startDateTime', order: 'desc' };
       if (activeResource) {
         params.resourceId = activeResource.id;
       }
@@ -122,13 +117,13 @@ export const ResourceBooking = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Resource registered successfully!');
+      addToast('Resource registered successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['resources'] });
       setIsResourceDrawerOpen(false);
       resetResourceForm();
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to create resource');
+      addToast(err.response?.data?.message || 'Failed to create resource', 'error');
     },
   });
 
@@ -138,7 +133,7 @@ export const ResourceBooking = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Booking created successfully!');
+      addToast('Booking created successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsBookDrawerOpen(false);
@@ -147,9 +142,10 @@ export const ResourceBooking = () => {
     onError: (err) => {
       if (err.response?.status === 409) {
         const conflict = err.response?.data?.errors?.[0];
-        setConflictError(conflict);
+        setConflictError(conflict ?? null);
+        if (!conflict) addToast(err.response.data.message, 'error');
       } else {
-        addToast('error', err.response?.data?.message || 'Failed to reserve resource');
+        addToast(err.response?.data?.message || 'Failed to reserve resource', 'error');
       }
     },
   });
@@ -160,13 +156,13 @@ export const ResourceBooking = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Booking cancelled successfully');
+      addToast('Booking cancelled successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to cancel booking');
+      addToast(err.response?.data?.message || 'Failed to cancel booking', 'error');
     },
   });
 
@@ -176,12 +172,12 @@ export const ResourceBooking = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Booking duplicated successfully!');
+      addToast('Booking duplicated successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       setIsDetailsOpen(false);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to duplicate booking');
+      addToast(err.response?.data?.message || 'Failed to duplicate booking', 'error');
     },
   });
 
@@ -206,9 +202,9 @@ export const ResourceBooking = () => {
       departmentId: user?.departmentId || '',
       title: '',
       purpose: '',
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: new Date().toLocaleDateString('en-CA'),
       startTime: '09:00',
-      endDate: new Date().toISOString().split('T')[0],
+      endDate: new Date().toLocaleDateString('en-CA'),
       endTime: '10:00',
       notes: '',
     });
@@ -246,7 +242,7 @@ export const ResourceBooking = () => {
   const handleResourceSubmit = (e) => {
     e.preventDefault();
     if (!resourceForm.name || !resourceForm.category) {
-      addToast('error', 'Please fill in name and category');
+      addToast('Please fill in name and category', 'error');
       return;
     }
     const payload = {
@@ -286,7 +282,7 @@ export const ResourceBooking = () => {
       endTime: endT,
     }));
     setConflictError(null);
-    addToast('info', 'Suggested slot values applied. Please click book again.');
+    addToast('Suggested slot values applied. Please click book again.', 'info');
   };
 
   const getCategoryIcon = (category) => {
@@ -304,6 +300,10 @@ export const ResourceBooking = () => {
         return Monitor;
     }
   };
+
+  // A booking uses the person's own department. Managers choose one only for people who have none.
+  const needsDepartment = isAdminOrManager && Boolean(employees) &&
+    !employees.find((e) => e.uuid === bookingForm.employeeId)?.departmentId;
 
   // Date manipulation helpers
   const getDaysInMonth = (date) => {
@@ -351,21 +351,39 @@ export const ResourceBooking = () => {
     setCurrentDate(newDate);
   };
 
-  // Filter bookings for a specific day
-  const getBookingsForDate = (date) => {
-    if (!bookingsData) return [];
-    return bookingsData.filter(b => {
-      if (b.status === 'CANCELLED') return false;
-      const bStart = new Date(b.startDateTime);
-      const bEnd = new Date(b.endDateTime);
-      const checkStart = new Date(date);
-      checkStart.setHours(0, 0, 0, 0);
-      const checkEnd = new Date(date);
-      checkEnd.setHours(23, 59, 59, 999);
+  // Everyone sees when a resource is taken. Titles and names come only with bookings the user may read.
+  const days = getDaysArray();
+  const rangeStart = new Date(days[0]);
+  rangeStart.setHours(0, 0, 0, 0);
+  const rangeEnd = new Date(days[days.length - 1]);
+  rangeEnd.setHours(24, 0, 0, 0);
 
-      return bStart <= checkEnd && bEnd >= checkStart;
-    });
+  const { data: busySlots } = useQuery({
+    queryKey: ['bookings', 'availability', activeResource?.id, rangeStart.toISOString(), rangeEnd.toISOString()],
+    queryFn: async () => {
+      const params = { resourceId: activeResource.id, start: rangeStart.toISOString(), end: rangeEnd.toISOString() };
+      return (await api.get('/api/bookings/availability', { params })).data.data;
+    },
+    enabled: Boolean(activeResource),
+  });
+
+  const readable = bookingsData || [];
+  const readableIds = new Set(readable.map((b) => b.id));
+  const calendarEntries = [
+    ...readable.filter((b) => b.status !== 'CANCELLED'),
+    ...(busySlots || []).filter((slot) => !readableIds.has(slot.id)).map((slot) => ({ ...slot, isPrivate: true })),
+  ].sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+
+  const getBookingsForDate = (date) => {
+    const dayStart = new Date(date);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(date);
+    dayEnd.setHours(24, 0, 0, 0);
+    return calendarEntries.filter((b) => new Date(b.startDateTime) < dayEnd && new Date(b.endDateTime) > dayStart);
   };
+
+  const canManage = (booking) =>
+    isAdminOrManager || booking.employeeId === user?.uuid || booking.createdBy === user?.uuid;
 
   return (
     <DashboardLayout
@@ -588,6 +606,18 @@ export const ResourceBooking = () => {
                               {dayBookings.map((b) => {
                                 const start = new Date(b.startDateTime);
                                 const end = new Date(b.endDateTime);
+                                const time = { hour: '2-digit', minute: '2-digit' };
+                                if (b.isPrivate) {
+                                  return (
+                                    <div key={b.id} className="p-3 bg-gray-100 border border-dashed border-gray-300 rounded-xl flex flex-col gap-1.5 text-xs text-odoo-textSecondary">
+                                      <span className="font-bold">Busy</span>
+                                      <span className="flex items-center gap-1.5">
+                                        <Clock className="w-3 h-3 shrink-0" />
+                                        {start.toLocaleTimeString([], time)} - {end.toLocaleTimeString([], time)}
+                                      </span>
+                                    </div>
+                                  );
+                                }
                                 return (
                                   <div
                                     key={b.id}
@@ -643,16 +673,16 @@ export const ResourceBooking = () => {
                 <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-red-700">This resource is already booked.</p>
-                  <p className="text-[10px] text-red-600">
+                  {conflictError.bookedBy && <p className="text-[10px] text-red-600">
                     Booked by: <span className="font-bold">{conflictError.bookedBy}</span> ({conflictError.title})
-                  </p>
+                  </p>}
                   <p className="text-[10px] text-red-600">
-                    Time Slot: <span className="font-mono">{conflictError.timeSlot}</span>
+                    Time Slot: <span className="font-mono">{new Date(conflictError.start).toLocaleString()} - {new Date(conflictError.end).toLocaleString()}</span>
                   </p>
                 </div>
               </div>
               <div className="border-t border-red-100 pt-2 flex items-center justify-between">
-                <span className="text-[9px] font-bold text-red-600">Next available slot: {conflictError.suggestedSlot}</span>
+                <span className="text-[9px] font-bold text-red-600">Next available slot: {new Date(conflictError.suggestedStart).toLocaleString()} - {new Date(conflictError.suggestedEnd).toLocaleString()}</span>
                 <button
                   type="button"
                   onClick={applySuggestedSlot}
@@ -688,7 +718,7 @@ export const ResourceBooking = () => {
             />
           </div>
 
-          {isAdminOrManager ? (
+          {!isEmployee ? (
             <div>
               <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Reserve For (Employee) *</label>
               <select
@@ -700,7 +730,7 @@ export const ResourceBooking = () => {
                 <option value="">Select Employee</option>
                 {employees?.map(emp => (
                   <option key={emp.uuid} value={emp.uuid}>
-                    {emp.name} ({emp.email})
+                    {employeeLabel(emp)}
                   </option>
                 ))}
               </select>
@@ -714,6 +744,7 @@ export const ResourceBooking = () => {
             </div>
           )}
 
+          {needsDepartment && (
           <div>
             <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Department *</label>
             <select
@@ -728,6 +759,7 @@ export const ResourceBooking = () => {
               ))}
             </select>
           </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -963,7 +995,7 @@ export const ResourceBooking = () => {
 
             <div className="flex gap-2 pt-2">
               {/* Cancellation */}
-              {selectedBooking.status === 'UPCOMING' && (
+              {canManage(selectedBooking) && ['UPCOMING', 'ONGOING'].includes(selectedBooking.status) && (
                 <button
                   onClick={() => cancelBookingMutation.mutate(selectedBooking.id)}
                   disabled={cancelBookingMutation.isPending}
@@ -974,7 +1006,7 @@ export const ResourceBooking = () => {
               )}
 
               {/* Duplication */}
-              <button
+              {canManage(selectedBooking) && <button
                 onClick={() => {
                   const now = new Date();
                   const start = new Date(now.getTime() + 24 * 60 * 60 * 1000); // tomorrow same time
@@ -995,7 +1027,7 @@ export const ResourceBooking = () => {
               >
                 <Copy className="w-3.5 h-3.5" />
                 Duplicate
-              </button>
+              </button>}
             </div>
           </div>
         </div>

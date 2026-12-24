@@ -2,7 +2,7 @@ import assetService from '../services/asset.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
-import { createAssetSchema, updateAssetSchema, changeStatusSchema, allocateAssetSchema } from '../validators/asset.validator.js';
+import { createAssetSchema, updateAssetSchema, changeStatusSchema } from '../validators/asset.validator.js';
 
 /**
  * List Assets (Filterable, Paginated, Sorted)
@@ -69,7 +69,7 @@ export const updateAssetStatus = asyncHandler(async (req, res) => {
     req.params.id,
     validated.data.toStatus,
     validated.data.reason,
-    req.user.uuid
+    req.user
   );
   return res.status(200).json(new ApiResponse(200, asset, `Asset lifecycle status updated to ${validated.data.toStatus}`));
 });
@@ -110,7 +110,7 @@ export const uploadAssetDocument = asyncHandler(async (req, res) => {
     req.params.id,
     fileUrl,
     fileType,
-    req.user.uuid
+    req.user
   );
 
   return res.status(201).json(new ApiResponse(201, document, 'Document uploaded and attached successfully'));
@@ -132,27 +132,4 @@ export const getAssetQrCode = asyncHandler(async (req, res) => {
 export const searchAssets = asyncHandler(async (req, res) => {
   const result = await assetService.getAssets({ search: req.query.q, limit: 10 }, req.user);
   return res.status(200).json(new ApiResponse(200, result.data, 'Global search results'));
-});
-
-/**
- * Allocate / Distribute Asset to an Employee
- */
-export const allocateAsset = asyncHandler(async (req, res) => {
-  const validated = allocateAssetSchema.safeParse(req.body);
-  if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
-  }
-
-  const asset = await assetService.allocateAsset(
-    req.params.id,
-    validated.data.allocatedToId,
-    validated.data.reason,
-    req.user
-  );
-
-  const message = validated.data.allocatedToId
-    ? 'Asset successfully distributed to employee'
-    : 'Asset successfully returned to inventory';
-
-  return res.status(200).json(new ApiResponse(200, asset, message));
 });
