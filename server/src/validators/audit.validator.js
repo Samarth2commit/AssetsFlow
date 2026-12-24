@@ -4,8 +4,8 @@ export const createAuditCycleSchema = z.object({
   name: z.string().min(2, 'Audit cycle name must be at least 2 characters'),
   departmentId: z.string().uuid().nullable().optional(),
   location: z.string().min(2, 'Location details must be at least 2 characters').nullable().optional(),
-  startDate: z.string().transform((val) => new Date(val)),
-  endDate: z.string().transform((val) => new Date(val)),
+  startDate: z.coerce.date({ errorMap: () => ({ message: 'Enter a valid date' }) }),
+  endDate: z.coerce.date({ errorMap: () => ({ message: 'Enter a valid date' }) }),
 }).refine((data) => data.endDate >= data.startDate, {
   message: 'End date must be on or after start date',
   path: ['endDate'],

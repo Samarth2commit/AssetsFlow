@@ -5,10 +5,10 @@ const returnConditionSchema = z.enum(['EXCELLENT', 'GOOD', 'DAMAGED', 'NEEDS_REP
 export const createAllocationSchema = z.object({
   assetId: z.string().uuid('Invalid Asset ID selection'),
   employeeId: z.string().uuid('Invalid Employee selection'),
-  departmentId: z.string().uuid('Invalid Department selection'),
+  departmentId: z.string().uuid('Invalid Department selection').nullable().optional(),
   expectedReturnDate: z.preprocess((val) => (val === '' ? null : val), z.string().datetime().or(z.string().date()).nullable().optional()),
   conditionAtAllocation: z.string().trim().max(100).optional().or(z.literal('')),
-  remarks: z.string().trim().max(1000).optional().or(z.literal('')),
+  remarks: z.string().trim().max(1000).nullable().optional(),
 });
 
 export const updateAllocationSchema = z.object({
@@ -27,6 +27,8 @@ export const createReturnSchema = z.object({
   condition: returnConditionSchema,
   notes: z.string().trim().max(1000).nullable().optional(),
 });
+
+export const returnNowSchema = createReturnSchema.omit({ allocationId: true });
 
 export const reviewRequestSchema = z.object({
   rejectedReason: z.string().trim().max(500).nullable().optional(),

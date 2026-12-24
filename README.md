@@ -1,6 +1,6 @@
 # AssetFlow — Enterprise Asset & Resource Management System
 
-[![CI](https://github.com/divv28/AssetFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/divv28/AssetFlow/actions/workflows/ci.yml)
+[![CI](https://github.com/Samarth2commit/AssetsFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/Samarth2commit/AssetsFlow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -90,8 +90,8 @@ flowchart LR
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/divv28/AssetFlow.git
-cd AssetFlow
+git clone https://github.com/Samarth2commit/AssetsFlow.git
+cd AssetsFlow
 ```
 
 ### 2. Set Up PostgreSQL
@@ -216,7 +216,7 @@ AssetFlow/
 │   │   ├── services/           # Business logic & transactional operations
 │   │   ├── utils/              # ApiError, ApiResponse, asyncHandler, auditLogger, cron scheduler
 │   │   └── validators/         # Zod request validation schemas
-│   ├── tests/                  # Automated backend unit tests
+│   ├── tests/                  # Backend unit and integration tests
 │   ├── .env.example
 │   └── package.json
 ├── docs/
@@ -230,9 +230,12 @@ AssetFlow/
 ## Testing & Production Build
 
 ```bash
-# Run backend unit tests
+# Run backend unit and integration tests (needs the test database below)
 cd server
 npm test
+
+# Run only the unit tests (no database needed)
+npm run test:unit
 
 # Validate Prisma schema
 npx prisma validate
@@ -242,14 +245,24 @@ cd ../client
 npm run build
 ```
 
+The integration tests need their own empty PostgreSQL database. Create it once and set `TEST_DATABASE_URL` in `server/.env` (see `server/.env.example`):
+
+```bash
+psql -U postgres -c "CREATE DATABASE assetflow_test;"
+```
+
+**This database is wiped on every run.** The tests refuse to start unless its name ends in `_test`.
+
 ---
 
 ## API Documentation
 
-All 12 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
+All 13 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+Originally created by [Divyansh Srivastava](https://github.com/divv28/AssetFlow) and contributors.

@@ -1,0 +1,25 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+/**
+ * Point Prisma at the test database, or stop. The suite wipes its database, so it
+ * must never be able to reach a development or production database.
+ */
+export const useTestDatabase = () => {
+  const testUrl = process.env.TEST_DATABASE_URL;
+  if (!testUrl) {
+    throw new Error('TEST_DATABASE_URL is not set. Integration tests need their own database (see README).');
+  }
+
+  const dbName = new URL(testUrl).pathname.slice(1);
+  if (!dbName.endsWith('_test')) {
+    throw new Error(`Refusing to run: test database "${dbName}" must have a name ending in "_test".`);
+  }
+
+  process.env.DATABASE_URL = testUrl;
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_ACCESS_SECRET ||= 'test-access-secret';
+  process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret';
+  return testUrl;
+};

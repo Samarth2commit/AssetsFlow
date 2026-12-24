@@ -14,6 +14,7 @@ import {
   requestReturn, 
   approveReturn, 
   rejectReturn,
+  returnNow,
   getAllocationHistory,
   getTransferRequests,
   getReturnRequests
@@ -65,13 +66,14 @@ router.patch('/transfers/:id/reject', authorizeRoles('ADMIN', 'ASSET_MANAGER', '
 
 // 3. Returns (Requested, Approved, Rejected) — registered before /:id to avoid route shadowing
 router.get('/returns', getReturnRequests);
-router.post('/returns', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'EMPLOYEE'), upload.single('file'), requestReturn);
+router.post('/returns', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD', 'EMPLOYEE'), upload.single('file'), requestReturn);
 router.patch('/returns/:id/approve', authorizeRoles('ADMIN', 'ASSET_MANAGER'), approveReturn);
 router.patch('/returns/:id/reject', authorizeRoles('ADMIN', 'ASSET_MANAGER'), rejectReturn);
 
 // 4. Direct Allocate & Single Allocation Details
 router.post('/', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), allocateAsset);
 router.get('/:id', getAllocationById);
+router.post('/:id/return', authorizeRoles('ADMIN', 'ASSET_MANAGER'), returnNow);
 router.patch('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAllocation);
 
 export default router;

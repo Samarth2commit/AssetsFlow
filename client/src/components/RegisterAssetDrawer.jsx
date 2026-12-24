@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Drawer from './Drawer';
 import { z } from 'zod';
 import api from '../services/api';
+import { fetchCategories, fetchDepartments } from '../services/lookups';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { FileUp, Info, ShieldCheck, DollarSign, Calendar, Paperclip } from 'lucide-react';
@@ -41,21 +42,15 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
 
   // Fetch Categories for selection
   const { data: categories } = useQuery({
-    queryKey: ['categories-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/categories', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'categories'],
+    queryFn: fetchCategories,
     enabled: isOpen,
   });
 
   // Fetch Departments for selection
   const { data: departments } = useQuery({
-    queryKey: ['departments-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/departments', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'departments'],
+    queryFn: fetchDepartments,
     enabled: isOpen,
   });
 
@@ -155,7 +150,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
       return newAsset;
     },
     onSuccess: (data) => {
-      addToast('success', `Asset ${data.assetTag} registered successfully!`);
+      addToast(`Asset ${data.assetTag} registered successfully!`, 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       onSuccess(data);
       onClose();
@@ -164,7 +159,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
       const msg = err.response?.data?.message || 'Failed to register asset';
       const errors = err.response?.data?.errors;
       setServerError({ message: msg, errors });
-      addToast('error', msg);
+      addToast(msg, 'error');
     },
   });
 
@@ -176,7 +171,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
       return res.data.data;
     },
     onSuccess: (data) => {
-      addToast('success', `Asset ${data.assetTag} successfully updated!`);
+      addToast(`Asset ${data.assetTag} successfully updated!`, 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['asset-details', assetId] });
       onSuccess(data);
@@ -186,7 +181,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
       const msg = err.response?.data?.message || 'Failed to update asset';
       const errors = err.response?.data?.errors;
       setServerError({ message: msg, errors });
-      addToast('error', msg);
+      addToast(msg, 'error');
     },
   });
 
@@ -218,7 +213,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      addToast('error', 'File size exceeds the 5MB limit');
+      addToast('File size exceeds the 5MB limit', 'error');
       return;
     }
 

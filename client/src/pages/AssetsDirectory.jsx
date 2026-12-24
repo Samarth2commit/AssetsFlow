@@ -4,11 +4,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
+import { employeeLabel, fetchCategories, fetchDepartments, fetchEmployees } from '../services/lookups';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import SearchBar from '../components/SearchBar';
 import StatusBadge from '../components/StatusBadge';
+import ReturnAssetModal from '../components/ReturnAssetModal';
+import TransferAssetModal from '../components/TransferAssetModal';
+import { downloadQr, fileUrl } from '../services/files';
 import Drawer from '../components/Drawer';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import RegisterAssetDrawer from '../components/RegisterAssetDrawer';
@@ -29,6 +33,8 @@ export const AssetsDirectory = () => {
 
   // Allocation Modal State
   const [isAllocateOpen, setIsAllocateOpen] = useState(false);
+  const [returnTarget, setReturnTarget] = useState(null);
+  const [transferTarget, setTransferTarget] = useState(null);
   const [allocateTargetAsset, setAllocateTargetAsset] = useState(null);
   const [allocateTargetEmployeeId, setAllocateTargetEmployeeId] = useState('');
   const [allocateReason, setAllocateReason] = useState('');
@@ -135,19 +141,13 @@ export const AssetsDirectory = () => {
 
   // Fetch lists
   const { data: categories } = useQuery({
-    queryKey: ['categories-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/categories', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'categories'],
+    queryFn: fetchCategories,
   });
 
   const { data: departments } = useQuery({
-    queryKey: ['departments-list'],
-    queryFn: async () => {
-      const res = await api.get('/api/departments', { params: { limit: 100, status: 'ACTIVE' } });
-      return res.data.data;
-    },
+    queryKey: ['lookup', 'departments'],
+    queryFn: fetchDepartments,
   });
 
   // Query assets
@@ -191,12 +191,12 @@ export const AssetsDirectory = () => {
       await api.delete(`/api/assets/${id}`);
     },
     onSuccess: () => {
-      addToast('success', 'Asset successfully soft-deleted');
+      addToast('Asset successfully soft-deleted', 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       setConfirmDialog({ ...confirmDialog, isOpen: false });
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to soft delete asset');
+      addToast(err.response?.data?.message || 'Failed to soft delete asset', 'error');
       setConfirmDialog({ ...confirmDialog, isOpen: false });
     },
   });
@@ -208,11 +208,11 @@ export const AssetsDirectory = () => {
       return res.data.data;
     },
     onSuccess: (data) => {
-      addToast('success', `Asset successfully duplicated! New Tag: ${data.assetTag}`);
+      addToast(`Asset successfully duplicated! New Tag: ${data.assetTag}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to duplicate asset');
+      addToast(err.response?.data?.message || 'Failed to duplicate asset', 'error');
     },
   });
 
@@ -223,27 +223,20 @@ export const AssetsDirectory = () => {
       return res.data.data;
     },
     onSuccess: (data) => {
-      addToast('success', `Asset tag ${data.assetTag} status manually changed to ${data.status}`);
+      addToast(`Asset tag ${data.assetTag} status manually changed to ${data.status}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       setIsStatusModalOpen(false);
       setStatusReason('');
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to change lifecycle status');
+      addToast(err.response?.data?.message || 'Failed to change lifecycle status', 'error');
     },
   });
 
   // Fetch employees list for allocation
   const { data: employees } = useQuery({
     queryKey: ['employees-allocation-list', user?.departmentId],
-    queryFn: async () => {
-      const params = { limit: 100, status: 'ACTIVE' };
-      if (user?.role === 'DEPARTMENT_HEAD') {
-        params.departmentId = user.departmentId;
-      }
-      const res = await api.get('/api/employees', { params });
-      return res.data.data;
-    },
+    queryFn: () => fetchEmployees(user?.role === 'DEPARTMENT_HEAD' ? { departmentId: user.departmentId } : undefined),
     enabled: isAllocateOpen,
   });
 
@@ -261,7 +254,7 @@ export const AssetsDirectory = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Asset successfully allocated! Allocation record created.');
+      addToast('Asset successfully allocated! Allocation record created.', 'success');
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
@@ -274,7 +267,7 @@ export const AssetsDirectory = () => {
       setAllocateDepartmentId('');
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to allocate asset');
+      addToast(err.response?.data?.message || 'Failed to allocate asset', 'error');
     },
   });
 
@@ -303,16 +296,7 @@ export const AssetsDirectory = () => {
   };
 
   const handleReturnClick = (asset) => {
-    setConfirmDialog({
-      isOpen: true,
-      title: `Return Asset ${asset.assetTag}`,
-      message: `Are you sure you want to return "${asset.name}" back to general inventory? This will reset its allocation.`,
-      confirmText: 'Confirm Return',
-      onConfirm: () => {
-        allocateMutation.mutate({ id: asset.id, allocatedToId: null, reason: 'Returned to inventory' });
-        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
-      }
-    });
+    setReturnTarget(asset);
     setActiveActionsDropdown(null);
   };
 
@@ -320,7 +304,6 @@ export const AssetsDirectory = () => {
     // Stay on directory — the query is already invalidated by the drawer mutation
     // Just show the new asset highlighted via URL param
     queryClient.invalidateQueries({ queryKey: ['assets'] });
-    addToast('success', `Asset ${newAsset.assetTag} registered! It now appears in the directory.`);
   };
 
   const handleEditClick = (asset) => {
@@ -375,7 +358,7 @@ export const AssetsDirectory = () => {
   // Local Storage Save Filter Helpers
   const handleSaveCurrentFilter = () => {
     if (!newSaveName.trim()) {
-      addToast('error', 'Please enter a name for the saved filter');
+      addToast('Please enter a name for the saved filter', 'error');
       return;
     }
 
@@ -392,7 +375,7 @@ export const AssetsDirectory = () => {
     setSavedFiltersList(updated);
     localStorage.setItem('asset_saved_filters', JSON.stringify(updated));
     setNewSaveName('');
-    addToast('success', `Filter "${payload.name}" saved locally`);
+    addToast(`Filter "${payload.name}" saved locally`, 'success');
   };
 
   const handleLoadSavedFilter = (item) => {
@@ -412,7 +395,7 @@ export const AssetsDirectory = () => {
     setWarrantyStart(f.warrantyStart || '');
     setWarrantyEnd(f.warrantyEnd || '');
     setSearchParams({ page: '1' });
-    addToast('info', `Loaded filter "${item.name}"`);
+    addToast(`Loaded filter "${item.name}"`, 'info');
   };
 
   const handleClearFilters = () => {
@@ -432,7 +415,7 @@ export const AssetsDirectory = () => {
     setWarrantyEnd('');
     setShowDeleted(false);
     setSearch('');
-    addToast('info', 'Filters reset to default');
+    addToast('Filters reset to default', 'info');
   };
 
   // Table Configuration columns
@@ -442,7 +425,7 @@ export const AssetsDirectory = () => {
       accessor: (row) => {
         const photo = row.documents?.find(d => d.fileType === 'photo');
         return photo ? (
-          <img src={photo.fileUrl} className="w-8.5 h-8.5 rounded-lg border border-odoo-border object-cover" alt="Asset" />
+          <img src={fileUrl(photo.fileUrl)} className="w-8.5 h-8.5 rounded-lg border border-odoo-border object-cover" alt="Asset" />
         ) : (
           <div className="w-8.5 h-8.5 rounded-lg border border-dashed border-odoo-border flex items-center justify-center bg-odoo-bg text-[10px] text-gray-400 font-bold uppercase">
             NA
@@ -542,7 +525,7 @@ export const AssetsDirectory = () => {
                   </div>
                   <div>
                     <button
-                      onClick={() => window.open(`/api/assets/${row.id}/qr`, '_blank')}
+                      onClick={() => downloadQr(row.id, row.assetTag).catch(() => addToast('Could not download the QR code', 'error'))}
                       className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
                     >
                       <QrCode className="w-3.5 h-3.5" />
@@ -550,7 +533,7 @@ export const AssetsDirectory = () => {
                     </button>
                     {isAuthorizedToEdit && (
                       <>
-                        {(row.status === 'AVAILABLE' || row.status === 'RESERVED') && (
+                        {row.status === 'AVAILABLE' && (
                           <button
                             onClick={() => handleDistributeClick(row)}
                             className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-odoo-bg flex items-center gap-2"
@@ -559,7 +542,16 @@ export const AssetsDirectory = () => {
                             Distribute Asset
                           </button>
                         )}
-                        {row.status === 'ALLOCATED' && (
+                        {row.allocations?.[0] && row.allocations[0].status !== 'TRANSFER_PENDING' && (
+                          <button
+                            onClick={() => { setTransferTarget(row); setActiveActionsDropdown(null); }}
+                            className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-odoo-bg flex items-center gap-2"
+                          >
+                            <ClipboardList className="w-3.5 h-3.5 text-primary" />
+                            Request Transfer
+                          </button>
+                        )}
+                        {isAdminOrManager && row.allocations?.[0] && (
                           <button
                             onClick={() => handleReturnClick(row)}
                             className="w-full text-left px-4 py-2 text-xs font-semibold text-orange-600 hover:bg-odoo-bg flex items-center gap-2"
@@ -777,6 +769,7 @@ export const AssetsDirectory = () => {
             page={page}
             totalPages={assetsData?.meta?.totalPages || 1}
             totalCount={assetsData?.meta?.total || 0}
+            limit={15}
             onPageChange={(p) => setSearchParams({ ...Object.fromEntries(searchParams.entries()), page: String(p) })}
           />
         </div>
@@ -947,7 +940,9 @@ export const AssetsDirectory = () => {
                 >
                   <option value="">Select Status</option>
                   <option value="AVAILABLE">AVAILABLE (Available for allocation)</option>
-                  <option value="ALLOCATED">ALLOCATED (Assigned to employee)</option>
+                  {statusTargetAsset?.status === 'UNDER_MAINTENANCE' && statusTargetAsset.allocations?.[0] && (
+                    <option value="ALLOCATED">ALLOCATED (Back with its holder)</option>
+                  )}
                   <option value="RESERVED">RESERVED (On hold for department)</option>
                   <option value="UNDER_MAINTENANCE">UNDER_MAINTENANCE (Repair status)</option>
                   <option value="LOST">LOST (Asset misplaced/unaccounted)</option>
@@ -1019,7 +1014,7 @@ export const AssetsDirectory = () => {
                   <option value="">Choose Employee</option>
                   {employees?.map(emp => (
                     <option key={emp.uuid} value={emp.uuid}>
-                      {emp.name} — {emp.email} {emp.department ? `(${emp.department.name})` : ''}
+                      {employeeLabel(emp)}
                     </option>
                   ))}
                 </select>
@@ -1096,6 +1091,16 @@ export const AssetsDirectory = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {returnTarget && <ReturnAssetModal asset={returnTarget} onClose={() => setReturnTarget(null)} />}
+      {transferTarget && (
+        <TransferAssetModal
+          assetName={transferTarget.name}
+          holderName={transferTarget.allocatedTo?.name}
+          allocation={transferTarget.allocations[0]}
+          onClose={() => setTransferTarget(null)}
+        />
       )}
 
       {/* Register/Edit Asset Drawer */}

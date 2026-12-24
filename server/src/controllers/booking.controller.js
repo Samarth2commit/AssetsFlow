@@ -2,11 +2,16 @@ import bookingService from '../services/booking.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/apiError.js';
-import { createBookingSchema, rescheduleBookingSchema } from '../validators/booking.validator.js';
+import { availabilitySchema, createBookingSchema, rescheduleBookingSchema } from '../validators/booking.validator.js';
 
 export const getBookings = asyncHandler(async (req, res) => {
   const result = await bookingService.getBookings(req.query, req.user);
   return res.status(200).json(new ApiResponse(200, result.data, 'Bookings retrieved successfully', result.meta));
+});
+
+export const getAvailability = asyncHandler(async (req, res) => {
+  const slots = await bookingService.getAvailability(availabilitySchema.parse(req.query), req.user);
+  return res.status(200).json(new ApiResponse(200, slots, 'Busy times retrieved successfully'));
 });
 
 export const getBookingById = asyncHandler(async (req, res) => {

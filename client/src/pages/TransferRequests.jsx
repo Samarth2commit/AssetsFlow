@@ -49,12 +49,12 @@ export const TransferRequests = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Transfer request approved successfully. Asset is now reassigned.');
+      addToast('Transfer request approved successfully. Asset is now reassigned.', 'success');
       queryClient.invalidateQueries({ queryKey: ['transfer-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to approve transfer request');
+      addToast(err.response?.data?.message || 'Failed to approve transfer request', 'error');
     },
   });
 
@@ -65,7 +65,7 @@ export const TransferRequests = () => {
       return res.data.data;
     },
     onSuccess: () => {
-      addToast('success', 'Transfer request rejected. Underlying allocation remains active.');
+      addToast('Transfer request rejected. Underlying allocation remains active.', 'success');
       queryClient.invalidateQueries({ queryKey: ['transfer-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setIsRejectOpen(false);
@@ -73,7 +73,7 @@ export const TransferRequests = () => {
       setActionTargetId(null);
     },
     onError: (err) => {
-      addToast('error', err.response?.data?.message || 'Failed to reject transfer request');
+      addToast(err.response?.data?.message || 'Failed to reject transfer request', 'error');
     },
   });
 
@@ -89,7 +89,7 @@ export const TransferRequests = () => {
   const handleRejectConfirm = (e) => {
     e.preventDefault();
     if (!rejectReason.trim()) {
-      addToast('error', 'Please specify a rejection reason');
+      addToast('Please specify a rejection reason', 'error');
       return;
     }
     rejectMutation.mutate({ id: actionTargetId, reason: rejectReason.trim() });

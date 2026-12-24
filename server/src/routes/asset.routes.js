@@ -14,7 +14,6 @@ import {
   uploadAssetDocument,
   getAssetQrCode,
   searchAssets,
-  allocateAsset,
 } from '../controllers/asset.controller.js';
 
 // Multer Storage Configuration (stores locally in server/uploads/assets)
@@ -62,7 +61,6 @@ router.get('/:id/qr', getAssetQrCode);
 router.post('/', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), createAsset);
 router.put('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAsset);
 router.patch('/:id/status', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), updateAssetStatus);
-router.patch('/:id/allocate', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), allocateAsset);
 router.post('/:id/duplicate', authorizeRoles('ADMIN', 'ASSET_MANAGER'), duplicateAsset);
 router.delete('/:id', authorizeRoles('ADMIN', 'ASSET_MANAGER'), deleteAsset);
 router.post('/:id/documents', authorizeRoles('ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'), upload.single('file'), uploadAssetDocument);
