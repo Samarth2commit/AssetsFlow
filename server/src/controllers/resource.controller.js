@@ -17,7 +17,7 @@ export const getResourceById = asyncHandler(async (req, res) => {
 export const createResource = asyncHandler(async (req, res) => {
   const validated = createResourceSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const resource = await resourceService.createResource(validated.data, req.user);
@@ -27,7 +27,7 @@ export const createResource = asyncHandler(async (req, res) => {
 export const updateResource = asyncHandler(async (req, res) => {
   const validated = updateResourceSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const resource = await resourceService.updateResource(req.params.id, validated.data, req.user);

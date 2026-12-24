@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
-import { prisma, call, makeOrg, makeAsset, makeResource, makeUser, DAY } from './helpers.js';
+import { prisma, call, makeOrg, makeAsset, makeUser, DAY } from './helpers.js';
 
 const org = await makeOrg();
 const other = await prisma.category.create({ data: { name: `=Risky ${org.category.name}`, depreciationYears: 3 } });

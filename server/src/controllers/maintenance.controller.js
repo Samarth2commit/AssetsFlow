@@ -22,7 +22,7 @@ export const getRequestById = asyncHandler(async (req, res) => {
 export const createRequest = asyncHandler(async (req, res) => {
   const validated = createMaintenanceSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const request = await maintenanceService.createRequest(validated.data, req.user);
@@ -42,7 +42,7 @@ export const rejectRequest = asyncHandler(async (req, res) => {
 export const assignTechnician = asyncHandler(async (req, res) => {
   const validated = assignTechnicianSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const request = await maintenanceService.assignTechnician(req.params.id, validated.data, req.user);
@@ -52,7 +52,7 @@ export const assignTechnician = asyncHandler(async (req, res) => {
 export const resolveRequest = asyncHandler(async (req, res) => {
   const validated = resolveMaintenanceSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const request = await maintenanceService.resolveRequest(req.params.id, validated.data, req.user);
@@ -62,7 +62,7 @@ export const resolveRequest = asyncHandler(async (req, res) => {
 export const updateRequestStatus = asyncHandler(async (req, res) => {
   const validated = updateMaintenanceStatusSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const request = await maintenanceService.updateRequestStatus(req.params.id, validated.data, req.user);

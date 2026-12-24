@@ -18,17 +18,18 @@ const fromUniqueViolation = (err) => {
 /**
  * Centralized Error handling middleware.
  */
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, _req, res, _next) => {
   let error = err;
 
   // If the error is not an instance of ApiError, normalize it
   if (!(error instanceof ApiError)) {
-    const statusCode = error.statusCode || (error.name === 'ValidationError' ? 400 : 500);
-    const message = error.message || 'Something went wrong on the server';
+    const statusCode = error.statusCode || (['ValidationError', 'MulterError'].includes(error.name) ? 400 : 500);
+    // An unexpected error can name tables, queries or files, so it goes to the log and not to the user
+    const message = statusCode < 500 && error.message ? error.message : 'Something went wrong on the server';
     
     // Check for Prisma unique constraints / DB errors
     if (err instanceof ZodError) {
-      error = new ApiError(400, 'Validation Error', err.errors);
+      error = new ApiError(400, 'Validation Error', err.issues);
     } else if (err.code === 'P2002') {
       error = fromUniqueViolation(err);
     } else if (err.message?.includes('bookings_no_overlap')) {
@@ -37,6 +38,8 @@ const errorHandler = (err, req, res, next) => {
       error = new ApiError(statusCode, message, err.errors || [], err.stack);
     }
   }
+
+  if (error.statusCode >= 500) console.error('[Error]', err);
 
   const response = {
     success: false,

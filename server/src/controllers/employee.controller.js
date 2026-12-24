@@ -33,7 +33,7 @@ export const getEmployeeById = asyncHandler(async (req, res) => {
 export const updateEmployeeRole = asyncHandler(async (req, res) => {
   const validated = updateEmployeeRoleSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const employee = await employeeService.updateEmployeeRole(req.params.id, validated.data.role, req.user.uuid);
@@ -43,7 +43,7 @@ export const updateEmployeeRole = asyncHandler(async (req, res) => {
 export const updateEmployeeDepartment = asyncHandler(async (req, res) => {
   const validated = updateEmployeeDepartmentSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const employee = await employeeService.updateEmployeeDepartment(req.params.id, validated.data.departmentId, req.user.uuid);
@@ -53,7 +53,7 @@ export const updateEmployeeDepartment = asyncHandler(async (req, res) => {
 export const updateEmployeeStatus = asyncHandler(async (req, res) => {
   const validated = updateEmployeeStatusSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const employee = await employeeService.updateEmployeeStatus(req.params.id, validated.data.status, req.user.uuid, validated.data.confirm);

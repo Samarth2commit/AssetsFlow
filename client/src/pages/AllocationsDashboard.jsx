@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
@@ -15,20 +15,17 @@ import SearchBar from '../components/SearchBar';
 import StatusBadge from '../components/StatusBadge';
 import Drawer from '../components/Drawer';
 import Modal from '../components/Modal';
-import ConfirmationDialog from '../components/ConfirmationDialog';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { Ellipsis, Plus, Search, SlidersHorizontal, ArrowLeftRight, CornerDownLeft, FileText } from 'lucide-react';
+import { Ellipsis, Plus, SlidersHorizontal, ArrowLeftRight, CornerDownLeft, FileText } from 'lucide-react';
 
 export const AllocationsDashboard = () => {
   const { user } = useAuth();
   const { addToast } = useToast();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const isAdminOrManager = user?.role === 'ADMIN' || user?.role === 'ASSET_MANAGER';
   const isDeptHead = user?.role === 'DEPARTMENT_HEAD';
-  const isEmployee = user?.role === 'EMPLOYEE';
   const canAllocate = isAdminOrManager || isDeptHead;
 
   // Search & Params
@@ -75,7 +72,7 @@ export const AllocationsDashboard = () => {
       setSearchParams({ page: '1' });
     }, 300);
     return () => clearTimeout(handler);
-  }, [search]);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps -- only typing resets the page
 
   // Fetch departments & categories
   const { data: departments } = useQuery({

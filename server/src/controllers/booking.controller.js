@@ -22,7 +22,7 @@ export const getBookingById = asyncHandler(async (req, res) => {
 export const createBooking = asyncHandler(async (req, res) => {
   const validated = createBookingSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const booking = await bookingService.createBooking(validated.data, req.user);
@@ -32,7 +32,7 @@ export const createBooking = asyncHandler(async (req, res) => {
 export const rescheduleBooking = asyncHandler(async (req, res) => {
   const validated = rescheduleBookingSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const booking = await bookingService.rescheduleBooking(req.params.id, validated.data, req.user);

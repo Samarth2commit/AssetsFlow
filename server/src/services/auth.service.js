@@ -128,7 +128,7 @@ class AuthService {
         accessToken,
         refreshToken,
       };
-    } catch (error) {
+    } catch {
       throw new ApiError(401, 'Invalid or expired refresh token');
     }
   }

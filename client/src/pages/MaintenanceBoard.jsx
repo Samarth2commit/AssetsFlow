@@ -366,7 +366,7 @@ export const MaintenanceBoard = () => {
                         >
                           {/* Card details */}
                           <div className="space-y-1">
-                            <div className="flex justify-between items-start gap-2">
+                            <div className="flex flex-wrap justify-between items-start gap-2">
                               <span className="asset-tag">
                                 {req.asset.assetTag}
                               </span>

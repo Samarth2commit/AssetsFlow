@@ -37,7 +37,7 @@ export const lookupAsset = asyncHandler(async (req, res) => {
 export const createAsset = asyncHandler(async (req, res) => {
   const validated = createAssetSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const asset = await assetService.createAsset(validated.data, req.user);
@@ -50,7 +50,7 @@ export const createAsset = asyncHandler(async (req, res) => {
 export const updateAsset = asyncHandler(async (req, res) => {
   const validated = updateAssetSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const asset = await assetService.updateAsset(req.params.id, validated.data, req.user);
@@ -71,7 +71,7 @@ export const duplicateAsset = asyncHandler(async (req, res) => {
 export const updateAssetStatus = asyncHandler(async (req, res) => {
   const validated = changeStatusSchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const asset = await assetService.updateAssetStatus(

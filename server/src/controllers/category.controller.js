@@ -31,7 +31,7 @@ export const getCategoryById = asyncHandler(async (req, res) => {
 export const createCategory = asyncHandler(async (req, res) => {
   const validated = createCategorySchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const category = await categoryService.createCategory(validated.data, req.user.uuid);
@@ -41,7 +41,7 @@ export const createCategory = asyncHandler(async (req, res) => {
 export const updateCategory = asyncHandler(async (req, res) => {
   const validated = updateCategorySchema.safeParse(req.body);
   if (!validated.success) {
-    throw new ApiError(400, 'Validation Error', validated.error.errors);
+    throw new ApiError(400, 'Validation Error', validated.error.issues);
   }
 
   const category = await categoryService.updateCategory(req.params.id, validated.data, req.user.uuid);
