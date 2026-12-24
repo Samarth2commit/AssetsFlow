@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { assetHealth, isRecentRepair } from './assetHealth.js';
 import { OPEN_ALLOCATION, overdueCutoff } from './assetState.js';
 
 /**
@@ -11,7 +12,7 @@ import { OPEN_ALLOCATION, overdueCutoff } from './assetState.js';
 const { sql, raw, join, empty } = Prisma;
 const OUT_OF_SERVICE = ['LOST', 'RETIRED', 'DISPOSED'];
 const RECORD_LIMIT = 200;
-export const RULES = { idleDays: 30, repairs: 3, warrantyDays: 60, lifeDays: 180 };
+export const RULES = { idleDays: 30, repairs: 3, warrantyDays: 60, lifeDays: 180, serviceDays: 90 };
 
 const todayIn = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
 const shift = (date, days) => new Date(new Date(date).getTime() + days * 86_400_000).toISOString().slice(0, 10);
@@ -118,11 +119,12 @@ const idleAssets = (ctx) => prisma.$queryRaw`
   ORDER BY 7 DESC, 2`;
 
 const daysToFix = sql`round(avg(extract(epoch FROM m."completedAt" - m."createdAt") / 86400) FILTER (WHERE m.status = 'RESOLVED'), 1)::float8 AS "daysToFix"`;
-const repairScope = (ctx) => sql`${assetScope(ctx)} AND m.status <> 'REJECTED' AND ${inPeriod(ctx, 'm."createdAt"')}`;
+// A ticket with a due date is a planned service, not a repair
+const repairScope = (ctx) => sql`${assetScope(ctx)} AND m.status <> 'REJECTED' AND m."dueDate" IS NULL AND ${inPeriod(ctx, 'm."createdAt"')}`;
 
 const repairsByAsset = (ctx) => prisma.$queryRaw`
   SELECT a.id, a."assetTag", a.name, c.name AS category, count(*)::int AS repairs,
-    (count(*) FILTER (WHERE m.status = 'RESOLVED'))::int AS finished, ${daysToFix}
+    (count(*) FILTER (WHERE m.status = 'RESOLVED'))::int AS finished, ${daysToFix}, sum(m."repairCost")::float8 AS cost
   FROM maintenance_requests m JOIN assets a ON a.id = m."assetId" JOIN categories c ON c.id = a."categoryId"
   WHERE ${repairScope(ctx)} GROUP BY a.id, c.name ORDER BY 5 DESC, 2`;
 
@@ -138,7 +140,7 @@ const attention = async (ctx) => {
       SELECT a.id, a."assetTag", a.name, c.name AS category, coalesce(d.name, 'No department') AS department, a.condition::text AS condition,
         a."warrantyExpiry"::date - ${ctx.today}::text::date AS warranty,
         CASE WHEN c."depreciationYears" > 0 THEN (a."acquisitionDate" + make_interval(years => c."depreciationYears"))::date END AS life,
-        (SELECT count(*)::int FROM maintenance_requests m WHERE m."assetId" = a.id AND m.status <> 'REJECTED'
+        (SELECT count(*)::int FROM maintenance_requests m WHERE m."assetId" = a.id AND m.status <> 'REJECTED' AND m."dueDate" IS NULL
           AND ${day(ctx, 'm."createdAt"')} > ${ctx.today}::text::date - 365) AS repairs
       FROM assets a JOIN categories c ON c.id = a."categoryId" LEFT JOIN departments d ON d.id = a."departmentId"
       WHERE ${assetScope(ctx)} AND a.status::text NOT IN (${oneOf(OUT_OF_SERVICE)}))
@@ -161,6 +163,37 @@ const attention = async (ctx) => {
       reasons: [...service, retire && (lifeLeft < 0 ? 'Past its expected life' : `Expected life ends in ${lifeLeft} days`)].filter(Boolean).join('; '),
     };
   });
+};
+
+/** One row for each asset a schedule covers */
+const upcomingService = (ctx) => prisma.$queryRaw`
+  SELECT a.id, s.id AS "scheduleId", to_char(s."nextDueDate", 'YYYY-MM-DD') AS due, s.title AS service, a."assetTag", a.name, c.name AS category,
+    coalesce(d.name, 'No department') AS department, initcap(s.priority::text) AS priority
+  FROM maintenance_schedules s JOIN assets a ON a.id = s."assetId" OR a."categoryId" = s."categoryId"
+  JOIN categories c ON c.id = a."categoryId" LEFT JOIN departments d ON d.id = a."departmentId"
+  WHERE s."isActive" AND s."nextDueDate" <= ${ctx.today}::text::date + ${RULES.serviceDays}::int
+    AND ${assetScope(ctx)} AND a.status::text NOT IN (${oneOf(OUT_OF_SERVICE)})
+  ORDER BY s."nextDueDate", s.title, a."assetTag"`;
+
+const healthScores = async (ctx) => {
+  const assets = await prisma.asset.findMany({
+    where: {
+      deletedAt: null, status: { notIn: OUT_OF_SERVICE }, categoryId: ctx.categoryId,
+      departmentId: ctx.departmentId === 'none' ? null : ctx.departmentId,
+    },
+    select: {
+      id: true, assetTag: true, name: true, status: true, condition: true, acquisitionDate: true, warrantyExpiry: true,
+      category: { select: { name: true, depreciationYears: true } }, department: { select: { name: true } },
+      maintenanceRequests: { where: { status: { not: 'REJECTED' }, dueDate: null }, select: { priority: true, createdAt: true } },
+    },
+  });
+  return assets.map(({ category, department, maintenanceRequests, ...a }) => {
+    const { score, suggestion, reasons, missing } = assetHealth({ ...a, lifeYears: category.depreciationYears, repairs: maintenanceRequests.filter(isRecentRepair()) });
+    return {
+      id: a.id, assetTag: a.assetTag, name: a.name, category: category.name, department: department?.name ?? 'No department',
+      score, suggestion, reasons: reasons.map((r) => r.reason).join('; '), missing: missing.join('; '),
+    };
+  }).filter((r) => r.suggestion !== 'Healthy').sort((a, b) => a.score - b.score || a.assetTag.localeCompare(b.assetTag));
 };
 
 const allocationsByDepartment = (ctx) => prisma.$queryRaw`
@@ -223,15 +256,23 @@ export const SECTIONS = {
   },
   'repairs-by-category': {
     title: 'Repairs by category', run: repairsByCategory, columns: [CATEGORY, c('repairs', 'Repairs', 'number'), c('finished', 'Finished', 'number'), c('assets', 'Assets', 'number'), c('perAsset', 'Repairs per asset', 'number'), c('daysToFix', 'Average days to fix', 'number')],
-    about: 'Problems reported in the period, leaving out declined ones. Days to fix run from the report to the finished repair.',
+    about: 'Problems reported in the period, leaving out declined ones and planned services. Days to fix run from the report to the finished repair.',
   },
   'repairs-by-asset': {
-    title: 'Repairs by asset', run: repairsByAsset, columns: [TAG, NAME, CATEGORY, c('repairs', 'Repairs', 'number'), c('finished', 'Finished', 'number'), c('daysToFix', 'Average days to fix', 'number')],
-    about: 'Assets with the most problems reported in the period, leaving out declined ones.',
+    title: 'Repairs by asset', run: repairsByAsset, columns: [TAG, NAME, CATEGORY, c('repairs', 'Repairs', 'number'), c('finished', 'Finished', 'number'), c('daysToFix', 'Average days to fix', 'number'), c('cost', 'Recorded cost', 'number')],
+    about: 'Assets with the most problems reported in the period, leaving out declined ones and planned services. Recorded cost adds up the repairs that have one.',
   },
   attention: {
     title: 'Due for service or near retirement', sheet: 'Service and retirement', run: attention, asOfToday: true, columns: [TAG, NAME, CATEGORY, DEPARTMENT, c('need', 'Needs'), c('reasons', 'Why'), c('endOfLife', 'Expected life ends', 'date')],
     about: `Service: poor or damaged condition, ${RULES.repairs} or more repairs in 12 months, or a warranty ending within ${RULES.warrantyDays} days. Retirement: the purchase date plus the category's expected life is past or within ${RULES.lifeDays} days.`,
+  },
+  health: {
+    title: 'Asset health', run: healthScores, asOfToday: true, columns: [TAG, NAME, CATEGORY, DEPARTMENT, c('score', 'Score', 'number'), c('suggestion', 'Suggestion'), c('reasons', 'Why'), c('missing', 'Not recorded')],
+    about: 'Assets that score below 75 out of 100. Points come off for age, condition, repairs in 12 months, critical repairs in 6 months and an ended warranty. Watch is 50 to 74, Plan replacement 30 to 49, Replace below 30.',
+  },
+  service: {
+    title: 'Upcoming service', run: upcomingService, asOfToday: true, columns: [c('due', 'Due', 'date'), c('service', 'Service'), TAG, NAME, CATEGORY, DEPARTMENT, c('priority', 'Priority')],
+    about: `The next planned service for each asset, for the next ${RULES.serviceDays} days.`,
   },
   allocations: {
     title: 'Allocations by department', run: allocationsByDepartment, columns: [DEPARTMENT, c('held', 'Held now', 'number'), c('people', 'People holding', 'number'), c('overdue', 'Overdue now', 'number'), c('given', 'Given out', 'number'), c('returned', 'Returned', 'number')],

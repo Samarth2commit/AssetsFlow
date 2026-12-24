@@ -16,11 +16,14 @@ export const assignTechnicianSchema = z.object({
 
 export const resolveMaintenanceSchema = z.object({
   resolutionNotes: z.string().trim().min(5, 'Resolution notes must be at least 5 characters long').max(1000),
+  // Left empty means "not known", which is different from 0
+  repairCost: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0, 'The cost cannot be negative').max(99_999_999).optional()),
 });
 
 export const updateMaintenanceStatusSchema = z.object({
   status: maintenanceStatusSchema,
   technicianId: assignTechnicianSchema.shape.technicianId.optional(),
   resolutionNotes: resolveMaintenanceSchema.shape.resolutionNotes.optional(),
+  repairCost: resolveMaintenanceSchema.shape.repairCost,
   rejectedReason: z.string().trim().max(500).nullable().optional(),
 });

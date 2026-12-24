@@ -25,6 +25,9 @@ export const timeAgo = (value) => {
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** "Every 3 months" */
+export const every = ({ intervalCount, intervalUnit }) => (intervalCount === 1 ? `Every ${intervalUnit.toLowerCase()}` : `Every ${intervalCount} ${intervalUnit.toLowerCase()}s`);
+
 /** UNDER_MAINTENANCE becomes "Under maintenance" */
 export const humanize = (value) => {
   const words = String(value ?? '').replace(/_/g, ' ').toLowerCase();

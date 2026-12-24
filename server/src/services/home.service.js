@@ -1,8 +1,10 @@
 import prisma from '../config/db.js';
+import { upcomingService } from './schedule.service.js';
 import { IN_REPAIR, OPEN_ALLOCATION, overdueCutoff } from './assetState.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const UPCOMING_DAYS = 7;
+const SERVICE_DAYS = 14;
 const LIST_LIMIT = 25;
 
 const MANAGERS = ['ADMIN', 'ASSET_MANAGER'];
@@ -125,7 +127,7 @@ const getOversight = async (today) => {
       SELECT w AS week,
         (SELECT count(*)::int FROM allocations WHERE "deletedAt" IS NULL AND "allocatedDate" >= w AND "allocatedDate" < w + interval '7 days') AS allocated,
         (SELECT count(*)::int FROM allocations WHERE "deletedAt" IS NULL AND "returnedDate" >= w AND "returnedDate" < w + interval '7 days') AS returned,
-        (SELECT count(*)::int FROM maintenance_requests WHERE "createdAt" >= w AND "createdAt" < w + interval '7 days') AS repairs
+        (SELECT count(*)::int FROM maintenance_requests WHERE "dueDate" IS NULL AND "createdAt" >= w AND "createdAt" < w + interval '7 days') AS repairs
       FROM generate_series(
         date_trunc('week', now() AT TIME ZONE 'UTC') - ${WEEKS - 1}::int * interval '7 days',
         date_trunc('week', now() AT TIME ZONE 'UTC'), interval '7 days') AS w ORDER BY w`,
@@ -161,7 +163,7 @@ export const getHome = async (user) => {
 
   const [
     available, allocated, maintenanceToday, activeBookings, pendingTransfers, upcomingReturns, overdueReturns,
-    overdue, upcoming, inRepair, inRepairCount, queue, bookings, statuses, mine, oversight,
+    overdue, upcoming, inRepair, inRepairCount, queue, bookings, statuses, mine, oversight, service,
   ] = await Promise.all([
     isEmployee ? null : prisma.asset.count({ where: { ...assetWhere, status: 'AVAILABLE' } }),
     prisma.asset.count({ where: { ...assetWhere, status: 'ALLOCATED' } }),
@@ -194,6 +196,7 @@ export const getHome = async (user) => {
     isEmployee ? null : getStatusBreakdown(assetWhere),
     isEmployee ? getMine(user) : null,
     user.role === 'ADMIN' ? getOversight(today) : null,
+    MANAGERS.includes(user.role) ? upcomingService(new Date(today.getTime() + SERVICE_DAYS * DAY)) : null,
   ]);
 
   const due = (a) => ({
@@ -213,6 +216,7 @@ export const getHome = async (user) => {
     ...(statuses && { statuses }),
     ...(mine && { mine }),
     ...(oversight && { oversight }),
+    ...(service && { service: service.map((s) => ({ id: s.id, title: s.title, asset: s.asset, category: s.category, assetCount: s.assetCount, dueDate: s.nextDueDate, daysUntilDue: daysBetween(today, s.nextDueDate) })) }),
     overdue: overdue.map(due),
     upcoming: upcoming.map(due),
     inRepair: {

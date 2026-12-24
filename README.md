@@ -17,6 +17,7 @@
 - [Architecture Overview](#architecture-overview)
 - [Tech Stack](#tech-stack)
 - [Getting Started (Step-by-Step)](#getting-started-step-by-step)
+- [Scanning on a Real Phone](#scanning-on-a-real-phone)
 - [Demo Login Accounts](#demo-login-accounts)
 - [Project Structure](#project-structure)
 - [Testing & Production Build](#testing--production-build)
@@ -32,6 +33,10 @@
 - **Allocations, Transfers & Returns:** Assign assets to employees, submit and approve peer/department transfer requests, inspect returns with photo proof, and view an immutable allocation timeline.
 - **Shared Resource Booking:** Book rooms, shared equipment and bookable assets on a week or month calendar. Drag to create or move a booking, or use the form. Clashes are refused on the server and the next free time is suggested.
 - **Maintenance Board:** Track repair tickets through every stage (`PENDING` → `APPROVED` → `TECHNICIAN_ASSIGNED` → `IN_PROGRESS` → `RESOLVED`) with priority levels and resolution notes.
+- **QR Scanning:** Scan a label with a phone or laptop camera, or type its tag, to open the asset with the actions you may take. Audit mode checks assets one after another, shows progress and warns about anything outside the audit. See [Scanning on a Real Phone](#scanning-on-a-real-phone).
+- **Planned Service:** Set a service for one asset or a whole category, with an interval, priority and instructions. A daily job makes a ticket for each asset when it is due, never twice for the same date.
+- **Asset Health Score:** A 0 to 100 score from fixed rules, with a suggestion (Healthy, Watch, Plan replacement or Replace) and the reason for every point taken off. Missing facts are listed, not guessed.
+- **Onboarding and Offboarding:** Kits describe the equipment for a role. Joining suggests free assets and allocates them together. Leaving tracks every asset, booking and open request until it is settled.
 - **Physical Audits & Real-Time Alerts:** Run scheduled physical audit cycles (`VERIFIED`, `MISSING`, `DAMAGED`) with discrepancy reports, live **Socket.IO** push notifications, a full system activity trail (with old/new JSON diffs), and automated **cron jobs** for overdue return alerts and upcoming booking reminders.
 
 - **A Home Page for Every Role:** Employees see what they hold and what needs their attention; department heads, asset managers and admins see their approvals, overdue items and repairs.
@@ -49,7 +54,7 @@ Authentication uses short-lived **JWT access tokens** paired with **HTTP-only re
 | Role | Key Capabilities |
 |---|---|
 | **Admin** | Full access: organization setup, departments, categories, user roles, all assets, audits, and system-wide activity logs |
-| **Asset Manager** | Register/edit/duplicate assets, manage allocations, approve returns/transfers, manage resources, maintenance, and audits |
+| **Asset Manager** | Register/edit/duplicate assets, manage allocations, approve returns/transfers, manage resources, maintenance, and audits, plan service, and onboard or offboard people |
 | **Department Head** | View and allocate assets scoped to their own department, approve department transfer requests, and see reports for that department |
 | **Employee** | View assigned assets, request transfers/returns, book shared resources, and raise maintenance tickets |
 
@@ -80,7 +85,7 @@ flowchart LR
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 19, Vite 6, Tailwind CSS, React Router 7, TanStack React Query, React Hook Form, Zod, Axios, Socket.IO Client, Lucide Icons |
+| **Frontend** | React 19, Vite 6, Tailwind CSS, React Router 7, TanStack React Query, React Hook Form, Zod, Axios, Socket.IO Client, Lucide Icons, jsQR (reads QR codes where the browser cannot) |
 | **Backend** | Node.js (ESM), Express, Prisma ORM, PostgreSQL, Socket.IO, JWT, bcryptjs, Helmet, express-rate-limit, Multer, QRCode, node-cron, Zod |
 | **DevOps & Quality** | Docker Compose (PostgreSQL 16), GitHub Actions CI, Node Built-in Test Runner (`node:test`) |
 
@@ -182,6 +187,43 @@ Open **http://localhost:5173** in your browser. You can also verify the backend 
 
 ---
 
+## Scanning on a Real Phone
+
+Browsers only allow the camera on `localhost` or a secure (https) address. Typing a tag always works. To try the camera on a phone, start the API as usual and pick one:
+
+**Any phone on the same Wi-Fi**
+
+```bash
+cd client
+npm run dev:phone
+```
+
+Open the `Network` address it prints, for example `https://192.168.1.20:5173`. The certificate is made on your computer, so the phone shows a warning once: choose to continue. If the page does not open, allow Node.js through your computer's firewall for private networks.
+
+**Android with a USB cable**
+
+1. Turn on USB debugging on the phone and connect it.
+2. Run `npm run dev`, then open `chrome://inspect` in Chrome on the computer and choose **Port forwarding**. Add `5173` to `localhost:5173`, and `5000` to `localhost:5000`.
+3. Open `http://localhost:5173` in Chrome on the phone.
+
+Print a label from an asset's page, or show its QR code on another screen. A deployed AssetFlow needs https for scanning.
+
+### How the Health Score Works
+
+Every asset starts at 100. The rules are in one function, `server/src/services/assetHealth.js`.
+
+| Fact | Points taken off |
+|---|---|
+| Age against the expected life of its category | None for the first half, rising to 30 at the end of its life and 40 at most |
+| Condition | Fair 10, Poor 25, Damaged 35 |
+| Repairs reported in 12 months | 6 each, 24 at most |
+| Critical repairs in 6 months | 10 more each, 20 at most |
+| Warranty has ended | 5 |
+
+75 and above is Healthy, 50 to 74 Watch, 30 to 49 Plan replacement, and below 30 Replace. Planned services and declined reports do not count. Repair cost is shown next to the score but does not change it.
+
+---
+
 ## Demo Login Accounts
 
 Running `npm run db:seed` creates sample departments, categories, 3 sample assets (`AF-0001` to `AF-0003`), and 4 ready-to-use accounts—one for every role:
@@ -195,7 +237,7 @@ Running `npm run db:seed` creates sample departments, categories, 3 sample asset
 
 ### A Year of Demo Data (Optional)
 
-To see the reports with something in them, add about 150 assets, 40 people, 6 departments and 12 months of allocations, bookings, repairs and audits:
+To see the reports with something in them, add about 150 assets, 40 people, 6 departments and 12 months of allocations, bookings, repairs and audits, with planned services, two kits and one person leaving:
 
 ```bash
 cd server
@@ -275,7 +317,7 @@ psql -U postgres -c "CREATE DATABASE assetflow_test;"
 
 ## API Documentation
 
-All 15 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, `/api/reports`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
+All 19 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, `/api/reports`, `/api/schedules`, `/api/kits`, `/api/onboarding`, `/api/offboarding`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 

@@ -1,3 +1,4 @@
+import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { cancelAssetBookings } from './assetBooking.js';
 
@@ -27,6 +28,17 @@ export const lockAsset = async (tx, assetId) => {
   const asset = await tx.asset.findUnique({ where: { id: assetId } });
   if (!asset) throw new ApiError(404, 'Asset not found');
   return asset;
+};
+
+/** Printed codes hold the asset's qrCode value. A tag can be typed in full or as its number. */
+export const findByCode = (code) => {
+  const text = code.trim();
+  const number = /^(?:af)?[\s-]*(\d{1,9})$/i.exec(text)?.[1];
+  // Matching without case treats % and _ as wildcards unless they are escaped
+  const equals = (value) => ({ equals: value.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' });
+  return prisma.asset.findFirst({
+    where: { deletedAt: null, OR: [{ qrCode: equals(text) }, { assetTag: equals(number ? `AF-${String(Number(number)).padStart(4, '0')}` : text) }] },
+  });
 };
 
 export const findOpenAllocation = (tx, assetId) =>

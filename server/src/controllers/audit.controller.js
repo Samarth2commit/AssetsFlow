@@ -1,3 +1,4 @@
+import { scanSchema } from '../validators/operations.validator.js';
 import * as auditService from '../services/audit.service.js';
 import { createAuditCycleSchema, assignAuditorsSchema, updateAuditItemSchema } from '../validators/audit.validator.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -67,6 +68,11 @@ export const getItemsForCycle = asyncHandler(async (req, res) => {
     success: true,
     data: items,
   });
+});
+
+export const scanItem = asyncHandler(async (req, res) => {
+  const { code } = scanSchema.parse(req.body);
+  res.status(200).json({ success: true, data: await auditService.scanAuditItem(req.params.id, code, req.user) });
 });
 
 export const updateAuditVerificationItem = asyncHandler(async (req, res) => {

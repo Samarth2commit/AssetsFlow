@@ -3,15 +3,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../../services/format';
 import { useToast } from '../../contexts/ToastContext';
 
-/** One save for the organisation screens: message, refresh, and an error the person can act on. */
-export const useSave = (mutationFn, message, onDone) => {
+const ORGANISATION = ['departments', 'categories', 'employees', 'lookup', 'home'];
+
+/** One save: message, refresh, and an error the person can act on. No message is shown when it is empty. */
+export const useSave = (mutationFn, message, onDone, refresh = ORGANISATION) => {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: (res, input) => { addToast(typeof message === 'function' ? message(input) : message, 'success'); onDone?.(res); },
+    onSuccess: (res, input) => {
+      const text = typeof message === 'function' ? message(input, res) : message;
+      if (text) addToast(text, 'success');
+      onDone?.(res);
+    },
     onError: (e) => addToast(errorMessage(e, 'That did not save. Try again.'), 'error'),
-    onSettled: () => ['departments', 'categories', 'employees', 'lookup', 'home'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+    onSettled: () => refresh.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   });
 };
 

@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import prisma from '../config/db.js';
 import { overdueCutoff } from '../services/assetState.js';
 import { syncBookingStatuses } from '../services/booking.service.js';
+import { createDueTickets } from '../services/schedule.service.js';
 
 export const flagOverdueAllocations = async () => {
   // Find ACTIVE allocations where expectedReturnDate is in the past
@@ -122,13 +123,16 @@ const run = (name, job) => async () => {
 export const initScheduler = () => {
   const overdue = run('Overdue check', flagOverdueAllocations);
   const statuses = run('Booking status update', syncBookingStatuses);
+  const service = run('Planned service', () => createDueTickets());
 
   cron.schedule('0 * * * *', overdue); // hourly
+  cron.schedule('5 0 * * *', service, { timezone: 'UTC' }); // daily, just after the date changes
   cron.schedule('* * * * *', statuses); // every minute
   cron.schedule('*/5 * * * *', run('Booking reminders', sendBookingReminders));
 
   // Catch up on anything missed while the server was off
   overdue();
   statuses();
-  console.log('[Scheduler] Overdue, booking status and reminder jobs started.');
+  service();
+  console.log('[Scheduler] Overdue, booking and planned service jobs started.');
 };

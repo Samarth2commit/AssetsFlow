@@ -17,6 +17,10 @@ import AllocationHistory from '../pages/AllocationHistory';
 import ResourceBooking from '../pages/ResourceBooking';
 import MaintenanceBoard from '../pages/MaintenanceBoard';
 import AuditDirectory from '../pages/AuditDirectory';
+import AuditScan from '../pages/AuditScan';
+import Onboarding from '../pages/Onboarding';
+import Scan from '../pages/Scan';
+import ServiceSchedules from '../pages/ServiceSchedules';
 import ActivityTrail from '../pages/ActivityTrail';
 import AppShell from '../layouts/AppShell';
 import PrivateRoute from './PrivateRoute';
@@ -59,6 +63,10 @@ export const AppRoutes = () => {
         <Route path="/resource-booking" element={<ResourceBooking />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/maintenance" element={<MaintenanceBoard />} />
+        <Route path="/maintenance/schedules" element={<PrivateRoute allowedRoles={['ADMIN', 'ASSET_MANAGER']}><ServiceSchedules /></PrivateRoute>} />
+        <Route path="/onboarding" element={<PrivateRoute allowedRoles={['ADMIN', 'ASSET_MANAGER']}><Onboarding /></PrivateRoute>} />
+        <Route path="/scan" element={<Scan />} />
+        <Route path="/audits/:id/scan" element={<AuditScan />} />
         <Route path="/audits" element={<AuditDirectory />}>
           {/* Opened from notifications. AuditDirectory reads these from the URL. */}
           <Route path=":id" element={null} />

@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import Page from '../layouts/Page';
 import { Button, Card, ErrorState, Skeleton, SkeletonRows } from '../components/ui';
 import { ApprovalQueue } from '../components/home/ApprovalQueue';
-import { BookingsList, DueBackList, InRepairList, MyAssets, MyRequests, OverdueList } from '../components/home/AssetLists';
+import { BookingsList, DueBackList, InRepairList, MyAssets, MyRequests, OverdueList, ServiceList } from '../components/home/AssetLists';
 import { FigureStrip } from '../components/home/FigureStrip';
 import { Exceptions, Trends } from '../components/home/Oversight';
 import { StatusBreakdown } from '../components/home/StatusBreakdown';
@@ -41,6 +41,7 @@ const TeamHome = ({ data }) => {
           <OverdueList items={data.overdue} total={data.figures.overdueReturns} />
           {!data.oversight && breakdown}
           <DueBackList items={data.upcoming} total={data.figures.upcomingReturns} />
+          {data.service && <ServiceList services={data.service} />}
           <BookingsList bookings={data.bookings} showPerson />
         </>
       )}

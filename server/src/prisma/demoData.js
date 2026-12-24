@@ -86,7 +86,8 @@ export const buildDemo = ({ now, departments, categories, actors, accounts = new
   const dateOnly = (d) => new Date(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   const YEAR = Math.round((today - start) / DAY);
 
-  const out = { people: [], assets: [], resources: [], allocations: [], allocationEvents: [], transfers: [], returns: [], repairs: [], statusHistory: [], bookings: [], audits: [], auditors: [], auditItems: [] };
+  const out = { people: [], assets: [], resources: [], allocations: [], allocationEvents: [], transfers: [], returns: [], repairs: [], statusHistory: [], bookings: [], audits: [], auditors: [], auditItems: [], schedules: [], services: [], kits: [], kitItems: [], offboardings: [], offboardingItems: [] };
+  const extra = randomFrom(2026); // separate, so these records do not change the ones above
 
   let n = 0;
   for (const d of DEPARTMENTS) {
@@ -111,6 +112,8 @@ export const buildDemo = ({ now, departments, categories, actors, accounts = new
       approvedById: status === 'PENDING' ? null : actors.manager,
       technicianId: ['TECHNICIAN_ASSIGNED', 'IN_PROGRESS', 'RESOLVED'].includes(status) ? pick(technicians).uuid : null,
       completedAt: status === 'RESOLVED' ? done : null,
+      // Some costs were never written down, as in real life
+      repairCost: status === 'RESOLVED' && extra() < 0.75 ? Math.round(asset.acquisitionCost * (0.02 + extra() * 0.16)) : null,
       resolutionNotes: status === 'RESOLVED' ? pick(['Replaced the faulty part and tested it', 'Cleaned, adjusted and tested', 'Fixed by the vendor under warranty', 'Updated the firmware and settings']) : null,
     });
     return { createdAt, done, status };
@@ -281,5 +284,51 @@ export const buildDemo = ({ now, departments, categories, actors, accounts = new
     history(lost, 'AVAILABLE', 'LOST', busyLater ? daysAgo(1) : at, 'Not found during an audit');
     if (!busyLater) Object.assign(out.auditItems.find((x) => x.assetId === lost.id && x.auditCycleId === out.audits[2].id), { status: 'MISSING', remarks: 'Not at its desk or in the store room' });
   }
+
+  // Planned service, with the visits already made in the past year
+  const inService = (a) => !['RETIRED', 'DISPOSED', 'LOST'].includes(a.status);
+  const monthsFrom = (date, months) => dateOnly(new Date(date.getFullYear(), date.getMonth() + months, date.getDate()));
+  const SERVICES = [
+    ['Printer cleaning and test print', 'Printers & Scanners', 3, 6, 'MEDIUM', 'Clean the rollers, check the toner and print a test page.'],
+    ['Firmware and dust check', 'Networking', 6, 12, 'HIGH', 'Install the latest firmware, then clear dust from the vents.'],
+    ['Lens and lamp check', 'Cameras & Projectors', 6, 38, 'LOW', 'Clean the lens and check the lamp hours.'],
+    ['Chair and desk safety check', 'Office Chairs & Furniture', 12, 67, 'LOW', 'Check the gas lift, castors and bolts.'],
+  ];
+  SERVICES.forEach(([title, category, every, inDays, priority, instructions]) => {
+    const id = demoId(`schedule ${title}`);
+    const due = daysAgo(-inDays, 0);
+    out.schedules.push({ id, title, instructions, assetId: null, categoryId: categories[category], intervalCount: every, intervalUnit: 'MONTH', startDate: monthsFrom(due, -12), nextDueDate: dateOnly(due), priority, isActive: true, createdById: actors.manager, createdAt: start });
+    for (let back = every; back < 12; back += every) {
+      const dueDate = monthsFrom(due, -back);
+      out.assets.filter((a) => a.categoryId === categories[category] && inService(a) && a.createdAt < dueDate).forEach((a) => {
+        const ticket = demoId(`service ${title} ${a.id} ${back}`);
+        out.services.push({
+          id: ticket, uuid: ticket, assetId: a.id, raisedById: actors.manager, approvedById: actors.manager, technicianId: technicians[Math.floor(extra() * technicians.length)].uuid, scheduleId: id, dueDate, priority,
+          description: `Planned service: ${title}\n${instructions}`, status: 'RESOLVED', createdAt: dueDate, completedAt: past(new Date(dueDate.getTime() + (1 + extra() * 6) * DAY)), resolutionNotes: 'Serviced and tested', repairCost: Math.round(10 + extra() * 40),
+        });
+      });
+    }
+  });
+
+  const KITS = [
+    ['New developer', 'Everything an engineer needs on the first day', [['Laptops & Workstations', 1], ['Monitors & Displays', 2], ['Office Chairs & Furniture', 1]]],
+    ['Sales starter', 'For people who travel to customers', [['Laptops & Workstations', 1], ['Phones & Tablets', 1]]],
+  ];
+  KITS.forEach(([name, description, items]) => {
+    const kitId = demoId(`kit ${name}`);
+    out.kits.push({ id: kitId, name, description });
+    items.forEach(([category, quantity]) => out.kitItems.push({ id: demoId(`kit ${name} ${category}`), kitId, categoryId: categories[category], quantity }));
+  });
+
+  // One person is leaving, and has handed back some of what they held
+  const startedAt = daysAgo(9, 10);
+  const heldThen = (p) => out.allocations.filter((a) => a.employeeId === p.uuid && a.allocatedDate < startedAt && (!a.returnedDate || a.returnedDate > startedAt));
+  const leaver = out.people.filter((p) => !p.isHead && p.code !== 'IT')
+    .map((p) => ({ ...p, held: heldThen(p) }))
+    .map((p) => ({ ...p, rank: (p.held.some((a) => a.returnedDate) ? 10 : 0) + (p.held.some((a) => !a.returnedDate) ? 10 : 0) + p.held.length }))
+    .sort((a, b) => b.rank - a.rank)[0];
+  const offboardingId = demoId('offboarding');
+  out.offboardings.push({ id: offboardingId, employeeId: leaver.uuid, startedById: actors.manager, lastDay: dateOnly(daysAgo(-5)), createdAt: startedAt });
+  leaver.held.forEach((a) => out.offboardingItems.push({ offboardingId, allocationId: a.id }));
   return out;
 };

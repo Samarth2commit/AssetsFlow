@@ -8,47 +8,50 @@ datasource db {
 }
 
 model User {
-  id                       Int                  @id @default(autoincrement())
-  uuid                     String               @unique @default(uuid())
+  id                       Int                   @id @default(autoincrement())
+  uuid                     String                @unique @default(uuid())
   name                     String
-  email                    String               @unique
+  email                    String                @unique
   password                 String
-  role                     Role                 @default(EMPLOYEE)
+  role                     Role                  @default(EMPLOYEE)
   departmentId             String?
-  status                   UserStatus           @default(ACTIVE)
-  createdAt                DateTime             @default(now())
-  updatedAt                DateTime             @updatedAt
-  allocationEventsActed    AllocationEvent[]    @relation("AllocationEventActor")
-  allocationsAsAllocatedBy Allocation[]         @relation("AllocatedBy")
-  allocationsAsEmployee    Allocation[]         @relation("EmployeeAllocations")
-  uploadedDocuments        AssetDocument[]      @relation("DocumentUploader")
-  statusChanges            AssetStatusHistory[] @relation("StatusChanger")
-  allocatedAssets          Asset[]              @relation("AssetAllocation")
-  createdAssets            Asset[]              @relation("AssetCreator")
+  status                   UserStatus            @default(ACTIVE)
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  allocationEventsActed    AllocationEvent[]     @relation("AllocationEventActor")
+  allocationsAsAllocatedBy Allocation[]          @relation("AllocatedBy")
+  allocationsAsEmployee    Allocation[]          @relation("EmployeeAllocations")
+  uploadedDocuments        AssetDocument[]       @relation("DocumentUploader")
+  statusChanges            AssetStatusHistory[]  @relation("StatusChanger")
+  allocatedAssets          Asset[]               @relation("AssetAllocation")
+  createdAssets            Asset[]               @relation("AssetCreator")
   auditLogs                AuditLog[]
-  createdDepartments       Department[]         @relation("DepartmentCreator")
-  headedDepartment         Department?          @relation("DepartmentHead")
-  notifications            Notification[]       @relation("UserNotifications")
-  bookingsAsEmployee       Booking[]            @relation("EmployeeBookings")
-  bookingsAsCreator        Booking[]            @relation("BookingCreator")
-  maintenanceAsRaisedBy    MaintenanceRequest[] @relation("MaintenanceRaisedBy")
-  maintenanceAsApprovedBy  MaintenanceRequest[] @relation("MaintenanceApprovedBy")
-  maintenanceAsTechnician  MaintenanceRequest[] @relation("MaintenanceTechnician")
-  returnsRequested         ReturnRequest[]      @relation("ReturnRequester")
-  returnsReviewed          ReturnRequest[]      @relation("ReturnReviewer")
-  transfersApproved        TransferRequest[]    @relation("TransferApprover")
-  transfersAsCurrentHolder TransferRequest[]    @relation("TransferCurrentHolder")
-  transfersAsNewHolder     TransferRequest[]    @relation("TransferNewHolder")
-  transfersRequested       TransferRequest[]    @relation("TransferRequester")
-  transfersTargeted        TransferRequest[]    @relation("TransferTarget")
-  department               Department?          @relation("DepartmentEmployees", fields: [departmentId], references: [id])
-  auditCyclesCreated       AuditCycle[]         @relation("AuditCycleCreator")
-  auditCyclesClosed        AuditCycle[]         @relation("AuditCycleCloser")
-  auditorAssignments       AuditAssignment[]    @relation("AuditorAssignments")
-  assignedAudits           AuditAssignment[]    @relation("AuditCycleAssigner")
-  verifiedAuditItems       AuditItem[]          @relation("AuditItemVerifier")
-  activityLogs             ActivityLog[]        @relation("UserActivityLogs")
-  sessionVersion           Int                  @default(0) // raised to end every session
+  createdDepartments       Department[]          @relation("DepartmentCreator")
+  headedDepartment         Department?           @relation("DepartmentHead")
+  notifications            Notification[]        @relation("UserNotifications")
+  bookingsAsEmployee       Booking[]             @relation("EmployeeBookings")
+  bookingsAsCreator        Booking[]             @relation("BookingCreator")
+  maintenanceAsRaisedBy    MaintenanceRequest[]  @relation("MaintenanceRaisedBy")
+  maintenanceAsApprovedBy  MaintenanceRequest[]  @relation("MaintenanceApprovedBy")
+  maintenanceAsTechnician  MaintenanceRequest[]  @relation("MaintenanceTechnician")
+  returnsRequested         ReturnRequest[]       @relation("ReturnRequester")
+  returnsReviewed          ReturnRequest[]       @relation("ReturnReviewer")
+  transfersApproved        TransferRequest[]     @relation("TransferApprover")
+  transfersAsCurrentHolder TransferRequest[]     @relation("TransferCurrentHolder")
+  transfersAsNewHolder     TransferRequest[]     @relation("TransferNewHolder")
+  transfersRequested       TransferRequest[]     @relation("TransferRequester")
+  transfersTargeted        TransferRequest[]     @relation("TransferTarget")
+  department               Department?           @relation("DepartmentEmployees", fields: [departmentId], references: [id])
+  auditCyclesCreated       AuditCycle[]          @relation("AuditCycleCreator")
+  auditCyclesClosed        AuditCycle[]          @relation("AuditCycleCloser")
+  auditorAssignments       AuditAssignment[]     @relation("AuditorAssignments")
+  assignedAudits           AuditAssignment[]     @relation("AuditCycleAssigner")
+  verifiedAuditItems       AuditItem[]           @relation("AuditItemVerifier")
+  activityLogs             ActivityLog[]         @relation("UserActivityLogs")
+  sessionVersion           Int                   @default(0) // raised to end every session
+  schedulesCreated         MaintenanceSchedule[]
+  offboardings             Offboarding[]         @relation("OffboardingEmployee")
+  offboardingsStarted      Offboarding[]         @relation("OffboardingStarter")
   passwordResetTokens      PasswordResetToken[]
 
   @@map("users")
@@ -94,14 +97,16 @@ model Department {
 }
 
 model Category {
-  id                String     @id @default(uuid())
-  name              String     @unique
+  id                String                @id @default(uuid())
+  name              String                @unique
   description       String?
-  warrantyMonths    Int        @default(0)
-  depreciationYears Int        @default(0)
-  status            UserStatus @default(ACTIVE)
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  warrantyMonths    Int                   @default(0)
+  depreciationYears Int                   @default(0)
+  status            UserStatus            @default(ACTIVE)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  schedules         MaintenanceSchedule[]
+  kitItems          KitItem[]
   assets            Asset[]
 
   @@map("categories")
@@ -121,41 +126,42 @@ model AuditLog {
 }
 
 model Asset {
-  id               String               @id @default(uuid())
-  assetTag         String               @unique
-  name             String
-  categoryId       String
-  departmentId     String?
-  serialNumber     String?              @unique
-  qrCode           String               @unique
-  acquisitionDate  DateTime?
-  acquisitionCost  Decimal?             @db.Decimal(12, 2)
-  manufacturer     String?
-  vendor           String?
-  condition        AssetCondition       @default(NEW)
-  location         String?
-  isBookable       Boolean              @default(false)
-  warrantyExpiry   DateTime?
-  status           AssetStatus          @default(AVAILABLE)
-  remarks          String?
-  createdBy        String
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-  deletedAt        DateTime?
-  allocatedToId    String?
-  allocationEvents AllocationEvent[]
-  allocations      Allocation[]
-  documents        AssetDocument[]
-  statusHistory    AssetStatusHistory[]
-  allocatedTo      User?                @relation("AssetAllocation", fields: [allocatedToId], references: [uuid])
-  category         Category             @relation(fields: [categoryId], references: [id])
-  creator          User                 @relation("AssetCreator", fields: [createdBy], references: [uuid])
-  department       Department?          @relation(fields: [departmentId], references: [id])
-  returns          ReturnRequest[]
-  transfers        TransferRequest[]
+  id                  String                @id @default(uuid())
+  assetTag            String                @unique
+  name                String
+  categoryId          String
+  departmentId        String?
+  serialNumber        String?               @unique
+  qrCode              String                @unique
+  acquisitionDate     DateTime?
+  acquisitionCost     Decimal?              @db.Decimal(12, 2)
+  manufacturer        String?
+  vendor              String?
+  condition           AssetCondition        @default(NEW)
+  location            String?
+  isBookable          Boolean               @default(false)
+  warrantyExpiry      DateTime?
+  status              AssetStatus           @default(AVAILABLE)
+  remarks             String?
+  createdBy           String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  deletedAt           DateTime?
+  allocatedToId       String?
+  allocationEvents    AllocationEvent[]
+  allocations         Allocation[]
+  documents           AssetDocument[]
+  statusHistory       AssetStatusHistory[]
+  allocatedTo         User?                 @relation("AssetAllocation", fields: [allocatedToId], references: [uuid])
+  category            Category              @relation(fields: [categoryId], references: [id])
+  creator             User                  @relation("AssetCreator", fields: [createdBy], references: [uuid])
+  department          Department?           @relation(fields: [departmentId], references: [id])
+  returns             ReturnRequest[]
+  transfers           TransferRequest[]
   maintenanceRequests MaintenanceRequest[]
-  auditItems       AuditItem[]
-  resource         Resource? // set once the asset has been bookable
+  schedules           MaintenanceSchedule[]
+  auditItems          AuditItem[]
+  resource            Resource? // set once the asset has been bookable
 
   @@map("assets")
 }
@@ -210,6 +216,7 @@ model Allocation {
   department            Department        @relation(fields: [departmentId], references: [id])
   employee              User              @relation("EmployeeAllocations", fields: [employeeId], references: [uuid])
   returns               ReturnRequest[]
+  offboardingItems      OffboardingItem[]
   transfers             TransferRequest[]
 
   @@index([assetId, allocatedDate])
@@ -418,25 +425,30 @@ model Booking {
 }
 
 model MaintenanceRequest {
-  id              String              @id @default(uuid())
-  uuid            String              @unique @default(uuid())
+  id              String               @id @default(uuid())
+  uuid            String               @unique @default(uuid())
   assetId         String
-  asset           Asset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  asset           Asset                @relation(fields: [assetId], references: [id], onDelete: Cascade)
   raisedById      String
-  raisedBy        User                @relation("MaintenanceRaisedBy", fields: [raisedById], references: [uuid])
+  raisedBy        User                 @relation("MaintenanceRaisedBy", fields: [raisedById], references: [uuid])
   approvedById    String?
-  approvedBy      User?               @relation("MaintenanceApprovedBy", fields: [approvedById], references: [uuid])
+  approvedBy      User?                @relation("MaintenanceApprovedBy", fields: [approvedById], references: [uuid])
   technicianId    String?
-  technician      User?               @relation("MaintenanceTechnician", fields: [technicianId], references: [uuid])
-  priority        MaintenancePriority @default(MEDIUM)
+  technician      User?                @relation("MaintenanceTechnician", fields: [technicianId], references: [uuid])
+  priority        MaintenancePriority  @default(MEDIUM)
   description     String
   photo           String?
-  status          MaintenanceStatus   @default(PENDING)
+  status          MaintenanceStatus    @default(PENDING)
   resolutionNotes String?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  repairCost      Decimal?             @db.Decimal(12, 2)
+  scheduleId      String? // set when a service schedule made this ticket
+  schedule        MaintenanceSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  dueDate         DateTime?            @db.Date
   completedAt     DateTime?
 
+  @@unique([scheduleId, assetId, dueDate])
   @@index([assetId, createdAt])
   @@map("maintenance_requests")
 }
@@ -558,4 +570,83 @@ enum AuditItemStatus {
   NOT_VERIFIED
 }
 
+enum IntervalUnit {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
 
+/// For one asset or a whole category. The database allows exactly one of the two.
+model MaintenanceSchedule {
+  id            String               @id @default(uuid())
+  title         String
+  instructions  String?
+  assetId       String?
+  asset         Asset?               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  categoryId    String?
+  category      Category?            @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  intervalCount Int
+  intervalUnit  IntervalUnit
+  startDate     DateTime             @db.Date // due dates are counted from here
+  nextDueDate   DateTime             @db.Date
+  priority      MaintenancePriority  @default(MEDIUM)
+  isActive      Boolean              @default(true)
+  createdById   String
+  createdBy     User                 @relation(fields: [createdById], references: [uuid])
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  requests      MaintenanceRequest[]
+
+  @@index([isActive, nextDueDate])
+  @@map("maintenance_schedules")
+}
+
+model Kit {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  items       KitItem[]
+
+  @@map("kits")
+}
+
+model KitItem {
+  id         String   @id @default(uuid())
+  kitId      String
+  kit        Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  quantity   Int
+
+  @@unique([kitId, categoryId])
+  @@map("kit_items")
+}
+
+/// A person who is leaving. The database allows one open record for each person.
+model Offboarding {
+  id          String            @id @default(uuid())
+  employeeId  String
+  employee    User              @relation("OffboardingEmployee", fields: [employeeId], references: [uuid], onDelete: Cascade)
+  startedById String
+  startedBy   User              @relation("OffboardingStarter", fields: [startedById], references: [uuid])
+  lastDay     DateTime?         @db.Date
+  completedAt DateTime?
+  createdAt   DateTime          @default(now())
+  items       OffboardingItem[]
+
+  @@map("offboardings")
+}
+
+/// What the person held. Its state is read from the allocation, so it is always current.
+model OffboardingItem {
+  offboardingId String
+  offboarding   Offboarding @relation(fields: [offboardingId], references: [id], onDelete: Cascade)
+  allocationId  String
+  allocation    Allocation  @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+
+  @@id([offboardingId, allocationId])
+  @@map("offboarding_items")
+}

@@ -18,7 +18,7 @@ export const ReportTable = ({ section, renderCell }) => {
           </thead>
           <tbody className="divide-y divide-line">
             {(all ? rows : rows.slice(0, FIRST_ROWS)).map((row, i) => (
-              <tr key={row.id ?? i}>
+              <tr key={`${row.id}-${i}`}>
                 {columns.map((c) => (
                   <td key={c.key} data-label={c.label} className={`px-4 py-2 print:px-2 ${c.key === 'assetTag' ? 'whitespace-nowrap' : ''} ${['number', 'percent'].includes(c.type) ? 'text-right tabular-nums' : ''}`}>
                     {renderCell?.(c, row) ?? show(row[c.key], c.type)}

@@ -222,12 +222,13 @@ Base path: `/api/employees` (Requires `ADMIN` role)
 ### 5. Patch Status (Activate/Deactivate)
 - **Endpoint:** `PATCH /api/employees/:id/status`
 - **Access:** Protected (ADMIN Only)
-- **Rules:** Cannot deactivate if they are the last active admin.
+- **Rules:** Cannot deactivate if they are the last active admin. Someone who still holds assets or has bookings ahead gets `409` with the code `STILL_HOLDS`, `assets` and `bookings`. Send `confirm: true` to go ahead anyway.
 
 #### Request Body
 ```json
 {
-  "status": "INACTIVE"
+  "status": "INACTIVE",
+  "confirm": false
 }
 ```
 
@@ -273,6 +274,18 @@ Base path: `/api/assets`
 - **Endpoint:** `GET /api/assets/:id`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
 - **Description:** Fetches specifications, documents and the current holder (`allocatedTo`) for a single asset. `allocations` contains the open allocation, if any, and its `returns` lists a return request waiting for review. People are returned by name only. History is in the timeline below.
+
+| Field | Contents |
+|---|---|
+| `services` | Planned services that cover the asset, soonest first |
+| `audits` | Active audits this user can record results in for this asset, each with its `item` |
+| `health` | Not for EMPLOYEE. `score` (0 to 100), `suggestion`, `reasons` with the `points` each takes off, and `missing` facts. `null` for an asset that is lost, retired or disposed of |
+| `repairCosts` | Not for EMPLOYEE. `total`, how many finished repairs have a cost (`costed`) and how many do not (`unknown`) |
+
+#### Look Up a Code
+- **Endpoint:** `GET /api/assets/lookup?code=`
+- **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
+- **Description:** Finds an asset by the value in its printed QR code, or by its tag typed as `AF-0012`, `af12` or `12`. Returns `id`, `name` and `assetTag`, or `404`.
 
 #### Timeline
 - **Endpoint:** `GET /api/assets/:id/timeline`
@@ -342,6 +355,7 @@ Base path: `/api/assets`
 | `overdue`, `upcoming` | Up to 25 allocations each, with `holder`, `dueDate` and `daysUntilDue` (negative when late) |
 | `inRepair` | `total` and up to 25 open repairs |
 | `bookings` | The next 6 bookings in scope |
+| `service` | ADMIN and ASSET_MANAGER only: planned services due in the next 14 days |
 | `statuses` | Assets by status (not for EMPLOYEE) |
 | `mine` | EMPLOYEE only: `assets` they hold and their open `requests` |
 | `oversight` | ADMIN only: `weeks` (allocations, returns and repairs for the last 8 weeks) and `exceptions` (requests older than 3 days, repairs without a technician, assets lost in 30 days, people without a department) |
@@ -363,8 +377,8 @@ Every endpoint takes the same optional filters:
 
 ### 1. Get the Reports
 - **Endpoint:** `GET /api/reports`
-- **Returns:** `{ filters, summary, sections }`. Each section has `title`, `about` (how the figures are worked out), `columns` and `rows`. The sections are `utilization`, `departments`, `most-used`, `idle`, `repairs-by-category`, `repairs-by-asset`, `attention`, `allocations` and `bookings`.
-- `idle` and `attention` describe today, whatever dates are given.
+- **Returns:** `{ filters, summary, sections }`. Each section has `title`, `about` (how the figures are worked out), `columns` and `rows`. The sections are `utilization`, `departments`, `most-used`, `idle`, `repairs-by-category`, `repairs-by-asset`, `attention`, `health`, `service`, `allocations` and `bookings`.
+- `idle`, `attention`, `health` (assets scoring below 75) and `service` (due in the next 90 days) describe today, whatever dates are given.
 
 ### 2. Get the Records Behind a Figure
 - **Endpoint:** `GET /api/reports/records/:kind`
@@ -447,12 +461,26 @@ Base path: `/api/maintenance` (All routes require authentication)
 | `GET` | `/api/maintenance` | List maintenance tickets |
 | `GET` | `/api/maintenance/:id` | Get ticket details |
 | `POST` | `/api/maintenance` | Raise a new maintenance request |
-| `PATCH` | `/api/maintenance/:id` | Move a ticket to its next status. Accepts `technicianId`, `resolutionNotes` and `rejectedReason`; skipped or backward steps are rejected |
+| `PATCH` | `/api/maintenance/:id` | Move a ticket to its next status. Accepts `technicianId`, `resolutionNotes`, `repairCost` and `rejectedReason`; skipped or backward steps are rejected |
 | `PATCH` | `/api/maintenance/:id/approve` | Approve a pending ticket |
 | `PATCH` | `/api/maintenance/:id/reject` | Reject a pending ticket |
 | `PATCH` | `/api/maintenance/:id/assign-technician` | Assign a technician |
 | `PATCH` | `/api/maintenance/:id/start` | Mark work in progress |
-| `PATCH` | `/api/maintenance/:id/resolve` | Resolve ticket with resolution notes |
+| `PATCH` | `/api/maintenance/:id/resolve` | Resolve ticket. Needs `resolutionNotes`; `repairCost` is optional, and leaving it out means it is not known |
+
+A ticket made by a planned service has a `scheduleId` and a `dueDate`. It is not counted as a repair in reports or in the health score.
+
+## 🗓️ Planned Service
+Base path: `/api/schedules` (`ADMIN` and `ASSET_MANAGER` only)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/schedules` | List schedules, active first, then by due date |
+| `POST` | `/api/schedules` | Add one. Send `title`, `intervalCount`, `intervalUnit` (`DAY`, `WEEK`, `MONTH`, `YEAR`), `nextDueDate`, and exactly one of `assetId` or `categoryId`. Optional: `priority`, `instructions`, `isActive` |
+| `PUT` | `/api/schedules/:id` | Replace its details. Same body |
+| `DELETE` | `/api/schedules/:id` | Delete it. Tickets it already made are kept |
+
+A job runs daily just after midnight UTC and when the server starts. For each due schedule it makes one `PENDING` ticket for every asset in service, then moves `nextDueDate` past today. Several missed dates make one ticket. An asset whose last ticket from the schedule is still open is skipped. A unique index on schedule, asset and due date rules out duplicates. A service that is due when it is saved gets its tickets at once.
 
 ---
 
@@ -468,7 +496,30 @@ Base path: `/api/audit-cycles` (All routes require authentication)
 | `POST` | `/api/audit-cycles/:id/close` | Close a completed audit cycle |
 | `GET` | `/api/audit-cycles/:id/items` | List verification items in a cycle |
 | `PATCH` | `/api/audit-cycles/items/:id` | Update an item's verification status (`VERIFIED`, `MISSING`, `DAMAGED`). Assigned auditors and `ADMIN` only |
+| `POST` | `/api/audit-cycles/:id/scan` | Record a scanned `code` (a QR value or a tag). Assigned auditors and `ADMIN` only |
 | `GET` | `/api/audit-cycles/:id/report` | Generate discrepancy report for a cycle |
+
+---
+
+A scan returns `result`, `asset`, `item` and `progress` (`total`, `checked`). `result` is `VERIFIED` (now recorded, including an item that was marked missing), `ALREADY` (recorded before, unchanged), `OUTSIDE` (not part of this audit, nothing recorded) or `UNKNOWN` (no such code).
+
+---
+
+## 🧰 Kits, Onboarding & Offboarding
+`ADMIN` and `ASSET_MANAGER` only.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/kits` | List kits with their categories and quantities |
+| `POST`, `PUT` | `/api/kits`, `/api/kits/:id` | Add or replace a kit: `name`, `description`, `items: [{ categoryId, quantity }]` |
+| `DELETE` | `/api/kits/:id` | Delete a kit. Allocated assets are not affected |
+| `GET` | `/api/kits/:id/suggestions?employeeId=` | Free assets for each part of the kit: `suggested` ids, `short` (how many are missing) and up to 100 `options`. The person's department and better condition come first |
+| `POST` | `/api/onboarding` | Allocate `assetIds` to `employeeId`, with an optional `expectedReturnDate`. All succeed or none do (409) |
+| `GET` | `/api/offboarding` | List offboardings with how many assets are settled |
+| `POST` | `/api/offboarding` | Start one: `employeeId`, optional `lastDay`. One open record for each person (409) |
+| `GET` | `/api/offboarding/:id` | The checklist: `items` with a `state` (`HELD`, `RETURN_REQUESTED`, `RETURNED`, `TRANSFERRED`, `LOST`), future `bookings`, open `transfers` and `repairs`, and `waiting` |
+| `POST` | `/api/offboarding/:id/complete` | Finish. 409 while an asset is held or a booking is ahead |
+| `DELETE` | `/api/offboarding/:id` | Remove one started by mistake. Finished ones are kept |
 
 ---
 

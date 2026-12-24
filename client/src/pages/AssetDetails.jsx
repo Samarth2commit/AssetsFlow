@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, CalendarDays, Pencil, RefreshCw, TriangleAlert, Undo2, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, ClipboardCheck, Pencil, RefreshCw, TriangleAlert, Undo2, UserPlus } from 'lucide-react';
 import api from '../services/api';
 import { ASSET_TONES, errorMessage, humanize } from '../services/format';
 import { useAuth } from '../contexts/AuthContext';
 import Page from '../layouts/Page';
+import { useSave } from '../components/org/hooks';
 import RegisterAssetDrawer from '../components/RegisterAssetDrawer';
 import TransferAssetModal from '../components/TransferAssetModal';
 import { AllocateModal, ChangeStatusModal, ReportProblemModal, ReturnModal, statusOptions } from '../components/asset/AssetForms';
 import { AssetHistory } from '../components/asset/AssetHistory';
-import { AssetPhoto, BookingsCard, FactsCard, FilesCard, HolderCard, LabelCard, LifeCard } from '../components/asset/AssetSidebar';
+import { AssetPhoto, BookingsCard, FactsCard, FilesCard, HealthCard, HolderCard, LabelCard, LifeCard, ServiceCard } from '../components/asset/AssetSidebar';
 import { AssetTag, Badge, Button, Card, ErrorState, PageHeader, Skeleton, SkeletonRows } from '../components/ui';
 
 const crumbs = (label) => [{ label: 'Assets', path: '/assets' }, { label }];
@@ -21,6 +22,7 @@ export const AssetDetails = () => {
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState(null);
   const close = () => setDialog(null);
+  const verify = useSave((audit) => api.patch(`/api/audit-cycles/items/${audit.item.id}`, { status: 'VERIFIED' }), (audit) => `Verified in ${audit.name}`, null, ['asset-details', 'asset-timeline', 'audit-items']);
 
   const { data: asset, error, refetch } = useQuery({
     queryKey: ['asset-details', id],
@@ -62,6 +64,9 @@ export const AssetDetails = () => {
             {returnWaiting && isManager && <Button variant="primary" icon={Undo2} to="/allocations/returns">Review return</Button>}
             {allocation && !returnWaiting && isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Return</Button>}
             {isMine && !returnWaiting && !isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Request return</Button>}
+            {asset.audits.filter((a) => ['NOT_VERIFIED', 'MISSING'].includes(a.item.status)).map((a) => (
+              <Button key={a.id} icon={ClipboardCheck} title={a.name} loading={verify.isPending} onClick={() => verify.mutate(a)}>Verify in audit</Button>
+            ))}
             {canTransfer && <Button icon={ArrowLeftRight} onClick={() => setDialog('transfer')}>Transfer</Button>}
             {!isOutOfService && <Button icon={TriangleAlert} onClick={() => setDialog('problem')}>Report a problem</Button>}
             {canEdit && statusOptions(asset).length > 0 && <Button icon={RefreshCw} onClick={() => setDialog('status')}>Change status</Button>}
@@ -73,7 +78,9 @@ export const AssetDetails = () => {
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:order-2">
           {asset.isBookable && !allocation ? <BookingsCard asset={asset} /> : <HolderCard asset={asset} />}
+          <HealthCard asset={asset} />
           <LifeCard asset={asset} />
+          <ServiceCard asset={asset} canPlan={isManager && !isOutOfService} />
           <FactsCard asset={asset} />
           <LabelCard asset={asset} />
           <FilesCard asset={asset} canUpload={canEdit} />

@@ -36,4 +36,5 @@ export const updateEmployeeStatusSchema = z.object({
   status: z.enum(['ACTIVE', 'INACTIVE'], {
     errorMap: () => ({ message: 'Invalid status selection' }),
   }),
+  confirm: z.boolean().default(false), // deactivate even though they still hold assets
 });
