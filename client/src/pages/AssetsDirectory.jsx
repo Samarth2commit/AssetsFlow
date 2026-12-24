@@ -10,7 +10,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import SearchBar from '../components/SearchBar';
 import StatusBadge from '../components/StatusBadge';
-import ReturnAssetModal from '../components/ReturnAssetModal';
+import { ReturnModal } from '../components/asset/AssetForms';
 import TransferAssetModal from '../components/TransferAssetModal';
 import { downloadQr, fileUrl } from '../services/files';
 import Drawer from '../components/Drawer';
@@ -77,7 +77,7 @@ export const AssetsDirectory = () => {
   const [newSaveName, setNewSaveName] = useState('');
 
   // Modals / Drawers states
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [isRegisterOpen, setIsRegisterOpen] = useState(searchParams.get('new') === '1' && user?.role !== 'EMPLOYEE');
   const [selectedAssetIdForEdit, setSelectedAssetIdForEdit] = useState(null);
   const [activeActionsDropdown, setActiveActionsDropdown] = useState(null);
   
@@ -425,9 +425,9 @@ export const AssetsDirectory = () => {
       accessor: (row) => {
         const photo = row.documents?.find(d => d.fileType === 'photo');
         return photo ? (
-          <img src={fileUrl(photo.fileUrl)} className="w-8.5 h-8.5 rounded-lg border border-odoo-border object-cover" alt="Asset" />
+          <img src={fileUrl(photo.fileUrl)} className="w-8.5 h-8.5 rounded-lg border border-line object-cover" alt="Asset" />
         ) : (
-          <div className="w-8.5 h-8.5 rounded-lg border border-dashed border-odoo-border flex items-center justify-center bg-odoo-bg text-[10px] text-gray-400 font-bold uppercase">
+          <div className="w-8.5 h-8.5 rounded-lg border border-dashed border-line flex items-center justify-center bg-canvas text-[10px] text-gray-400 font-bold uppercase">
             NA
           </div>
         );
@@ -440,16 +440,16 @@ export const AssetsDirectory = () => {
     },
     {
       header: 'Asset Name',
-      accessor: (row) => <span className="font-bold text-odoo-textPrimary">{row.name}</span>,
+      accessor: (row) => <span className="font-bold text-fg">{row.name}</span>,
       sortBy: 'name'
     },
     {
       header: 'Category',
-      accessor: (row) => <span className="font-semibold text-odoo-textSecondary text-xs">{row.category?.name}</span>
+      accessor: (row) => <span className="font-semibold text-muted text-xs">{row.category?.name}</span>
     },
     {
       header: 'Department',
-      accessor: (row) => <span className="font-semibold text-odoo-textSecondary text-xs">{row.department?.name || 'Global'}</span>
+      accessor: (row) => <span className="font-semibold text-muted text-xs">{row.department?.name || 'Global'}</span>
     },
     {
       header: 'Status',
@@ -461,14 +461,14 @@ export const AssetsDirectory = () => {
     {
       header: 'Condition',
       accessor: (row) => (
-        <span className="text-[10px] font-bold px-2 py-0.5 border border-odoo-border rounded bg-odoo-bg text-odoo-textPrimary">
+        <span className="text-[10px] font-bold px-2 py-0.5 border border-line rounded bg-canvas text-fg">
           {row.condition}
         </span>
       )
     },
     {
       header: 'Location',
-      accessor: (row) => <span className="text-xs text-odoo-textSecondary">{row.location || '—'}</span>
+      accessor: (row) => <span className="text-xs text-muted">{row.location || '—'}</span>
     },
     {
       header: 'Shared',
@@ -480,7 +480,7 @@ export const AssetsDirectory = () => {
     },
     {
       header: 'Created Date',
-      accessor: (row) => <span className="text-xs text-odoo-textSecondary">{new Date(row.createdAt).toLocaleDateString()}</span>,
+      accessor: (row) => <span className="text-xs text-muted">{new Date(row.createdAt).toLocaleDateString()}</span>,
       sortBy: 'createdAt'
     },
     {
@@ -498,17 +498,17 @@ export const AssetsDirectory = () => {
               }}
               className="p-1 hover:bg-gray-100 rounded-md transition-colors"
             >
-              <ChevronDown className="w-4 h-4 text-odoo-textSecondary" />
+              <ChevronDown className="w-4 h-4 text-muted" />
             </button>
 
             {isOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setActiveActionsDropdown(null)}></div>
-                <div className="absolute right-0 mt-1.5 w-48 bg-white border border-odoo-border rounded-xl shadow-lg z-20 overflow-hidden divide-y divide-odoo-border py-1">
+                <div className="absolute right-0 mt-1.5 w-48 bg-surface border border-line rounded-xl shadow-lg z-20 overflow-hidden divide-y divide-line py-1">
                   <div>
                     <button
                       onClick={() => navigate(`/assets/${row.id}`)}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-fg hover:bg-canvas flex items-center gap-2"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       View Details
@@ -516,7 +516,7 @@ export const AssetsDirectory = () => {
                     {isAuthorizedToEdit && (
                       <button
                         onClick={() => handleEditClick(row)}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-fg hover:bg-canvas flex items-center gap-2"
                       >
                         <Info className="w-3.5 h-3.5" />
                         Edit Details
@@ -526,7 +526,7 @@ export const AssetsDirectory = () => {
                   <div>
                     <button
                       onClick={() => downloadQr(row.id, row.assetTag).catch(() => addToast('Could not download the QR code', 'error'))}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-fg hover:bg-canvas flex items-center gap-2"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       Download QR Code
@@ -536,7 +536,7 @@ export const AssetsDirectory = () => {
                         {row.status === 'AVAILABLE' && (
                           <button
                             onClick={() => handleDistributeClick(row)}
-                            className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-odoo-bg flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-canvas flex items-center gap-2"
                           >
                             <ClipboardList className="w-3.5 h-3.5 text-primary" />
                             Distribute Asset
@@ -545,7 +545,7 @@ export const AssetsDirectory = () => {
                         {row.allocations?.[0] && row.allocations[0].status !== 'TRANSFER_PENDING' && (
                           <button
                             onClick={() => { setTransferTarget(row); setActiveActionsDropdown(null); }}
-                            className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-odoo-bg flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 text-xs font-semibold text-primary hover:bg-canvas flex items-center gap-2"
                           >
                             <ClipboardList className="w-3.5 h-3.5 text-primary" />
                             Request Transfer
@@ -554,7 +554,7 @@ export const AssetsDirectory = () => {
                         {isAdminOrManager && row.allocations?.[0] && (
                           <button
                             onClick={() => handleReturnClick(row)}
-                            className="w-full text-left px-4 py-2 text-xs font-semibold text-orange-600 hover:bg-odoo-bg flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 text-xs font-semibold text-orange-600 hover:bg-canvas flex items-center gap-2"
                           >
                             <ClipboardList className="w-3.5 h-3.5 text-orange-600" />
                             Return Asset
@@ -562,7 +562,7 @@ export const AssetsDirectory = () => {
                         )}
                         <button
                           onClick={() => handleStatusChangeClick(row)}
-                          className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
+                          className="w-full text-left px-4 py-2 text-xs font-semibold text-fg hover:bg-canvas flex items-center gap-2"
                         >
                           <ClipboardList className="w-3.5 h-3.5" />
                           Change Status
@@ -572,7 +572,7 @@ export const AssetsDirectory = () => {
                     {isAdminOrManager && (
                       <button
                         onClick={() => handleDuplicateClick(row)}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-odoo-textPrimary hover:bg-odoo-bg flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-fg hover:bg-canvas flex items-center gap-2"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         Duplicate Asset
@@ -625,7 +625,7 @@ export const AssetsDirectory = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setIsAdvancedOpen(true)}
-              className="px-4 py-2.5 bg-white border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
+              className="px-4 py-2.5 bg-surface border border-line text-fg font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
             >
               <SlidersHorizontal className="w-4 h-4 text-primary" />
               <span>Advanced Filters</span>
@@ -644,8 +644,8 @@ export const AssetsDirectory = () => {
         </div>
 
         {/* Quick Filter Chips Panel */}
-        <div className="bg-white p-4 rounded-card border border-odoo-border shadow-sm flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-odoo-textSecondary uppercase tracking-wider shrink-0">
+        <div className="bg-surface p-4 rounded-card border border-line shadow-sm flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-muted uppercase tracking-wider shrink-0">
             <Filter className="w-3.5 h-3.5 text-primary" />
             <span>Quick Filters:</span>
           </div>
@@ -654,7 +654,7 @@ export const AssetsDirectory = () => {
           <select
             value={catFilter}
             onChange={(e) => { setCatFilter(e.target.value); setSearchParams({ page: '1' }); }}
-            className="px-3 py-1.5 bg-white border border-odoo-border rounded-lg text-xs font-semibold text-odoo-textPrimary focus-ring"
+            className="px-3 py-1.5 bg-surface border border-line rounded-lg text-xs font-semibold text-fg focus-ring"
           >
             <option value="">All Categories</option>
             {categories?.map(c => (
@@ -667,7 +667,7 @@ export const AssetsDirectory = () => {
             <select
               value={deptFilter}
               onChange={(e) => { setDeptFilter(e.target.value); setSearchParams({ page: '1' }); }}
-              className="px-3 py-1.5 bg-white border border-odoo-border rounded-lg text-xs font-semibold text-odoo-textPrimary focus-ring"
+              className="px-3 py-1.5 bg-surface border border-line rounded-lg text-xs font-semibold text-fg focus-ring"
             >
               <option value="">All Departments</option>
               {departments?.map(d => (
@@ -680,7 +680,7 @@ export const AssetsDirectory = () => {
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setSearchParams({ page: '1' }); }}
-            className="px-3 py-1.5 bg-white border border-odoo-border rounded-lg text-xs font-semibold text-odoo-textPrimary focus-ring"
+            className="px-3 py-1.5 bg-surface border border-line rounded-lg text-xs font-semibold text-fg focus-ring"
           >
             <option value="">All Statuses</option>
             <option value="AVAILABLE">Available</option>
@@ -696,7 +696,7 @@ export const AssetsDirectory = () => {
           <select
             value={condFilter}
             onChange={(e) => { setCondFilter(e.target.value); setSearchParams({ page: '1' }); }}
-            className="px-3 py-1.5 bg-white border border-odoo-border rounded-lg text-xs font-semibold text-odoo-textPrimary focus-ring"
+            className="px-3 py-1.5 bg-surface border border-line rounded-lg text-xs font-semibold text-fg focus-ring"
           >
             <option value="">All Conditions</option>
             <option value="NEW">New</option>
@@ -712,7 +712,7 @@ export const AssetsDirectory = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
               bookableFilter === 'true'
                 ? 'bg-primary text-white border-primary'
-                : 'bg-white border-odoo-border text-odoo-textPrimary hover:bg-gray-50'
+                : 'bg-surface border-line text-fg hover:bg-gray-50'
             }`}
           >
             Shared / Bookable
@@ -725,7 +725,7 @@ export const AssetsDirectory = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                 showDeleted
                   ? 'bg-red-500 text-white border-red-500'
-                  : 'bg-white border-odoo-border text-odoo-textPrimary hover:bg-gray-50'
+                  : 'bg-surface border-line text-fg hover:bg-gray-50'
               }`}
             >
               Show Soft Deleted
@@ -744,12 +744,12 @@ export const AssetsDirectory = () => {
         {/* Saved Filters Local List (Scoped to browser localStorage) */}
         {savedFiltersList.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto py-1">
-            <span className="text-[10px] font-bold text-odoo-textSecondary uppercase shrink-0">Saved (local):</span>
+            <span className="text-[10px] font-bold text-muted uppercase shrink-0">Saved (local):</span>
             {savedFiltersList.map((item, idx) => (
               <button
                 key={idx}
                 onClick={() => handleLoadSavedFilter(item)}
-                className="px-2.5 py-1 bg-odoo-bg border border-odoo-border rounded-full text-xs font-semibold text-odoo-textPrimary hover:border-primary transition-colors shrink-0"
+                className="px-2.5 py-1 bg-canvas border border-line rounded-full text-xs font-semibold text-fg hover:border-primary transition-colors shrink-0"
               >
                 {item.name}
               </button>
@@ -758,7 +758,7 @@ export const AssetsDirectory = () => {
         )}
 
         {/* Data Table */}
-        <div className="bg-white rounded-card shadow-sm border border-odoo-border overflow-hidden">
+        <div className="bg-surface rounded-card shadow-sm border border-line overflow-hidden">
           <DataTable
             columns={tableColumns}
             data={assetsData?.data || []}
@@ -786,108 +786,108 @@ export const AssetsDirectory = () => {
           
           {/* Cost Range */}
           <div>
-            <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Acquisition Cost Range</label>
+            <label className="block text-xs font-bold text-muted uppercase mb-1.5">Acquisition Cost Range</label>
             <div className="grid grid-cols-2 gap-3">
               <input
                 type="number"
                 placeholder="Min ($)"
                 value={costMin}
                 onChange={(e) => setCostMin(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
               <input
                 type="number"
                 placeholder="Max ($)"
                 value={costMax}
                 onChange={(e) => setCostMax(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
           {/* Location */}
           <div>
-            <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Physical Location</label>
+            <label className="block text-xs font-bold text-muted uppercase mb-1.5">Physical Location</label>
             <input
               type="text"
               placeholder="e.g. Headquarters"
               value={locFilter}
               onChange={(e) => setLocFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           {/* Manufacturer & Vendor */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Manufacturer</label>
+              <label className="block text-xs font-bold text-muted uppercase mb-1.5">Manufacturer</label>
               <input
                 type="text"
                 placeholder="Apple"
                 value={manFilter}
                 onChange={(e) => setManFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Vendor</label>
+              <label className="block text-xs font-bold text-muted uppercase mb-1.5">Vendor</label>
               <input
                 type="text"
                 placeholder="Amazon"
                 value={venFilter}
                 onChange={(e) => setVenFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
           {/* Purchase Date Range */}
           <div>
-            <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Purchase Date Range</label>
+            <label className="block text-xs font-bold text-muted uppercase mb-1.5">Purchase Date Range</label>
             <div className="grid grid-cols-2 gap-3">
               <input
                 type="date"
                 value={purchaseStart}
                 onChange={(e) => setPurchaseStart(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
               <input
                 type="date"
                 value={purchaseEnd}
                 onChange={(e) => setPurchaseEnd(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
           {/* Warranty Date Range */}
           <div>
-            <label className="block text-xs font-bold text-odoo-textSecondary uppercase mb-1.5">Warranty Expiry Range</label>
+            <label className="block text-xs font-bold text-muted uppercase mb-1.5">Warranty Expiry Range</label>
             <div className="grid grid-cols-2 gap-3">
               <input
                 type="date"
                 value={warrantyStart}
                 onChange={(e) => setWarrantyStart(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
               <input
                 type="date"
                 value={warrantyEnd}
                 onChange={(e) => setWarrantyEnd(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
-          <div className="border-t border-odoo-border pt-4 space-y-4">
-            <h4 className="text-xs font-bold text-odoo-textPrimary uppercase">Save These Filters (Local)</h4>
+          <div className="border-t border-line pt-4 space-y-4">
+            <h4 className="text-xs font-bold text-fg uppercase">Save These Filters (Local)</h4>
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="Filter Name..."
                 value={newSaveName}
                 onChange={(e) => setNewSaveName(e.target.value)}
-                className="flex-1 px-3 py-2 bg-white border border-odoo-border rounded-lg text-xs focus-ring"
+                className="flex-1 px-3 py-2 bg-surface border border-line rounded-lg text-xs focus-ring"
               />
               <button
                 type="button"
@@ -902,10 +902,10 @@ export const AssetsDirectory = () => {
         </div>
 
         {/* Footer */}
-        <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+        <div className="absolute bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
           <button
             onClick={() => { handleClearFilters(); setIsAdvancedOpen(false); }}
-            className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
+            className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
           >
             Clear All
           </button>
@@ -922,21 +922,21 @@ export const AssetsDirectory = () => {
       {isStatusModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsStatusModalOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
+            <h3 className="text-base font-bold text-fg">
               Change Lifecycle Status of {statusTargetAsset?.assetTag}
             </h3>
-            <p className="text-xs text-odoo-textSecondary">
-              Current status: <span className="font-bold text-odoo-textPrimary">{statusTargetAsset?.status}</span>
+            <p className="text-xs text-muted">
+              Current status: <span className="font-bold text-fg">{statusTargetAsset?.status}</span>
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">New Target Status *</label>
+                <label className="block text-xs font-bold text-muted mb-1.5 uppercase">New Target Status *</label>
                 <select
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
                 >
                   <option value="">Select Status</option>
                   <option value="AVAILABLE">AVAILABLE (Available for allocation)</option>
@@ -952,13 +952,13 @@ export const AssetsDirectory = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">Reason *</label>
+                <label className="block text-xs font-bold text-muted mb-1.5 uppercase">Reason *</label>
                 <textarea
                   rows="3"
                   placeholder="Specify details for this change..."
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                 ></textarea>
               </div>
             </div>
@@ -967,7 +967,7 @@ export const AssetsDirectory = () => {
               <button
                 type="button"
                 onClick={() => setIsStatusModalOpen(false)}
-                className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-xs font-bold rounded-lg transition-colors"
+                className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -992,24 +992,24 @@ export const AssetsDirectory = () => {
       {isAllocateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/45 backdrop-blur-sm" onClick={() => setIsAllocateOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-bold text-fg">
               Distribute Asset to Employee
             </h3>
             
-            <div className="bg-odoo-bg border border-odoo-border rounded-lg p-3 text-xs text-odoo-textSecondary">
-              <span className="block font-bold text-odoo-textPrimary">Asset:</span>
+            <div className="bg-canvas border border-line rounded-lg p-3 text-xs text-muted">
+              <span className="block font-bold text-fg">Asset:</span>
               <span className="font-mono text-primary font-bold">{allocateTargetAsset?.assetTag}</span>
               <span className="ml-2">{allocateTargetAsset?.name}</span>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Active Employee *</label>
+                <label className="block text-xs font-bold text-muted mb-1.5 uppercase">Select Active Employee *</label>
                 <select
                   value={allocateTargetEmployeeId}
                   onChange={(e) => handleAllocateEmployeeChange(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
                 >
                   <option value="">Choose Employee</option>
                   {employees?.map(emp => (
@@ -1022,11 +1022,11 @@ export const AssetsDirectory = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">Asset Condition *</label>
+                  <label className="block text-xs font-bold text-muted mb-1.5 uppercase">Asset Condition *</label>
                   <select
                     value={allocateCondition}
                     onChange={(e) => setAllocateCondition(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                    className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                   >
                     <option value="NEW">New</option>
                     <option value="GOOD">Good</option>
@@ -1036,24 +1036,24 @@ export const AssetsDirectory = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">Expected Return</label>
+                  <label className="block text-xs font-bold text-muted mb-1.5 uppercase">Expected Return</label>
                   <input
                     type="date"
                     value={allocateExpectedReturn}
                     onChange={(e) => setAllocateExpectedReturn(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                    className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-odoo-textSecondary mb-1.5 uppercase">Reason / Remarks</label>
+                <label className="block text-xs font-bold text-muted mb-1.5 uppercase">Reason / Remarks</label>
                 <textarea
                   rows="2"
                   placeholder="Specify allocation purpose or notes..."
                   value={allocateReason}
                   onChange={(e) => setAllocateReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                 ></textarea>
               </div>
 
@@ -1068,7 +1068,7 @@ export const AssetsDirectory = () => {
               <button
                 type="button"
                 onClick={() => setIsAllocateOpen(false)}
-                className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-xs font-bold rounded-lg transition-colors"
+                className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -1093,7 +1093,7 @@ export const AssetsDirectory = () => {
         </div>
       )}
 
-      {returnTarget && <ReturnAssetModal asset={returnTarget} onClose={() => setReturnTarget(null)} />}
+      {returnTarget && <ReturnModal asset={returnTarget} onClose={() => setReturnTarget(null)} />}
       {transferTarget && (
         <TransferAssetModal
           assetName={transferTarget.name}

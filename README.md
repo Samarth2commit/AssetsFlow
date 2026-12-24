@@ -257,7 +257,7 @@ psql -U postgres -c "CREATE DATABASE assetflow_test;"
 
 ## API Documentation
 
-All 13 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
+All 14 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 

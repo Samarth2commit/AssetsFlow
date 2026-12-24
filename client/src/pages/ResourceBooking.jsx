@@ -394,9 +394,9 @@ export const ResourceBooking = () => {
         
         {/* Left column: Resources Directory */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white border border-odoo-border rounded-card p-5 space-y-4 shadow-sm">
+          <div className="bg-surface border border-line rounded-card p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm text-odoo-textPrimary uppercase tracking-wider">Resources Directory</h2>
+              <h2 className="font-bold text-sm text-fg uppercase tracking-wider">Resources Directory</h2>
               {isAdminOrManager && (
                 <button
                   onClick={() => { resetResourceForm(); setIsResourceDrawerOpen(true); }}
@@ -417,7 +417,7 @@ export const ResourceBooking = () => {
                   placeholder="Search resources..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 border border-odoo-border rounded-lg text-xs bg-odoo-bg focus-ring"
+                  className="w-full pl-9 pr-4 py-2 border border-line rounded-lg text-xs bg-canvas focus-ring"
                 />
               </div>
 
@@ -425,7 +425,7 @@ export const ResourceBooking = () => {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-odoo-border rounded-lg text-[11px] focus-ring font-semibold text-odoo-textPrimary bg-white"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-[11px] focus-ring font-semibold text-fg bg-surface"
                 >
                   <option value="">All Categories</option>
                   <option value="Meeting Rooms">Meeting Rooms</option>
@@ -441,18 +441,18 @@ export const ResourceBooking = () => {
                   placeholder="Location..."
                   value={locationFilter}
                   onChange={(e) => setLocationFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-odoo-border rounded-lg text-[11px] focus-ring bg-white"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-[11px] focus-ring bg-surface"
                 />
               </div>
             </div>
           </div>
 
           {/* Resource list container */}
-          <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden divide-y divide-odoo-border max-h-[500px] overflow-y-auto">
+          <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden divide-y divide-line max-h-[500px] overflow-y-auto">
             {isResourcesLoading ? (
-              <div className="p-6 text-center text-xs text-odoo-textSecondary">Loading resources...</div>
+              <div className="p-6 text-center text-xs text-muted">Loading resources...</div>
             ) : resourcesData?.length === 0 ? (
-              <div className="p-8 text-center text-xs text-odoo-textSecondary italic">No resources found matching filter criteria.</div>
+              <div className="p-8 text-center text-xs text-muted italic">No resources found matching filter criteria.</div>
             ) : (
               resourcesData?.map((res) => {
                 const Icon = getCategoryIcon(res.category);
@@ -462,24 +462,24 @@ export const ResourceBooking = () => {
                     key={res.id}
                     onClick={() => setActiveResource(res)}
                     className={`p-4 flex gap-3 cursor-pointer transition-colors ${
-                      isActive ? 'bg-primary-light border-l-4 border-primary' : 'hover:bg-odoo-bg/50'
+                      isActive ? 'bg-primary-light border-l-4 border-primary' : 'hover:bg-canvas/50'
                     }`}
                   >
                     <div className={`p-2.5 rounded-lg border ${
-                      isActive ? 'bg-white border-primary/20 text-primary' : 'bg-odoo-bg border-odoo-border text-gray-400'
+                      isActive ? 'bg-surface border-primary/20 text-primary' : 'bg-canvas border-line text-gray-400'
                     }`}>
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-odoo-textPrimary truncate">{res.name}</span>
+                        <span className="font-bold text-xs text-fg truncate">{res.name}</span>
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
                           res.status === 'ACTIVE' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
                         }`}>
                           {res.status}
                         </span>
                       </div>
-                      <span className="text-[10px] text-odoo-textSecondary block mt-0.5 truncate">{res.category}</span>
+                      <span className="text-[10px] text-muted block mt-0.5 truncate">{res.category}</span>
                       <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400 font-semibold">
                         <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {res.location || 'N/A'}</span>
                         {res.capacity && <span className="flex items-center gap-1"><Users className="w-3 h-3 text-orange-400" /> Max: {res.capacity}</span>}
@@ -497,13 +497,13 @@ export const ResourceBooking = () => {
           
           {/* Active Resource Details Header card */}
           {activeResource && (
-            <div className="bg-white border border-odoo-border rounded-card p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-surface border border-line rounded-card p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-primary uppercase tracking-wider bg-primary-light/50 px-2 py-0.5 rounded border border-primary/20">
                   {activeResource.category}
                 </span>
-                <h1 className="text-base font-black text-odoo-textPrimary">{activeResource.name}</h1>
-                <p className="text-xs text-odoo-textSecondary font-semibold flex items-center gap-3">
+                <h1 className="text-base font-black text-fg">{activeResource.name}</h1>
+                <p className="text-xs text-muted font-semibold flex items-center gap-3">
                   <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-primary" /> {activeResource.location || 'Physical location not specified'}</span>
                   {activeResource.capacity && <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5 text-orange-400" /> Capacity: up to {activeResource.capacity} persons</span>}
                 </p>
@@ -523,15 +523,15 @@ export const ResourceBooking = () => {
           )}
 
           {/* Calendar Controller & Scheduler container */}
-          <div className="bg-white border border-odoo-border rounded-card p-6 shadow-sm space-y-6">
+          <div className="bg-surface border border-line rounded-card p-6 shadow-sm space-y-6">
             
             {/* View Selector controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-odoo-border">
-              <div className="flex items-center gap-1.5 bg-odoo-bg border border-odoo-border p-1 rounded-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
+              <div className="flex items-center gap-1.5 bg-canvas border border-line p-1 rounded-lg">
                 <button
                   onClick={() => setCalendarView('day')}
                   className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                    calendarView === 'day' ? 'bg-white text-primary shadow-sm' : 'text-odoo-textSecondary hover:text-odoo-textPrimary'
+                    calendarView === 'day' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
                   Day
@@ -539,7 +539,7 @@ export const ResourceBooking = () => {
                 <button
                   onClick={() => setCalendarView('week')}
                   className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                    calendarView === 'week' ? 'bg-white text-primary shadow-sm' : 'text-odoo-textSecondary hover:text-odoo-textPrimary'
+                    calendarView === 'week' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
                   Week
@@ -547,7 +547,7 @@ export const ResourceBooking = () => {
                 <button
                   onClick={() => setCalendarView('month')}
                   className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                    calendarView === 'month' ? 'bg-white text-primary shadow-sm' : 'text-odoo-textSecondary hover:text-odoo-textPrimary'
+                    calendarView === 'month' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
                   Month
@@ -558,18 +558,18 @@ export const ResourceBooking = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => changeDate(-1)}
-                  className="p-2 border border-odoo-border rounded-lg bg-white hover:bg-gray-50 text-odoo-textSecondary"
+                  className="p-2 border border-line rounded-lg bg-surface hover:bg-gray-50 text-muted"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold text-odoo-textPrimary min-w-[120px] text-center uppercase tracking-wide">
+                <span className="text-xs font-bold text-fg min-w-[120px] text-center uppercase tracking-wide">
                   {calendarView === 'day' && currentDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
                   {calendarView === 'week' && `Week of ${getDaysArray()[0]?.toLocaleDateString([], { month: 'short', day: 'numeric' })}`}
                   {calendarView === 'month' && currentDate.toLocaleDateString([], { month: 'long', year: 'numeric' })}
                 </span>
                 <button
                   onClick={() => changeDate(1)}
-                  className="p-2 border border-odoo-border rounded-lg bg-white hover:bg-gray-50 text-odoo-textSecondary"
+                  className="p-2 border border-line rounded-lg bg-surface hover:bg-gray-50 text-muted"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -579,9 +579,9 @@ export const ResourceBooking = () => {
             {/* Grid Schedule representation */}
             <div className="space-y-4">
               {isBookingsLoading ? (
-                <div className="py-12 text-center text-xs text-odoo-textSecondary">Loading scheduler booking slots...</div>
+                <div className="py-12 text-center text-xs text-muted">Loading scheduler booking slots...</div>
               ) : (
-                <div className="divide-y divide-odoo-border">
+                <div className="divide-y divide-line">
                   {getDaysArray().map((date, idx) => {
                     const dayBookings = getBookingsForDate(date);
                     const isToday = new Date().toDateString() === date.toDateString();
@@ -590,10 +590,10 @@ export const ResourceBooking = () => {
                         isToday ? 'bg-primary-light/10 border-r-2 border-primary/30' : ''
                       }`}>
                         <div className="w-24 text-left shrink-0">
-                          <span className={`text-[10px] font-black uppercase tracking-wider block ${isToday ? 'text-primary' : 'text-odoo-textSecondary'}`}>
+                          <span className={`text-[10px] font-black uppercase tracking-wider block ${isToday ? 'text-primary' : 'text-muted'}`}>
                             {date.toLocaleDateString([], { weekday: 'short' })}
                           </span>
-                          <span className={`text-xl font-black ${isToday ? 'text-primary' : 'text-odoo-textPrimary'}`}>
+                          <span className={`text-xl font-black ${isToday ? 'text-primary' : 'text-fg'}`}>
                             {date.getDate()}
                           </span>
                         </div>
@@ -609,7 +609,7 @@ export const ResourceBooking = () => {
                                 const time = { hour: '2-digit', minute: '2-digit' };
                                 if (b.isPrivate) {
                                   return (
-                                    <div key={b.id} className="p-3 bg-gray-100 border border-dashed border-gray-300 rounded-xl flex flex-col gap-1.5 text-xs text-odoo-textSecondary">
+                                    <div key={b.id} className="p-3 bg-gray-100 border border-dashed border-gray-300 rounded-xl flex flex-col gap-1.5 text-xs text-muted">
                                       <span className="font-bold">Busy</span>
                                       <span className="flex items-center gap-1.5">
                                         <Clock className="w-3 h-3 shrink-0" />
@@ -622,10 +622,10 @@ export const ResourceBooking = () => {
                                   <div
                                     key={b.id}
                                     onClick={() => { setSelectedBooking(b); setIsDetailsOpen(true); }}
-                                    className="p-3 bg-white border border-odoo-border hover:border-primary rounded-xl cursor-pointer shadow-sm transition-all hover:-translate-y-0.5 flex flex-col gap-1.5"
+                                    className="p-3 bg-surface border border-line hover:border-primary rounded-xl cursor-pointer shadow-sm transition-all hover:-translate-y-0.5 flex flex-col gap-1.5"
                                   >
                                     <div className="flex items-center justify-between">
-                                      <span className="font-bold text-xs text-odoo-textPrimary truncate">{b.title}</span>
+                                      <span className="font-bold text-xs text-fg truncate">{b.title}</span>
                                       <span className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded ${
                                         b.status === 'UPCOMING' ? 'bg-blue-50 text-blue-700' :
                                         b.status === 'ONGOING' ? 'bg-orange-50 text-orange-700' : 'bg-green-50 text-green-700'
@@ -633,7 +633,7 @@ export const ResourceBooking = () => {
                                         {b.status}
                                       </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-odoo-textSecondary font-semibold">
+                                    <div className="flex items-center gap-1.5 text-[10px] text-muted font-semibold">
                                       <Clock className="w-3 h-3 text-primary shrink-0" />
                                       <span>
                                         {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -695,36 +695,36 @@ export const ResourceBooking = () => {
           )}
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Booking Title *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Booking Title *</label>
             <input
               type="text"
               required
               placeholder="e.g. Weekly Standup, Client demo, etc."
               value={bookingForm.title}
               onChange={(e) => setBookingForm(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Purpose *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Purpose *</label>
             <textarea
               required
               rows="2"
               placeholder="Provide a brief explanation..."
               value={bookingForm.purpose}
               onChange={(e) => setBookingForm(prev => ({ ...prev, purpose: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           {!isEmployee ? (
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Reserve For (Employee) *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Reserve For (Employee) *</label>
               <select
                 value={bookingForm.employeeId}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, employeeId: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
                 required
               >
                 <option value="">Select Employee</option>
@@ -737,8 +737,8 @@ export const ResourceBooking = () => {
             </div>
           ) : (
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Employee Holder</label>
-              <div className="w-full px-3 py-2 bg-odoo-bg border border-odoo-border rounded-lg text-sm text-odoo-textPrimary font-bold">
+              <label className="block font-bold text-muted mb-1.5 uppercase">Employee Holder</label>
+              <div className="w-full px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-fg font-bold">
                 {user?.name}
               </div>
             </div>
@@ -746,11 +746,11 @@ export const ResourceBooking = () => {
 
           {needsDepartment && (
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Department *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Department *</label>
             <select
               value={bookingForm.departmentId}
               onChange={(e) => setBookingForm(prev => ({ ...prev, departmentId: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Select Department</option>
@@ -763,66 +763,66 @@ export const ResourceBooking = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Start Date *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Start Date *</label>
               <input
                 type="date"
                 required
                 value={bookingForm.startDate}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, startDate: e.target.value, endDate: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Start Time *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Start Time *</label>
               <input
                 type="time"
                 required
                 value={bookingForm.startTime}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, startTime: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">End Date *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">End Date *</label>
               <input
                 type="date"
                 required
                 value={bookingForm.endDate}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, endDate: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">End Time *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">End Time *</label>
               <input
                 type="time"
                 required
                 value={bookingForm.endTime}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, endTime: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Notes / Additional Info</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Notes / Additional Info</label>
             <textarea
               rows="2"
               placeholder="Specify requirements, etc."
               value={bookingForm.notes}
               onChange={(e) => setBookingForm(prev => ({ ...prev, notes: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="absolute bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
             <button
               type="button"
               onClick={() => setIsBookDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-xs font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg"
             >
               Cancel
             </button>
@@ -846,23 +846,23 @@ export const ResourceBooking = () => {
       >
         <form onSubmit={handleResourceSubmit} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Resource Name *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Resource Name *</label>
             <input
               type="text"
               required
               placeholder="e.g. Conference Room A, Ford Transit Van"
               value={resourceForm.name}
               onChange={(e) => setResourceForm(prev => ({ ...prev, name: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Category *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Category *</label>
             <select
               value={resourceForm.category}
               onChange={(e) => setResourceForm(prev => ({ ...prev, category: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="Meeting Rooms">Meeting Rooms</option>
@@ -875,33 +875,33 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Physical Location</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Physical Location</label>
             <input
               type="text"
               placeholder="e.g. Block B, 2nd Floor, Room 204"
               value={resourceForm.location}
               onChange={(e) => setResourceForm(prev => ({ ...prev, location: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Max Capacity</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Max Capacity</label>
               <input
                 type="number"
                 placeholder="e.g. 10 (seats)"
                 value={resourceForm.capacity}
                 onChange={(e) => setResourceForm(prev => ({ ...prev, capacity: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               />
             </div>
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Category Department</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Category Department</label>
               <select
                 value={resourceForm.departmentId}
                 onChange={(e) => setResourceForm(prev => ({ ...prev, departmentId: e.target.value }))}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               >
                 <option value="">None (Global)</option>
                 {departments?.map(d => (
@@ -912,21 +912,21 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Resource Description</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Resource Description</label>
             <textarea
               rows="3"
               placeholder="Add physical specs, instructions, etc."
               value={resourceForm.description}
               onChange={(e) => setResourceForm(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="absolute bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
             <button
               type="button"
               onClick={() => setIsResourceDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-xs font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg"
             >
               Cancel
             </button>
@@ -946,49 +946,49 @@ export const ResourceBooking = () => {
       {isDetailsOpen && selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailsOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
                 <span className="text-[9px] font-bold text-primary bg-primary-light border border-primary/20 px-2 py-0.5 rounded">
                   {selectedBooking.resource.category}
                 </span>
-                <h3 className="text-sm font-black text-odoo-textPrimary">{selectedBooking.title}</h3>
+                <h3 className="text-sm font-black text-fg">{selectedBooking.title}</h3>
               </div>
               <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-gray-100 rounded-md text-gray-400">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-odoo-bg border border-odoo-border rounded-xl p-4 space-y-2 text-xs">
+            <div className="bg-canvas border border-line rounded-xl p-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Resource:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedBooking.resource.name}</span>
+                <span className="text-muted">Resource:</span>
+                <span className="font-bold text-fg">{selectedBooking.resource.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Booked By:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedBooking.employee.name}</span>
+                <span className="text-muted">Booked By:</span>
+                <span className="font-bold text-fg">{selectedBooking.employee.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Department:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedBooking.department.name}</span>
+                <span className="text-muted">Department:</span>
+                <span className="font-bold text-fg">{selectedBooking.department.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Duration:</span>
+                <span className="text-muted">Duration:</span>
                 <span className="font-bold text-primary">
                   {new Date(selectedBooking.startDateTime).toLocaleString()} - {new Date(selectedBooking.endDateTime).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Status:</span>
+                <span className="text-muted">Status:</span>
                 <span className={`font-bold uppercase ${
                   selectedBooking.status === 'UPCOMING' ? 'text-blue-600' :
                   selectedBooking.status === 'ONGOING' ? 'text-orange-600' : 'text-green-600'
                 }`}>{selectedBooking.status}</span>
               </div>
               {selectedBooking.purpose && (
-                <div className="border-t border-odoo-border pt-2 mt-2">
-                  <span className="text-odoo-textSecondary block font-bold mb-1">Purpose:</span>
-                  <span className="text-odoo-textPrimary block italic font-semibold">"{selectedBooking.purpose}"</span>
+                <div className="border-t border-line pt-2 mt-2">
+                  <span className="text-muted block font-bold mb-1">Purpose:</span>
+                  <span className="text-fg block italic font-semibold">"{selectedBooking.purpose}"</span>
                 </div>
               )}
             </div>

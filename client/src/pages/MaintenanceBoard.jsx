@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
@@ -22,7 +23,8 @@ export const MaintenanceBoard = () => {
   const isAdminOrManager = user?.role === 'ADMIN' || user?.role === 'ASSET_MANAGER';
   
   // UI states
-  const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(searchParams.get('new') === '1');
   const [isAssignDrawerOpen, setIsAssignDrawerOpen] = useState(false);
   const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -291,7 +293,7 @@ export const MaintenanceBoard = () => {
                 placeholder="Search issues, asset tags, asset name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 border border-odoo-border rounded-lg text-xs bg-white focus-ring"
+                className="w-full pl-9 pr-4 py-2 border border-line rounded-lg text-xs bg-surface focus-ring"
               />
             </div>
           </div>
@@ -300,7 +302,7 @@ export const MaintenanceBoard = () => {
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-2 border border-odoo-border rounded-lg text-xs font-semibold bg-white text-odoo-textPrimary focus-ring"
+              className="px-3 py-2 border border-line rounded-lg text-xs font-semibold bg-surface text-fg focus-ring"
             >
               <option value="">All Priorities</option>
               <option value="CRITICAL">Critical</option>
@@ -321,7 +323,7 @@ export const MaintenanceBoard = () => {
 
         {/* Kanban Columns */}
         {isRequestsLoading ? (
-          <div className="py-20 text-center text-xs text-odoo-textSecondary">Loading maintenance board...</div>
+          <div className="py-20 text-center text-xs text-muted">Loading maintenance board...</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 overflow-x-auto min-h-[600px] items-start pb-10">
             {KANBAN_COLUMNS.map((col) => {
@@ -333,13 +335,13 @@ export const MaintenanceBoard = () => {
                   onDragOver={(e) => handleDragOver(e, col.id)}
                   onDragLeave={() => setDragOverColumn(null)}
                   onDrop={(e) => handleDrop(e, col.id)}
-                  className={`flex flex-col border border-dashed border-odoo-border rounded-card p-3 min-h-[500px] w-full transition-all ${
-                    isOver ? 'bg-primary-light/50 border-primary scale-[1.01]' : 'bg-white'
+                  className={`flex flex-col border border-dashed border-line rounded-card p-3 min-h-[500px] w-full transition-all ${
+                    isOver ? 'bg-primary-light/50 border-primary scale-[1.01]' : 'bg-surface'
                   }`}
                 >
                   {/* Column Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-odoo-border mb-3 px-1">
-                    <span className="text-xs font-bold text-odoo-textPrimary uppercase tracking-wider">{col.label}</span>
+                  <div className="flex items-center justify-between pb-3 border-b border-line mb-3 px-1">
+                    <span className="text-xs font-bold text-fg uppercase tracking-wider">{col.label}</span>
                     <span className="text-[10px] font-extrabold bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">
                       {colRequests.length}
                     </span>
@@ -357,7 +359,7 @@ export const MaintenanceBoard = () => {
                           key={req.id}
                           draggable
                           onDragStart={(e) => handleDragStart(e, req.id)}
-                          className="bg-white border border-odoo-border hover:border-primary rounded-xl p-4 shadow-sm hover:shadow cursor-grab active:cursor-grabbing transition-all space-y-3 relative group"
+                          className="bg-surface border border-line hover:border-primary rounded-xl p-4 shadow-sm hover:shadow cursor-grab active:cursor-grabbing transition-all space-y-3 relative group"
                         >
                           {/* Card details */}
                           <div className="space-y-1">
@@ -367,11 +369,11 @@ export const MaintenanceBoard = () => {
                               </span>
                               <StatusBadge type={getPriorityBadgeType(req.priority)} label={req.priority} />
                             </div>
-                            <h4 className="font-bold text-xs text-odoo-textPrimary pt-1 line-clamp-1">{req.asset.name}</h4>
-                            <p className="text-[11px] text-odoo-textSecondary line-clamp-2">{req.description}</p>
+                            <h4 className="font-bold text-xs text-fg pt-1 line-clamp-1">{req.asset.name}</h4>
+                            <p className="text-[11px] text-muted line-clamp-2">{req.description}</p>
                           </div>
 
-                          <div className="border-t border-odoo-border pt-2 flex items-center justify-between text-[9.5px] text-gray-400">
+                          <div className="border-t border-line pt-2 flex items-center justify-between text-[9.5px] text-gray-400">
                             <span>Raised by: {req.raisedBy.name.split(' ')[0]}</span>
                             <button
                               onClick={() => { setSelectedRequest(req); setIsDetailsOpen(true); }}
@@ -401,11 +403,11 @@ export const MaintenanceBoard = () => {
       >
         <form onSubmit={handleCreateSubmit} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Asset *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Select Asset *</label>
             <select
               value={requestForm.assetId}
               onChange={(e) => setRequestForm(prev => ({ ...prev, assetId: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Choose Asset</option>
@@ -418,11 +420,11 @@ export const MaintenanceBoard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Priority *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Priority *</label>
             <select
               value={requestForm.priority}
               onChange={(e) => setRequestForm(prev => ({ ...prev, priority: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -432,33 +434,33 @@ export const MaintenanceBoard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Explain the Issue *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Explain the Issue *</label>
             <textarea
               rows="4"
               placeholder="Describe the failure or repair needed..."
               value={requestForm.description}
               onChange={(e) => setRequestForm(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               required
             ></textarea>
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Attach Photo URL</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Attach Photo URL</label>
             <input
               type="text"
               placeholder="http://example.com/asset-photo.jpg"
               value={requestForm.photo}
               onChange={(e) => setRequestForm(prev => ({ ...prev, photo: e.target.value }))}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="absolute bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
             <button
               type="button"
               onClick={() => setIsRequestDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg"
             >
               Cancel
             </button>
@@ -486,11 +488,11 @@ export const MaintenanceBoard = () => {
           assignTechMutation.mutate({ id: selectedRequest.id, technicianId: assignForm.technicianId });
         }} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select technician *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Select technician *</label>
             <select
               value={assignForm.technicianId}
               onChange={(e) => setAssignForm({ technicianId: e.target.value })}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Choose Employee</option>
@@ -502,11 +504,11 @@ export const MaintenanceBoard = () => {
             </select>
           </div>
 
-          <div className="absolute bottom-0 right-0 max-w-md w-full bg-white border-t border-odoo-border p-4 flex gap-3 z-10 shrink-0">
+          <div className="absolute bottom-0 right-0 max-w-md w-full bg-surface border-t border-line p-4 flex gap-3 z-10 shrink-0">
             <button
               type="button"
               onClick={() => setIsAssignDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg"
             >
               Cancel
             </button>
@@ -526,9 +528,9 @@ export const MaintenanceBoard = () => {
       {isResolveModalOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsResolveModalOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-odoo-textPrimary">Resolve Maintenance request</h3>
-            <p className="text-[11px] text-odoo-textSecondary">Provide repair/resolution details before marking as resolved.</p>
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
+            <h3 className="text-sm font-black text-fg">Resolve Maintenance request</h3>
+            <p className="text-[11px] text-muted">Provide repair/resolution details before marking as resolved.</p>
 
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -540,7 +542,7 @@ export const MaintenanceBoard = () => {
                 placeholder="Specify what was fixed, parts replaced, etc."
                 value={resolveForm.resolutionNotes}
                 onChange={(e) => setResolveForm({ resolutionNotes: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-xs focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-xs focus-ring"
                 required
               ></textarea>
 
@@ -548,7 +550,7 @@ export const MaintenanceBoard = () => {
                 <button
                   type="button"
                   onClick={() => setIsResolveModalOpen(false)}
-                  className="flex-1 py-2 border border-odoo-border rounded-lg text-xs font-bold"
+                  className="flex-1 py-2 border border-line rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
@@ -570,13 +572,13 @@ export const MaintenanceBoard = () => {
       {isDetailsOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailsOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-primary uppercase bg-primary-light px-2 py-0.5 rounded border border-primary/20 font-mono">
                   {selectedRequest.asset.assetTag}
                 </span>
-                <h3 className="text-sm font-black text-odoo-textPrimary">{selectedRequest.asset.name}</h3>
+                <h3 className="text-sm font-black text-fg">{selectedRequest.asset.name}</h3>
               </div>
               <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-gray-100 rounded-md text-gray-400">
                 <X className="w-4 h-4" />
@@ -585,37 +587,37 @@ export const MaintenanceBoard = () => {
 
             {/* Photos */}
             {selectedRequest.photo && (
-              <img src={fileUrl(selectedRequest.photo)} className="w-full h-40 object-cover rounded-xl border border-odoo-border" alt="Asset Fail details" />
+              <img src={fileUrl(selectedRequest.photo)} className="w-full h-40 object-cover rounded-xl border border-line" alt="Asset Fail details" />
             )}
 
             {/* Info panel */}
-            <div className="bg-odoo-bg border border-odoo-border rounded-xl p-4 space-y-2 text-xs">
+            <div className="bg-canvas border border-line rounded-xl p-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Raised By:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedRequest.raisedBy.name}</span>
+                <span className="text-muted">Raised By:</span>
+                <span className="font-bold text-fg">{selectedRequest.raisedBy.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Priority:</span>
+                <span className="text-muted">Priority:</span>
                 <span className="font-bold"><StatusBadge type={getPriorityBadgeType(selectedRequest.priority)} label={selectedRequest.priority} /></span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Status:</span>
+                <span className="text-muted">Status:</span>
                 <span className="font-bold uppercase text-primary">{selectedRequest.status.replace('_', ' ')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-odoo-textSecondary">Technician:</span>
-                <span className="font-bold text-odoo-textPrimary">{selectedRequest.technician?.name || 'Unassigned'}</span>
+                <span className="text-muted">Technician:</span>
+                <span className="font-bold text-fg">{selectedRequest.technician?.name || 'Unassigned'}</span>
               </div>
               {selectedRequest.description && (
-                <div className="border-t border-odoo-border pt-2 mt-2">
-                  <span className="text-odoo-textSecondary block font-bold mb-1">Issue Details:</span>
-                  <span className="text-odoo-textPrimary block italic font-semibold">"{selectedRequest.description}"</span>
+                <div className="border-t border-line pt-2 mt-2">
+                  <span className="text-muted block font-bold mb-1">Issue Details:</span>
+                  <span className="text-fg block italic font-semibold">"{selectedRequest.description}"</span>
                 </div>
               )}
               {selectedRequest.resolutionNotes && (
-                <div className="border-t border-odoo-border pt-2 mt-2 bg-green-50/50 p-2 rounded-lg border">
+                <div className="border-t border-line pt-2 mt-2 bg-green-50/50 p-2 rounded-lg border">
                   <span className="text-green-700 block font-bold mb-0.5">Resolution Notes:</span>
-                  <span className="text-odoo-textPrimary block font-semibold">{selectedRequest.resolutionNotes}</span>
+                  <span className="text-fg block font-semibold">{selectedRequest.resolutionNotes}</span>
                 </div>
               )}
             </div>
@@ -675,14 +677,14 @@ export const MaintenanceBoard = () => {
       {isRejectOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-odoo-textPrimary">Reject request</h3>
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
+            <h3 className="text-sm font-black text-fg">Reject request</h3>
             <textarea
               rows="3"
               placeholder="Specify rejection details..."
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-xs focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-xs focus-ring"
               required
             ></textarea>
             <div className="flex gap-2">

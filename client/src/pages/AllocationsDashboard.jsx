@@ -35,8 +35,8 @@ export const AllocationsDashboard = () => {
   // Search & Params
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parseInt(searchParams.get('page')) || 1;
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   // Local Filter States
   const [statusFilter, setStatusFilter] = useState('');
@@ -263,7 +263,7 @@ export const AllocationsDashboard = () => {
       header: 'Asset Specifications',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.asset.name}</span>
+          <span className="font-bold text-fg block">{row.asset.name}</span>
           <span className="font-mono text-[10px] bg-primary-light/10 border border-primary/20 text-primary px-1.5 py-0.5 rounded">
             {row.asset.assetTag}
           </span>
@@ -274,15 +274,15 @@ export const AllocationsDashboard = () => {
       header: 'Employee Holder',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.employee.name}</span>
-          <span className="text-[10px] text-odoo-textSecondary block">{row.employee.email}</span>
+          <span className="font-bold text-fg block">{row.employee.name}</span>
+          <span className="text-[10px] text-muted block">{row.employee.email}</span>
         </div>
       ),
     },
     {
       header: 'Department Snapshot',
       accessor: (row) => (
-        <span className="font-semibold text-xs text-odoo-textSecondary">
+        <span className="font-semibold text-xs text-muted">
           {row.department.name} ({row.department.code})
         </span>
       ),
@@ -322,20 +322,20 @@ export const AllocationsDashboard = () => {
               onClick={() => setActiveActionsDropdown(isOpen ? null : row.id)}
               className="p-1 hover:bg-gray-100 rounded-md transition-colors"
             >
-              <SlidersHorizontal className="w-4 h-4 text-odoo-textSecondary" />
+              <SlidersHorizontal className="w-4 h-4 text-muted" />
             </button>
 
             {isOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setActiveActionsDropdown(null)}></div>
-                <div className="absolute right-0 mt-1 w-44 bg-white border border-odoo-border rounded-xl shadow-lg z-20 py-1 overflow-hidden divide-y divide-odoo-border text-xs">
+                <div className="absolute right-0 mt-1 w-44 bg-surface border border-line rounded-xl shadow-lg z-20 py-1 overflow-hidden divide-y divide-line text-xs">
                   <div>
                     <button
                       onClick={() => {
                         navigate(`/assets/${row.assetId}`);
                         setActiveActionsDropdown(null);
                       }}
-                      className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-odoo-textPrimary"
+                      className="w-full text-left px-4 py-2 hover:bg-canvas flex items-center gap-2 text-fg"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       View Asset Specifications
@@ -351,7 +351,7 @@ export const AllocationsDashboard = () => {
                             setIsTransferOpen(true);
                             setActiveActionsDropdown(null);
                           }}
-                          className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-primary font-semibold"
+                          className="w-full text-left px-4 py-2 hover:bg-canvas flex items-center gap-2 text-primary font-semibold"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
                           Request Transfer
@@ -365,7 +365,7 @@ export const AllocationsDashboard = () => {
                             setIsReturnOpen(true);
                             setActiveActionsDropdown(null);
                           }}
-                          className="w-full text-left px-4 py-2 hover:bg-odoo-bg flex items-center gap-2 text-orange-600 font-semibold"
+                          className="w-full text-left px-4 py-2 hover:bg-canvas flex items-center gap-2 text-orange-600 font-semibold"
                         >
                           <CornerDownLeft className="w-3.5 h-3.5 text-orange-600" />
                           Request Return
@@ -390,20 +390,20 @@ export const AllocationsDashboard = () => {
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
         {/* Navigation Tabs Header */}
-        <div className="border-b border-odoo-border flex gap-4 overflow-x-auto shrink-0 bg-white p-2 rounded-lg border">
+        <div className="border-b border-line flex gap-4 overflow-x-auto shrink-0 bg-surface p-2 rounded-lg border">
           <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold bg-primary text-white shadow-sm flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
             <span>Allocation Dashboard</span>
           </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <ArrowLeftRight className="w-4 h-4" />
             <span>Transfer Requests</span>
           </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <CornerDownLeft className="w-4 h-4" />
             <span>Return Requests</span>
           </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <History className="w-4 h-4" />
             <span>Allocation History</span>
           </Link>
@@ -414,10 +414,10 @@ export const AllocationsDashboard = () => {
           {stats && formattedStats.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <div key={idx} className="bg-white border border-odoo-border rounded-card p-5 flex items-center justify-between shadow-sm">
+              <div key={idx} className="bg-surface border border-line rounded-card p-5 flex items-center justify-between shadow-sm">
                 <div className="space-y-1">
-                  <span className="text-xs text-odoo-textSecondary font-semibold block">{item.label}</span>
-                  <span className="text-2xl font-black text-odoo-textPrimary">{item.value}</span>
+                  <span className="text-xs text-muted font-semibold block">{item.label}</span>
+                  <span className="text-2xl font-black text-fg">{item.value}</span>
                 </div>
                 <div className={`p-3.5 rounded-xl border ${item.color}`}>
                   <Icon className="w-5.5 h-5.5" />
@@ -440,7 +440,7 @@ export const AllocationsDashboard = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setIsAdvancedOpen(true)}
-              className="px-4 py-2.5 bg-white border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
+              className="px-4 py-2.5 bg-surface border border-line text-fg font-bold rounded-lg text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
             >
               <SlidersHorizontal className="w-4 h-4 text-primary" />
               <span>Filter Options</span>
@@ -459,7 +459,7 @@ export const AllocationsDashboard = () => {
         </div>
 
         {/* Allocations Table */}
-        <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-6">
               <LoadingSkeleton rows={5} />
@@ -484,11 +484,11 @@ export const AllocationsDashboard = () => {
       >
         <form onSubmit={handleAllocateSubmit} className="p-6 space-y-4 text-xs">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Available Asset *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Select Available Asset *</label>
             <select
               value={allocateAssetId}
               onChange={(e) => setAllocateAssetId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Select Asset</option>
@@ -501,11 +501,11 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Select Employee Holder *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Select Employee Holder *</label>
             <select
               value={allocateEmployeeId}
               onChange={(e) => setAllocateEmployeeId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Select Employee</option>
@@ -518,11 +518,11 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Department Snapshot *</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Department Snapshot *</label>
             <select
               value={allocateDepartmentId}
               onChange={(e) => setAllocateDepartmentId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
               required
             >
               <option value="">Select Department</option>
@@ -536,11 +536,11 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Condition at Allocation</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Condition at Allocation</label>
             <select
               value={conditionAtAllocation}
               onChange={(e) => setConditionAtAllocation(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             >
               <option value="NEW">New</option>
               <option value="GOOD">Good</option>
@@ -551,22 +551,22 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Expected Return Date</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Expected Return Date</label>
             <input
               type="date"
               value={expectedReturnDate}
               onChange={(e) => setExpectedReturnDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Remarks / Notes</label>
+            <label className="block font-bold text-muted mb-1.5 uppercase">Remarks / Notes</label>
             <textarea
               rows="3"
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             ></textarea>
           </div>
 
@@ -574,7 +574,7 @@ export const AllocationsDashboard = () => {
             <button
               type="button"
               onClick={() => { setIsAllocateOpen(false); resetAllocateForm(); }}
-              className="flex-1 py-2 border border-odoo-border rounded-lg text-sm font-bold text-odoo-textPrimary hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2 border border-line rounded-lg text-sm font-bold text-fg hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
@@ -597,11 +597,11 @@ export const AllocationsDashboard = () => {
       >
         <div className="p-6 space-y-4 text-xs">
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Allocation Status</label>
+            <label className="block font-bold text-muted mb-1 uppercase">Allocation Status</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">ACTIVE (In Use)</option>
@@ -614,11 +614,11 @@ export const AllocationsDashboard = () => {
 
           {user?.role !== 'DEPARTMENT_HEAD' && (
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Department</label>
+              <label className="block font-bold text-muted mb-1 uppercase">Department</label>
               <select
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
               >
                 <option value="">All Departments</option>
                 {departments?.map(d => (
@@ -629,11 +629,11 @@ export const AllocationsDashboard = () => {
           )}
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Allocated Holder (Employee)</label>
+            <label className="block font-bold text-muted mb-1 uppercase">Allocated Holder (Employee)</label>
             <select
               value={empFilter}
               onChange={(e) => setEmpFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             >
               <option value="">All Employees</option>
               {employees?.map(emp => (
@@ -643,22 +643,22 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Date Range Start</label>
+            <label className="block font-bold text-muted mb-1 uppercase">Date Range Start</label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-odoo-textSecondary mb-1 uppercase">Date Range End</label>
+            <label className="block font-bold text-muted mb-1 uppercase">Date Range End</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
             />
           </div>
 
@@ -671,7 +671,7 @@ export const AllocationsDashboard = () => {
                 setStartDate('');
                 setEndDate('');
               }}
-              className="flex-1 py-2 border border-odoo-border rounded-lg text-sm font-bold text-odoo-textPrimary hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2 border border-line rounded-lg text-sm font-bold text-fg hover:bg-gray-50 transition-colors"
             >
               Reset
             </button>
@@ -689,18 +689,18 @@ export const AllocationsDashboard = () => {
       {isTransferOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsTransferOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
+            <h3 className="text-base font-bold text-fg">
               Initiate Transfer for {transferTarget?.asset.name}
             </h3>
 
             <div className="space-y-3">
               <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">New Proposed Employee Holder *</label>
+                <label className="block font-bold text-muted mb-1.5 uppercase">New Proposed Employee Holder *</label>
                 <select
                   value={transferTargetEmployeeId}
                   onChange={(e) => setTransferTargetEmployeeId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring text-odoo-textPrimary font-semibold"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
                   required
                 >
                   <option value="">Select Employee</option>
@@ -713,13 +713,13 @@ export const AllocationsDashboard = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Transfer Reason / Remarks *</label>
+                <label className="block font-bold text-muted mb-1.5 uppercase">Transfer Reason / Remarks *</label>
                 <textarea
                   rows="3"
                   placeholder="Specify reason for moving this asset..."
                   value={transferReason}
                   onChange={(e) => setTransferReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                 ></textarea>
               </div>
             </div>
@@ -728,7 +728,7 @@ export const AllocationsDashboard = () => {
               <button
                 type="button"
                 onClick={() => setIsTransferOpen(false)}
-                className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
+                className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -753,18 +753,18 @@ export const AllocationsDashboard = () => {
       {isReturnOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsReturnOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
+            <h3 className="text-base font-bold text-fg">
               Initiate Return Request for {returnTarget?.asset.name}
             </h3>
 
             <form onSubmit={handleReturnSubmit} className="space-y-3">
               <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Inspection Return Condition *</label>
+                <label className="block font-bold text-muted mb-1.5 uppercase">Inspection Return Condition *</label>
                 <select
                   value={returnCondition}
                   onChange={(e) => setReturnCondition(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                   required
                 >
                   <option value="EXCELLENT">Excellent</option>
@@ -775,23 +775,23 @@ export const AllocationsDashboard = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Upload Attachment / Inspection Photo</label>
+                <label className="block font-bold text-muted mb-1.5 uppercase">Upload Attachment / Inspection Photo</label>
                 <input
                   type="file"
                   onChange={(e) => setReturnPhoto(e.target.files[0])}
                   accept=".jpg,.jpeg,.png,.webp,.pdf"
-                  className="w-full text-xs border border-odoo-border rounded-lg p-2 focus-ring file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary-light file:text-primary file:cursor-pointer"
+                  className="w-full text-xs border border-line rounded-lg p-2 focus-ring file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary-light file:text-primary file:cursor-pointer"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Inspection Notes *</label>
+                <label className="block font-bold text-muted mb-1.5 uppercase">Inspection Notes *</label>
                 <textarea
                   rows="3"
                   placeholder="Specify condition details, scratches or remarks..."
                   value={returnNotes}
                   onChange={(e) => setReturnNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                   required
                 ></textarea>
               </div>
@@ -800,7 +800,7 @@ export const AllocationsDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setIsReturnOpen(false)}
-                  className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
+                  className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
                 >
                   Cancel
                 </button>

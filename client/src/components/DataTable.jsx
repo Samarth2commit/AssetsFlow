@@ -43,12 +43,12 @@ export const DataTable = ({
   const endRecord = Math.min(page * limit, totalCount);
 
   return (
-    <div className="bg-white rounded-xl border border-odoo-border shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-surface rounded-xl border border-line shadow-sm overflow-hidden flex flex-col">
       {/* Table Container */}
       <div className="overflow-x-auto relative max-h-[500px]">
-        <table className="min-w-full divide-y divide-odoo-border text-left text-sm">
+        <table className="min-w-full divide-y divide-line text-left text-sm">
           {/* Sticky Header */}
-          <thead className="bg-odoo-bg text-odoo-textSecondary font-bold text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-odoo-border">
+          <thead className="bg-canvas text-muted font-bold text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-line">
             <tr>
               {normalizedColumns.map((col) => (
                 <th
@@ -74,7 +74,7 @@ export const DataTable = ({
           </thead>
 
           {/* Table Body */}
-          <tbody className="divide-y divide-odoo-border bg-white text-odoo-textPrimary">
+          <tbody className="divide-y divide-line bg-surface text-fg">
             {isLoading ? (
               <tr>
                 <td colSpan={normalizedColumns.length} className="px-6 py-8">
@@ -83,7 +83,7 @@ export const DataTable = ({
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={normalizedColumns.length} className="px-6 py-12 text-center text-odoo-textSecondary">
+                <td colSpan={normalizedColumns.length} className="px-6 py-12 text-center text-muted">
                   <div className="flex flex-col items-center justify-center space-y-2">
                     <span className="text-3xl">📭</span>
                     <p className="font-medium text-sm">No records found matching current criteria.</p>
@@ -94,7 +94,7 @@ export const DataTable = ({
               data.map((item, index) => (
                 <tr
                   key={item.id || item.uuid || index}
-                  className="hover:bg-odoo-bg/50 transition-colors group"
+                  className="hover:bg-canvas/50 transition-colors group"
                 >
                   {normalizedColumns.map((col) => (
                     <td key={col.key} className={`px-6 py-3.5 whitespace-nowrap ${col.className || ''}`}>
@@ -110,18 +110,18 @@ export const DataTable = ({
 
       {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 bg-white border-t border-odoo-border flex items-center justify-between text-xs text-odoo-textSecondary">
+        <div className="px-6 py-4 bg-surface border-t border-line flex items-center justify-between text-xs text-muted">
           <div>
-            Showing <span className="font-semibold text-odoo-textPrimary">{startRecord}</span> to{' '}
-            <span className="font-semibold text-odoo-textPrimary">{endRecord}</span> of{' '}
-            <span className="font-semibold text-odoo-textPrimary">{totalCount}</span> entries
+            Showing <span className="font-semibold text-fg">{startRecord}</span> to{' '}
+            <span className="font-semibold text-fg">{endRecord}</span> of{' '}
+            <span className="font-semibold text-fg">{totalCount}</span> entries
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => onPageChange(page - 1)}
               disabled={page === 1}
-              className="p-1.5 rounded-md border border-odoo-border hover:bg-odoo-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-md border border-line hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -135,7 +135,7 @@ export const DataTable = ({
                   className={`w-7 h-7 font-semibold rounded-md border text-center transition-all-custom ${
                     page === currPage
                       ? 'bg-primary border-primary text-white'
-                      : 'border-odoo-border hover:bg-odoo-bg text-odoo-textPrimary'
+                      : 'border-line hover:bg-canvas text-fg'
                   }`}
                 >
                   {currPage}
@@ -146,7 +146,7 @@ export const DataTable = ({
             <button
               onClick={() => onPageChange(page + 1)}
               disabled={page === totalPages}
-              className="p-1.5 rounded-md border border-odoo-border hover:bg-odoo-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-md border border-line hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

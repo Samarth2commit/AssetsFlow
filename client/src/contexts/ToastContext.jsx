@@ -1,74 +1,41 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
+const LOOKS = {
+  success: [CircleCheck, 'text-success'],
+  error: [CircleAlert, 'text-danger'],
+  info: [Info, 'text-info'],
+};
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
+  const nextId = useRef(0);
 
+  const removeToast = useCallback((id) => setToasts((prev) => prev.filter((t) => t.id !== id)), []);
   const addToast = useCallback((message, type = 'success') => {
-    const id = Date.now().toString();
+    const id = nextId.current++;
     setToasts((prev) => [...prev, { id, message, type }]);
-
-    // Auto dismiss after 4 seconds
-    setTimeout(() => {
-      removeToast(id);
-    }, 4000);
-  }, []);
-
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const getIcon = (type) => {
-    switch (type) {
-      case 'success':
-        return <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />;
-      case 'error':
-        return <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />;
-      case 'info':
-      default:
-        return <Info className="w-5 h-5 text-blue-500 shrink-0" />;
-    }
-  };
-
-  const getStyles = (type) => {
-    switch (type) {
-      case 'success':
-        return 'bg-white border-green-200 text-green-800 shadow-lg';
-      case 'error':
-        return 'bg-white border-red-200 text-red-800 shadow-lg';
-      case 'info':
-      default:
-        return 'bg-white border-blue-200 text-blue-800 shadow-lg';
-    }
-  };
+    // Errors stay longer, as there is more to read
+    setTimeout(() => removeToast(id), type === 'error' ? 8000 : 4000);
+  }, [removeToast]);
 
   return (
     <ToastContext.Provider value={{ addToast }}>
       {children}
-
-      {/* Floating Portal Container */}
-      <div className="fixed bottom-5 right-5 z-[9999] space-y-3 w-full max-w-sm">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-start gap-3 p-4 rounded-xl border shadow-md transform transition-all duration-300 translate-y-0 animate-fade-in ${getStyles(
-              t.type
-            )}`}
-          >
-            {getIcon(t.type)}
-            <div className="flex-1 text-sm font-medium leading-relaxed text-odoo-textPrimary">
-              {t.message}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 top-16 z-[60] space-y-2 sm:bottom-6 sm:left-6 sm:right-auto sm:top-auto sm:w-96">
+        {toasts.map((toast) => {
+          const [Icon, colour] = LOOKS[toast.type] ?? LOOKS.info;
+          return (
+            <div key={toast.id} className="pointer-events-auto flex items-start gap-3 rounded-card border border-line bg-surface py-3 pl-4 pr-2 shadow-overlay">
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${colour}`} aria-hidden="true" />
+              <p className="min-w-0 flex-1 break-words py-0.5 text-sm">{toast.message}</p>
+              <button type="button" onClick={() => removeToast(toast.id)} aria-label="Dismiss" className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted hover:bg-sunken hover:text-fg">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
-            <button
-              onClick={() => removeToast(t.id)}
-              className="p-0.5 rounded-md hover:bg-gray-100 text-gray-400 hover:text-odoo-textPrimary transition-colors shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );
@@ -76,9 +43,8 @@ export const ToastProvider = ({ children }) => {
 
 export const useToast = () => {
   const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
+  if (!context) throw new Error('useToast must be used within a ToastProvider');
   return context;
 };
+
 export default ToastContext;

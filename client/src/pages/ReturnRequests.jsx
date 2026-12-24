@@ -96,7 +96,7 @@ export const ReturnRequests = () => {
       header: 'Asset Details',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.asset.name}</span>
+          <span className="font-bold text-fg block">{row.asset.name}</span>
           <span className="font-mono text-[10px] text-primary">{row.asset.assetTag}</span>
         </div>
       ),
@@ -105,7 +105,7 @@ export const ReturnRequests = () => {
       header: 'Requested By',
       accessor: (row) => (
         <div>
-          <span className="font-semibold block text-odoo-textPrimary">{row.requestedBy.name}</span>
+          <span className="font-semibold block text-fg">{row.requestedBy.name}</span>
           <span className="text-[10px] text-gray-400 block">{row.requestedBy.email}</span>
         </div>
       ),
@@ -153,7 +153,7 @@ export const ReturnRequests = () => {
               setShowRejectForm(false);
               setRejectReason('');
             }}
-            className="p-1.5 bg-gray-50 border border-odoo-border hover:bg-gray-100 rounded-lg text-odoo-textSecondary flex items-center gap-1 text-[11px]"
+            className="p-1.5 bg-gray-50 border border-line hover:bg-gray-100 rounded-lg text-muted flex items-center gap-1 text-[11px]"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{isPending && isAdminOrManager ? 'Review & Resolve' : 'Details'}</span>
@@ -171,12 +171,12 @@ export const ReturnRequests = () => {
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
         {/* Navigation Tabs Header */}
-        <div className="border-b border-odoo-border flex gap-4 overflow-x-auto shrink-0 bg-white p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+        <div className="border-b border-line flex gap-4 overflow-x-auto shrink-0 bg-surface p-2 rounded-lg border">
+          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
             <span>Allocation Dashboard</span>
           </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <ArrowLeftRight className="w-4 h-4" />
             <span>Transfer Requests</span>
           </Link>
@@ -184,14 +184,14 @@ export const ReturnRequests = () => {
             <CornerDownLeft className="w-4 h-4" />
             <span>Return Requests</span>
           </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <History className="w-4 h-4" />
             <span>Allocation History</span>
           </Link>
         </div>
 
         {/* Listings Table */}
-        <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-6">
               <LoadingSkeleton rows={5} />
@@ -212,15 +212,15 @@ export const ReturnRequests = () => {
       {isReviewOpen && reviewTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsReviewOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-bold text-fg">
               Return Request Review
             </h3>
 
-            <div className="divide-y divide-odoo-border text-odoo-textSecondary">
+            <div className="divide-y divide-line text-muted">
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Asset:</span>
-                <span className="font-bold text-odoo-textPrimary">{reviewTarget.asset.name} ({reviewTarget.asset.assetTag})</span>
+                <span className="font-bold text-fg">{reviewTarget.asset.name} ({reviewTarget.asset.assetTag})</span>
               </div>
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Requested By:</span>
@@ -234,7 +234,7 @@ export const ReturnRequests = () => {
               </div>
               <div className="py-2.5 flex flex-col gap-1">
                 <span className="font-semibold block">Employee Return Notes:</span>
-                <div className="bg-odoo-bg border border-odoo-border p-2.5 rounded-lg text-odoo-textPrimary">
+                <div className="bg-canvas border border-line p-2.5 rounded-lg text-fg">
                   {reviewTarget.notes || 'No notes provided.'}
                 </div>
               </div>
@@ -251,7 +251,7 @@ export const ReturnRequests = () => {
                     <ImageIcon className="w-4 h-4" />
                     <span>View Full Image Attachment</span>
                   </a>
-                  <div className="border border-odoo-border rounded-lg overflow-hidden max-h-48 flex justify-center bg-gray-50">
+                  <div className="border border-line rounded-lg overflow-hidden max-h-48 flex justify-center bg-gray-50">
                     <img
                       src={fileUrl(reviewTarget.photoUrl)}
                       alt="Inspection attachment"
@@ -273,7 +273,7 @@ export const ReturnRequests = () => {
 
             {/* Review actions form */}
             {reviewTarget.status === 'REQUESTED' && isAdminOrManager && (
-              <div className="pt-2 border-t border-odoo-border space-y-3">
+              <div className="pt-2 border-t border-line space-y-3">
                 {!showRejectForm ? (
                   <div className="flex gap-3">
                     <button
@@ -295,13 +295,13 @@ export const ReturnRequests = () => {
                 ) : (
                   <form onSubmit={handleRejectSubmit} className="space-y-3">
                     <div>
-                      <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Rejection Reason *</label>
+                      <label className="block font-bold text-muted mb-1.5 uppercase">Rejection Reason *</label>
                       <textarea
                         rows="2"
                         placeholder="Specify rejection details or info needed..."
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                        className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                         required
                       ></textarea>
                     </div>
@@ -309,7 +309,7 @@ export const ReturnRequests = () => {
                       <button
                         type="button"
                         onClick={() => setShowRejectForm(false)}
-                        className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary font-bold rounded-lg text-xs"
+                        className="flex-1 py-2 border border-line text-fg font-bold rounded-lg text-xs"
                       >
                         Back
                       </button>
@@ -330,7 +330,7 @@ export const ReturnRequests = () => {
               <button
                 type="button"
                 onClick={() => setIsReviewOpen(false)}
-                className="w-full py-2 bg-odoo-bg hover:bg-gray-100 border border-odoo-border text-odoo-textPrimary text-sm font-bold rounded-lg transition-colors"
+                className="w-full py-2 bg-canvas hover:bg-gray-100 border border-line text-fg text-sm font-bold rounded-lg transition-colors"
               >
                 Close View
               </button>

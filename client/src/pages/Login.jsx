@@ -46,12 +46,12 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-odoo-bg px-4 py-12">
-      <div className="w-full max-w-[420px] bg-odoo-card rounded-card shadow-lg border border-odoo-border overflow-hidden transition-all-custom duration-300 hover:shadow-xl">
+    <div className="min-h-screen flex items-center justify-center bg-canvas px-4 py-12">
+      <div className="w-full max-w-[420px] bg-surface rounded-card shadow-lg border border-line overflow-hidden transition-all-custom duration-300 hover:shadow-xl">
         
         {/* Mockup Header Box */}
-        <div className="border-b border-odoo-border bg-odoo-bg px-6 py-4 text-center">
-          <h1 className="text-xl font-bold text-odoo-textPrimary tracking-tight">
+        <div className="border-b border-line bg-canvas px-6 py-4 text-center">
+          <h1 className="text-xl font-bold text-fg tracking-tight">
             AssetFlow – login
           </h1>
         </div>
@@ -59,8 +59,8 @@ export const Login = () => {
         <div className="p-8">
           {/* AF Circular Logo */}
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 rounded-full border border-odoo-textSecondary flex items-center justify-center bg-white shadow-sm hover:scale-105 transition-all-custom">
-              <span className="text-xl font-semibold tracking-wider text-odoo-textPrimary">AF</span>
+            <div className="w-16 h-16 rounded-full border border-muted flex items-center justify-center bg-surface shadow-sm hover:scale-105 transition-all-custom">
+              <span className="text-xl font-semibold tracking-wider text-fg">AF</span>
             </div>
           </div>
 
@@ -75,15 +75,15 @@ export const Login = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             {/* Email Field */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-odoo-textPrimary mb-1.5">
+              <label htmlFor="email" className="block text-sm font-medium text-fg mb-1.5">
                 Email
               </label>
               <input
                 id="email"
                 type="email"
                 placeholder="name@company.com"
-                className={`w-full px-3.5 py-2.5 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                  errors.email ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                className={`w-full px-3.5 py-2.5 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                  errors.email ? 'border-red-400 focus:ring-red-400' : 'border-line'
                 }`}
                 {...register('email')}
               />
@@ -95,7 +95,7 @@ export const Login = () => {
             {/* Password Field */}
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label htmlFor="password" className="text-sm font-medium text-odoo-textPrimary">
+                <label htmlFor="password" className="text-sm font-medium text-fg">
                   Password
                 </label>
               </div>
@@ -104,15 +104,15 @@ export const Login = () => {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="**********"
-                  className={`w-full pl-3.5 pr-10 py-2.5 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                    errors.password ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                  className={`w-full pl-3.5 pr-10 py-2.5 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                    errors.password ? 'border-red-400 focus:ring-red-400' : 'border-line'
                   }`}
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-odoo-textPrimary transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-fg transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
                 </button>
@@ -150,22 +150,22 @@ export const Login = () => {
 
           {/* Divider */}
           <div className="my-6 flex items-center justify-between">
-            <span className="border-b border-odoo-border w-full"></span>
+            <span className="border-b border-line w-full"></span>
           </div>
 
           {/* New Here? Section */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-odoo-textPrimary">New here?</h2>
+            <h2 className="text-sm font-semibold text-fg">New here?</h2>
 
             {/* Odoo Teal Soft Info Banner */}
-            <div className="p-4 bg-odoo-infoBg border border-[#B2EBF2] rounded-lg text-xs text-odoo-infoText leading-relaxed shadow-sm font-medium">
+            <div className="p-4 bg-info-soft border border-[#B2EBF2] rounded-lg text-xs text-info leading-relaxed shadow-sm font-medium">
               Sign up creates an employee account. Admin roles are assigned later by system administrators.
             </div>
 
             {/* Create Account Navigation Link */}
             <Link
               to="/signup"
-              className="block w-full py-2.5 bg-white border border-odoo-border text-center text-odoo-textPrimary hover:bg-primary-light hover:border-primary text-sm font-semibold rounded-lg transition-all-custom focus-ring hover:text-primary"
+              className="block w-full py-2.5 bg-surface border border-line text-center text-fg hover:bg-primary-light hover:border-primary text-sm font-semibold rounded-lg transition-all-custom focus-ring hover:text-primary"
             >
               Create Account
             </Link>

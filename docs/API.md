@@ -266,7 +266,12 @@ Base path: `/api/assets`
 ### 3. Get Asset Details
 - **Endpoint:** `GET /api/assets/:id`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
-- **Description:** Fetches specifications, uploader details, documents, manual transition history, and audit log action entries for a single asset. `allocations` contains the open allocation, if any, so the current holder is `allocations[0].employee`.
+- **Description:** Fetches specifications, documents and the current holder (`allocatedTo`) for a single asset. `allocations` contains the open allocation, if any, and its `returns` lists a return request waiting for review. People are returned by name only. History is in the timeline below.
+
+#### Timeline
+- **Endpoint:** `GET /api/assets/:id/timeline`
+- **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked). An EMPLOYEE receives only their own allocations and the repairs they raised or worked on.
+- **Description:** Allocations, repairs, audits and changes in one list, newest first. Each entry has `kind` (`ALLOCATION`, `REPAIR`, `AUDIT`, `STATUS`, `RECORD`), `title`, `detail`, `actor`, `at`, and `statusChange` (`from`, `to`) when the asset's status changed with it.
 
 ---
 
@@ -317,6 +322,19 @@ Base path: `/api/assets`
 - **Endpoint:** `GET /api/assets/:id/qr`
 - **Access:** Protected (All Roles; DEPARTMENT_HEAD scope checked)
 - **Description:** Streams the PNG QR image directly for printing or downloading.
+
+---
+
+## 🏠 Home
+- **Endpoint:** `GET /api/home`
+- **Access:** Protected (All Roles). ADMIN and ASSET_MANAGER see the whole organization, a DEPARTMENT_HEAD their department, and an EMPLOYEE only what is theirs.
+
+| Field | Contents |
+|---|---|
+| `figures` | `available` (not for EMPLOYEE), `allocated`, `maintenanceToday` (in repair now, or finished today), `activeBookings`, `pendingTransfers`, `upcomingReturns` (next 7 days, including today), `overdueReturns` |
+| `queue` | Requests waiting for this user's decision, oldest first: transfers, plus returns and repairs for ADMIN and ASSET_MANAGER. `total` and up to 25 `items` |
+| `overdue`, `upcoming` | Up to 25 allocations each, with `holder`, `dueDate` and `daysUntilDue` (negative when late) |
+| `inRepair` | `total` and up to 25 open repairs |
 
 ---
 

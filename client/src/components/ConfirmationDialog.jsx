@@ -17,7 +17,7 @@ export const ConfirmationDialog = ({
         type="button"
         onClick={onClose}
         disabled={isLoading}
-        className="px-4 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
+        className="px-4 py-2 border border-line text-fg hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
       >
         {cancelText}
       </button>
@@ -35,7 +35,7 @@ export const ConfirmationDialog = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} footer={footer}>
-      <p className="text-sm text-odoo-textSecondary leading-relaxed">{message}</p>
+      <p className="text-sm text-muted leading-relaxed">{message}</p>
     </Modal>
   );
 };

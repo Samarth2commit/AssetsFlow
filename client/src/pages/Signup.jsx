@@ -78,12 +78,12 @@ export const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-odoo-bg px-4 py-12">
-      <div className="w-full max-w-[440px] bg-odoo-card rounded-card shadow-lg border border-odoo-border overflow-hidden transition-all-custom duration-300 hover:shadow-xl">
+    <div className="min-h-screen flex items-center justify-center bg-canvas px-4 py-12">
+      <div className="w-full max-w-[440px] bg-surface rounded-card shadow-lg border border-line overflow-hidden transition-all-custom duration-300 hover:shadow-xl">
         
         {/* Card Header */}
-        <div className="border-b border-odoo-border bg-odoo-bg px-6 py-4 text-center">
-          <h1 className="text-xl font-bold text-odoo-textPrimary tracking-tight">
+        <div className="border-b border-line bg-canvas px-6 py-4 text-center">
+          <h1 className="text-xl font-bold text-fg tracking-tight">
             Create Account
           </h1>
         </div>
@@ -91,13 +91,13 @@ export const Signup = () => {
         <div className="p-8">
           {/* AF Logo */}
           <div className="flex justify-center mb-5">
-            <div className="w-14 h-14 rounded-full border border-odoo-textSecondary flex items-center justify-center bg-white shadow-sm">
-              <span className="text-lg font-semibold tracking-wider text-odoo-textPrimary">AF</span>
+            <div className="w-14 h-14 rounded-full border border-muted flex items-center justify-center bg-surface shadow-sm">
+              <span className="text-lg font-semibold tracking-wider text-fg">AF</span>
             </div>
           </div>
 
           {/* Odoo Teal Soft Info Banner */}
-          <div className="mb-6 p-3.5 bg-odoo-infoBg border border-[#B2EBF2] rounded-lg text-xs text-odoo-infoText leading-relaxed shadow-sm font-medium">
+          <div className="mb-6 p-3.5 bg-info-soft border border-[#B2EBF2] rounded-lg text-xs text-info leading-relaxed shadow-sm font-medium">
             <strong>Important:</strong> All accounts initialized through signup are auto-assigned the <strong>EMPLOYEE</strong> role. System Admin privileges must be granted by an existing administrator.
           </div>
 
@@ -119,15 +119,15 @@ export const Signup = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4.5">
             {/* Name Field */}
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-odoo-textPrimary mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-fg mb-1">
                 Full Name
               </label>
               <input
                 id="name"
                 type="text"
                 placeholder="John Doe"
-                className={`w-full px-3.5 py-2 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                  errors.name ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                className={`w-full px-3.5 py-2 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                  errors.name ? 'border-red-400 focus:ring-red-400' : 'border-line'
                 }`}
                 {...register('name')}
               />
@@ -138,15 +138,15 @@ export const Signup = () => {
 
             {/* Email Field */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-odoo-textPrimary mb-1">
+              <label htmlFor="email" className="block text-sm font-medium text-fg mb-1">
                 Email Address
               </label>
               <input
                 id="email"
                 type="email"
                 placeholder="name@company.com"
-                className={`w-full px-3.5 py-2 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                  errors.email ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                className={`w-full px-3.5 py-2 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                  errors.email ? 'border-red-400 focus:ring-red-400' : 'border-line'
                 }`}
                 {...register('email')}
               />
@@ -157,7 +157,7 @@ export const Signup = () => {
 
             {/* Password Field */}
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-odoo-textPrimary mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-fg mb-1">
                 Password
               </label>
               <div className="relative">
@@ -165,22 +165,22 @@ export const Signup = () => {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className={`w-full pl-3.5 pr-10 py-2 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                    errors.password ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                  className={`w-full pl-3.5 pr-10 py-2 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                    errors.password ? 'border-red-400 focus:ring-red-400' : 'border-line'
                   }`}
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-odoo-textPrimary"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-fg"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
 
               {/* Password strength visual guidelines */}
-              <div className="mt-2.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-odoo-textSecondary bg-odoo-bg p-2 rounded-md border border-odoo-border">
+              <div className="mt-2.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-muted bg-canvas p-2 rounded-md border border-line">
                 <div className="flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full ${passwordCriteria.length ? 'bg-green-500' : 'bg-gray-300'}`}></span>
                   <span>Min 8 characters</span>
@@ -205,15 +205,15 @@ export const Signup = () => {
 
             {/* Confirm Password Field */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-odoo-textPrimary mb-1">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-fg mb-1">
                 Confirm Password
               </label>
               <input
                 id="confirmPassword"
                 type="password"
                 placeholder="••••••••"
-                className={`w-full px-3.5 py-2 bg-white border rounded-lg text-sm text-odoo-textPrimary transition-all-custom focus-ring placeholder-gray-400 ${
-                  errors.confirmPassword ? 'border-red-400 focus:ring-red-400' : 'border-odoo-border'
+                className={`w-full px-3.5 py-2 bg-surface border rounded-lg text-sm text-fg transition-all-custom focus-ring placeholder-gray-400 ${
+                  errors.confirmPassword ? 'border-red-400 focus:ring-red-400' : 'border-line'
                 }`}
                 {...register('confirmPassword')}
               />
@@ -241,7 +241,7 @@ export const Signup = () => {
 
           {/* Links */}
           <div className="mt-6 text-center">
-            <span className="text-xs text-odoo-textSecondary">Already have an account? </span>
+            <span className="text-xs text-muted">Already have an account? </span>
             <Link
               to="/login"
               className="text-xs text-primary font-semibold hover:text-primary-hover hover:underline transition-all-custom"

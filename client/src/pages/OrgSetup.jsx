@@ -544,8 +544,8 @@ export const OrgSetup = () => {
             {getInitials(row.name)}
           </div>
           <div>
-            <span className="block font-bold text-odoo-textPrimary">{row.name}</span>
-            <span className="block text-[11px] text-odoo-textSecondary leading-none mt-0.5">{row.email}</span>
+            <span className="block font-bold text-fg">{row.name}</span>
+            <span className="block text-[11px] text-muted leading-none mt-0.5">{row.email}</span>
           </div>
         </div>
       ),
@@ -559,7 +559,7 @@ export const OrgSetup = () => {
       key: 'department', 
       label: 'Department',
       render: (row) => row.department ? (
-        <span className="font-semibold text-odoo-textPrimary">{row.department.name}</span>
+        <span className="font-semibold text-fg">{row.department.name}</span>
       ) : (
         <span className="text-gray-400 italic">Unassigned</span>
       )
@@ -590,7 +590,7 @@ export const OrgSetup = () => {
       render: (row) => (
         <button
           onClick={() => { setSelectedEmp(row); setIsEmpDrawerOpen(true); }}
-          className="px-3 py-1.5 border border-odoo-border hover:border-primary/50 rounded-lg text-xs font-semibold text-odoo-textPrimary hover:bg-primary-light hover:text-primary transition-all-custom"
+          className="px-3 py-1.5 border border-line hover:border-primary/50 rounded-lg text-xs font-semibold text-fg hover:bg-primary-light hover:text-primary transition-all-custom"
         >
           Manage Profile
         </button>
@@ -606,13 +606,13 @@ export const OrgSetup = () => {
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
         {/* Tab Headers */}
-        <div className="flex border-b border-odoo-border bg-white rounded-xl shadow-sm p-1.5 shrink-0 select-none">
+        <div className="flex border-b border-line bg-surface rounded-xl shadow-sm p-1.5 shrink-0 select-none">
           <button
             onClick={() => setActiveTab('departments')}
             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
               activeTab === 'departments'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-odoo-textSecondary hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-gray-50 hover:text-primary'
             }`}
           >
             <Building2 className="w-4 h-4" />
@@ -624,7 +624,7 @@ export const OrgSetup = () => {
             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
               activeTab === 'categories'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-odoo-textSecondary hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-gray-50 hover:text-primary'
             }`}
           >
             <Laptop className="w-4 h-4" />
@@ -636,7 +636,7 @@ export const OrgSetup = () => {
             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
               activeTab === 'employees'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-odoo-textSecondary hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-gray-50 hover:text-primary'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -704,7 +704,7 @@ export const OrgSetup = () => {
         {activeTab === 'employees' && (
           <div className="space-y-4">
             {/* Filters bar */}
-            <div className="bg-white p-4 rounded-xl border border-odoo-border shadow-sm flex flex-col md:flex-row justify-between gap-4">
+            <div className="bg-surface p-4 rounded-xl border border-line shadow-sm flex flex-col md:flex-row justify-between gap-4">
               <div className="flex-1">
                 <SearchBar value={empSearch} onChange={(val) => { setEmpSearch(val); setEmpPage(1); }} placeholder="Search name or email..." />
               </div>
@@ -713,7 +713,7 @@ export const OrgSetup = () => {
                 <select
                   value={empRoleFilter}
                   onChange={(e) => { setEmpRoleFilter(e.target.value); setEmpPage(1); }}
-                  className="px-3.5 py-2 border border-odoo-border focus-ring text-sm rounded-lg bg-white text-odoo-textPrimary"
+                  className="px-3.5 py-2 border border-line focus-ring text-sm rounded-lg bg-surface text-fg"
                 >
                   <option value="">All Roles</option>
                   <option value="ADMIN">Admin</option>
@@ -726,7 +726,7 @@ export const OrgSetup = () => {
                 <select
                   value={empDeptFilter}
                   onChange={(e) => { setEmpDeptFilter(e.target.value); setEmpPage(1); }}
-                  className="px-3.5 py-2 border border-odoo-border focus-ring text-sm rounded-lg bg-white text-odoo-textPrimary"
+                  className="px-3.5 py-2 border border-line focus-ring text-sm rounded-lg bg-surface text-fg"
                 >
                   <option value="">All Departments</option>
                   {allDeptsList?.map(d => (
@@ -765,10 +765,10 @@ export const OrgSetup = () => {
       >
         <form onSubmit={handleSubmitDept((data) => deptMutation.mutate(data))} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Department Name</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Department Name</label>
             <input
               type="text"
-              className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
               placeholder="e.g. Information Technology"
               {...registerDept('name')}
             />
@@ -777,19 +777,19 @@ export const OrgSetup = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Unique Code</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Unique Code</label>
               <input
                 type="text"
-                className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400 uppercase"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400 uppercase"
                 placeholder="e.g. IT"
                 {...registerDept('code')}
               />
               {deptErrors.code && <p className="mt-1 text-xs text-red-500 font-semibold">{deptErrors.code.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Parent Department</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Parent Department</label>
               <select
-                className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
                 {...registerDept('parentDepartmentId')}
               >
                 <option value="">None (Top Level)</option>
@@ -803,9 +803,9 @@ export const OrgSetup = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Department Head</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Department Head</label>
             <select
-              className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
               {...registerDept('headId')}
             >
               <option value="">Select Department Head (optional)</option>
@@ -816,20 +816,20 @@ export const OrgSetup = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Description</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Description</label>
             <textarea
-              className="w-full px-3.5 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
               rows={3}
               placeholder="Provide a brief summary of this department's functions..."
               {...registerDept('description')}
             ></textarea>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-odoo-border">
+          <div className="flex justify-end gap-3 pt-3 border-t border-line">
             <button
               type="button"
               onClick={() => { setIsDeptModalOpen(false); setEditingDept(null); }}
-              className="px-4 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
+              className="px-4 py-2 border border-line text-fg hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
             >
               Cancel
             </button>
@@ -853,10 +853,10 @@ export const OrgSetup = () => {
       >
         <form onSubmit={handleSubmitCat((data) => catMutation.mutate(data))} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Category Name</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Category Name</label>
             <input
               type="text"
-              className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
               placeholder="e.g. Laptops & Mobile Devices"
               {...registerCat('name')}
             />
@@ -865,20 +865,20 @@ export const OrgSetup = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Warranty (Months)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Warranty (Months)</label>
               <input
                 type="number"
-                className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
                 placeholder="e.g. 36"
                 {...registerCat('warrantyMonths')}
               />
               {catErrors.warrantyMonths && <p className="mt-1 text-xs text-red-500 font-semibold">{catErrors.warrantyMonths.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Depreciation (Years)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Depreciation (Years)</label>
               <input
                 type="number"
-                className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
                 placeholder="e.g. 5"
                 {...registerCat('depreciationYears')}
               />
@@ -887,20 +887,20 @@ export const OrgSetup = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-odoo-textPrimary mb-1.5">Description</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Description</label>
             <textarea
-              className="w-full px-3.5 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
               rows={3}
               placeholder="e.g. Office computers, mobile phones, and portable hardware assets..."
               {...registerCat('description')}
             ></textarea>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-odoo-border">
+          <div className="flex justify-end gap-3 pt-3 border-t border-line">
             <button
               type="button"
               onClick={() => { setIsCatModalOpen(false); setEditingCat(null); }}
-              className="px-4 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
+              className="px-4 py-2 border border-line text-fg hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
             >
               Cancel
             </button>
@@ -926,13 +926,13 @@ export const OrgSetup = () => {
           <div className="space-y-6">
             
             {/* Header profile cards */}
-            <div className="flex items-center gap-4.5 bg-odoo-bg p-4.5 rounded-xl border border-odoo-border shadow-sm">
+            <div className="flex items-center gap-4.5 bg-canvas p-4.5 rounded-xl border border-line shadow-sm">
               <div className="w-14 h-14 rounded-full bg-primary text-white text-lg font-extrabold flex items-center justify-center shadow-md uppercase">
                 {getInitials(selectedEmp.name)}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-extrabold text-odoo-textPrimary truncate">{selectedEmp.name}</h3>
-                <span className="text-xs text-odoo-textSecondary flex items-center gap-1.5 mt-1">
+                <h3 className="text-base font-extrabold text-fg truncate">{selectedEmp.name}</h3>
+                <span className="text-xs text-muted flex items-center gap-1.5 mt-1">
                   <Mail className="w-3.5 h-3.5" />
                   {selectedEmp.email}
                 </span>
@@ -941,23 +941,23 @@ export const OrgSetup = () => {
 
             {/* General Profile fields */}
             <div className="space-y-3.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-odoo-textSecondary">Staff Information</h4>
-              <div className="border border-odoo-border rounded-xl divide-y divide-odoo-border text-sm overflow-hidden">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted">Staff Information</h4>
+              <div className="border border-line rounded-xl divide-y divide-line text-sm overflow-hidden">
                 <div className="grid grid-cols-2 p-3.5">
-                  <span className="text-odoo-textSecondary font-medium">Unique UUID</span>
-                  <span className="font-mono text-xs text-odoo-textPrimary text-right truncate" title={selectedEmp.uuid}>
+                  <span className="text-muted font-medium">Unique UUID</span>
+                  <span className="font-mono text-xs text-fg text-right truncate" title={selectedEmp.uuid}>
                     {selectedEmp.uuid}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 p-3.5 items-center">
-                  <span className="text-odoo-textSecondary font-medium">Status</span>
+                  <span className="text-muted font-medium">Status</span>
                   <span className="text-right">
                     <StatusBadge status={selectedEmp.status} />
                   </span>
                 </div>
                 <div className="grid grid-cols-2 p-3.5">
-                  <span className="text-odoo-textSecondary font-medium">Date Joined</span>
-                  <span className="text-odoo-textPrimary font-semibold text-right">
+                  <span className="text-muted font-medium">Date Joined</span>
+                  <span className="text-fg font-semibold text-right">
                     {new Date(selectedEmp.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -965,17 +965,17 @@ export const OrgSetup = () => {
             </div>
 
             {/* Scoped Allocations & Requests Sections */}
-            <div className="space-y-4 pt-4 border-t border-odoo-border text-xs">
-              <h4 className="text-[10px] font-bold uppercase tracking-wider text-odoo-textSecondary">Allocated Assets & Requests</h4>
+            <div className="space-y-4 pt-4 border-t border-line text-xs">
+              <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted">Allocated Assets & Requests</h4>
               
               {/* Allocated Assets */}
-              <div className="bg-white border border-odoo-border rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-odoo-textPrimary block">Currently Allocated Assets ({empAllocations?.length || 0})</span>
+              <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
+                <span className="font-bold text-fg block">Currently Allocated Assets ({empAllocations?.length || 0})</span>
                 {empAllocations && empAllocations.length > 0 ? (
                   <div className="space-y-1">
                     {empAllocations.map(a => (
                       <div key={a.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
-                        <span className="font-semibold text-odoo-textSecondary">{a.asset.name}</span>
+                        <span className="font-semibold text-muted">{a.asset.name}</span>
                         <StatusBadge type={a.status === 'ACTIVE' ? 'success' : 'danger'} label={a.status} />
                       </div>
                     ))}
@@ -986,13 +986,13 @@ export const OrgSetup = () => {
               </div>
 
               {/* Transfer Requests */}
-              <div className="bg-white border border-odoo-border rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-odoo-textPrimary block">Recent Transfer Requests ({empTransfers?.length || 0})</span>
+              <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
+                <span className="font-bold text-fg block">Recent Transfer Requests ({empTransfers?.length || 0})</span>
                 {empTransfers && empTransfers.length > 0 ? (
                   <div className="space-y-1">
                     {empTransfers.map(t => (
                       <div key={t.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
-                        <span className="font-semibold text-odoo-textSecondary truncate max-w-[120px]">{t.asset.name}</span>
+                        <span className="font-semibold text-muted truncate max-w-[120px]">{t.asset.name}</span>
                         <StatusBadge type={t.status === 'COMPLETED' ? 'success' : t.status === 'REQUESTED' ? 'warning' : 'danger'} label={t.status} />
                       </div>
                     ))}
@@ -1003,13 +1003,13 @@ export const OrgSetup = () => {
               </div>
 
               {/* Return Requests */}
-              <div className="bg-white border border-odoo-border rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-odoo-textPrimary block">Recent Return Requests ({empReturns?.length || 0})</span>
+              <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
+                <span className="font-bold text-fg block">Recent Return Requests ({empReturns?.length || 0})</span>
                 {empReturns && empReturns.length > 0 ? (
                   <div className="space-y-1">
                     {empReturns.map(r => (
                       <div key={r.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
-                        <span className="font-semibold text-odoo-textSecondary truncate max-w-[120px]">{r.asset.name}</span>
+                        <span className="font-semibold text-muted truncate max-w-[120px]">{r.asset.name}</span>
                         <StatusBadge type={r.status === 'APPROVED' ? 'success' : r.status === 'REQUESTED' ? 'warning' : 'danger'} label={r.status} />
                       </div>
                     ))}
@@ -1021,19 +1021,19 @@ export const OrgSetup = () => {
             </div>
 
             {/* Administration controls */}
-            <div className="space-y-4 pt-4 border-t border-odoo-border">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-odoo-textSecondary flex items-center gap-1">
+            <div className="space-y-4 pt-4 border-t border-line">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1">
                 <ShieldAlert className="w-4 h-4 text-primary" />
                 Administrative Actions
               </h4>
 
               {/* Assign Department */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-odoo-textPrimary">Assign Department</label>
+                <label className="block text-xs font-semibold text-fg">Assign Department</label>
                 <select
                   value={selectedEmp.departmentId || ''}
                   onChange={(e) => empDeptMutation.mutate({ id: selectedEmp.uuid, departmentId: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                  className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
                 >
                   <option value="">Unassigned (No Department)</option>
                   {allDeptsList?.map((d) => (
@@ -1044,11 +1044,11 @@ export const OrgSetup = () => {
 
               {/* Promote Role */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-odoo-textPrimary">Security Role</label>
+                <label className="block text-xs font-semibold text-fg">Security Role</label>
                 <select
                   value={selectedEmp.role}
                   onChange={(e) => triggerEmpRolePromotion(selectedEmp, e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-odoo-border rounded-lg text-sm focus-ring font-semibold"
+                  className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring font-semibold"
                 >
                   <option value="EMPLOYEE">Employee</option>
                   <option value="ASSET_MANAGER">Asset Manager</option>

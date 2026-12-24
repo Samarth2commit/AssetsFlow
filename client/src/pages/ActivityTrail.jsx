@@ -72,7 +72,7 @@ export const ActivityTrail = () => {
       header: 'Time stamp',
       accessor: 'createdAt',
       render: (row) => (
-        <div className="flex items-center gap-1.5 text-xs text-odoo-textSecondary">
+        <div className="flex items-center gap-1.5 text-xs text-muted">
           <Clock className="w-3.5 h-3.5 text-gray-400" />
           <span>{new Date(row.createdAt).toLocaleString()}</span>
         </div>
@@ -83,7 +83,7 @@ export const ActivityTrail = () => {
       accessor: 'user',
       render: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.user?.name || 'System'}</span>
+          <span className="font-bold text-fg block">{row.user?.name || 'System'}</span>
           <span className="text-[10px] text-gray-400 block">{row.user?.email || 'automated@system.com'}</span>
         </div>
       ),
@@ -92,7 +92,7 @@ export const ActivityTrail = () => {
       header: 'Module',
       accessor: 'module',
       render: (row) => (
-        <span className="font-semibold text-odoo-textSecondary">{row.module}</span>
+        <span className="font-semibold text-muted">{row.module}</span>
       ),
     },
     {
@@ -136,10 +136,10 @@ export const ActivityTrail = () => {
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
         {/* Filters control pane */}
-        <div className="bg-white p-5 border border-odoo-border rounded-xl shadow-sm space-y-4">
+        <div className="bg-surface p-5 border border-line rounded-xl shadow-sm space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold">
             <div className="space-y-1">
-              <label className="text-odoo-textSecondary">Search target</label>
+              <label className="text-muted">Search target</label>
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                 <input
@@ -147,17 +147,17 @@ export const ActivityTrail = () => {
                   placeholder="User, module, action..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-odoo-border rounded-lg focus-ring"
+                  className="w-full pl-9 pr-3 py-2 border border-line rounded-lg focus-ring"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-odoo-textSecondary">Module Scope</label>
+              <label className="text-muted">Module Scope</label>
               <select
                 value={moduleFilter}
                 onChange={(e) => setModuleFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-odoo-border bg-white rounded-lg focus-ring"
+                className="w-full px-3 py-2 border border-line bg-surface rounded-lg focus-ring"
               >
                 <option value="">All Modules</option>
                 <option value="User">Employee / User</option>
@@ -173,22 +173,22 @@ export const ActivityTrail = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-odoo-textSecondary">Start Date</label>
+              <label className="text-muted">Start Date</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 border border-odoo-border rounded-lg focus-ring"
+                className="w-full px-3 py-2 border border-line rounded-lg focus-ring"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-odoo-textSecondary">End Date</label>
+              <label className="text-muted">End Date</label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 border border-odoo-border rounded-lg focus-ring"
+                className="w-full px-3 py-2 border border-line rounded-lg focus-ring"
               />
             </div>
           </div>
@@ -197,7 +197,7 @@ export const ActivityTrail = () => {
             <button
               onClick={handleExportCSV}
               disabled={!logsData || logsData.length === 0}
-              className="px-4 py-2 border border-odoo-border hover:bg-gray-50 text-odoo-textPrimary text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="px-4 py-2 border border-line hover:bg-gray-50 text-fg text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               <FileSpreadsheet className="w-4 h-4 text-green-600" />
               <span>Export CSV Audit Trail</span>
@@ -206,7 +206,7 @@ export const ActivityTrail = () => {
         </div>
 
         {/* Logs Table */}
-        <div className="bg-white border border-odoo-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-xl shadow-sm overflow-hidden">
           <DataTable
             columns={columns}
             data={logsData || []}
@@ -219,10 +219,10 @@ export const ActivityTrail = () => {
         {selectedLog && (
           <div className="fixed inset-0 z-50 flex justify-end">
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedLog(null)}></div>
-            <div className="relative w-full max-w-3xl bg-white h-full shadow-2xl flex flex-col justify-between border-l border-odoo-border animate-slide-left z-10">
+            <div className="relative w-full max-w-3xl bg-surface h-full shadow-2xl flex flex-col justify-between border-l border-line animate-slide-left z-10">
               
-              <div className="p-6 border-b border-odoo-border flex items-center justify-between shrink-0">
-                <h3 className="font-extrabold text-odoo-textPrimary text-sm uppercase tracking-wider flex items-center gap-2">
+              <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
+                <h3 className="font-extrabold text-fg text-sm uppercase tracking-wider flex items-center gap-2">
                   <FileText className="w-5 h-5 text-primary" />
                   Audit Log Details
                 </h3>
@@ -231,29 +231,29 @@ export const ActivityTrail = () => {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs text-odoo-textSecondary">
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs text-muted">
                 
                 {/* Meta details */}
-                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 border border-odoo-border rounded-xl">
+                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 border border-line rounded-xl">
                   <div>
                     <span className="text-[10px] text-gray-400 font-bold uppercase block">Action Actioned</span>
-                    <span className="font-bold text-odoo-textPrimary">{selectedLog.action.replace(/_/g, ' ')}</span>
+                    <span className="font-bold text-fg">{selectedLog.action.replace(/_/g, ' ')}</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-gray-400 font-bold uppercase block">Module</span>
-                    <span className="font-bold text-odoo-textPrimary">{selectedLog.module}</span>
+                    <span className="font-bold text-fg">{selectedLog.module}</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-gray-400 font-bold uppercase block">Executor Name</span>
-                    <span className="font-bold text-odoo-textPrimary">{selectedLog.user?.name || 'System'}</span>
+                    <span className="font-bold text-fg">{selectedLog.user?.name || 'System'}</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-gray-400 font-bold uppercase block">IP Address</span>
-                    <span className="font-mono text-odoo-textPrimary">{selectedLog.ipAddress || '127.0.0.1'}</span>
+                    <span className="font-mono text-fg">{selectedLog.ipAddress || '127.0.0.1'}</span>
                   </div>
                   <div className="col-span-2">
                     <span className="text-[10px] text-gray-400 font-bold uppercase block">Browser User Agent</span>
-                    <span className="text-xs text-odoo-textPrimary font-semibold">{selectedLog.browser || 'N/A'}</span>
+                    <span className="text-xs text-fg font-semibold">{selectedLog.browser || 'N/A'}</span>
                   </div>
                   {selectedLog.entityId && (
                     <div className="col-span-2">
@@ -265,7 +265,7 @@ export const ActivityTrail = () => {
 
                 {/* JSON Diffs Viewer */}
                 <div className="space-y-4">
-                  <h4 className="font-bold text-odoo-textSecondary uppercase tracking-wider border-b border-odoo-border pb-2">
+                  <h4 className="font-bold text-muted uppercase tracking-wider border-b border-line pb-2">
                     Record State Payload Comparison
                   </h4>
 
@@ -301,7 +301,7 @@ export const ActivityTrail = () => {
 
               </div>
 
-              <div className="p-6 border-t border-odoo-border shrink-0 bg-gray-50 flex">
+              <div className="p-6 border-t border-line shrink-0 bg-gray-50 flex">
                 <button
                   onClick={() => setSelectedLog(null)}
                   className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg shadow-sm"

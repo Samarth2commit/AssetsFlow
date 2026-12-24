@@ -100,7 +100,7 @@ export const TransferRequests = () => {
       header: 'Asset Details',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-odoo-textPrimary block">{row.asset.name}</span>
+          <span className="font-bold text-fg block">{row.asset.name}</span>
           <span className="font-mono text-[10px] text-primary">{row.asset.assetTag}</span>
         </div>
       ),
@@ -109,7 +109,7 @@ export const TransferRequests = () => {
       header: 'Current Holder',
       accessor: (row) => (
         <div>
-          <span className="font-semibold block text-odoo-textPrimary">{row.currentHolder.name}</span>
+          <span className="font-semibold block text-fg">{row.currentHolder.name}</span>
           <span className="text-[10px] text-gray-400 block">{row.currentHolder.email}</span>
         </div>
       ),
@@ -150,7 +150,7 @@ export const TransferRequests = () => {
                 setDetailTarget(row);
                 setIsDetailOpen(true);
               }}
-              className="p-1.5 bg-gray-50 border border-odoo-border hover:bg-gray-100 rounded-lg text-odoo-textSecondary flex items-center gap-1 text-[11px]"
+              className="p-1.5 bg-gray-50 border border-line hover:bg-gray-100 rounded-lg text-muted flex items-center gap-1 text-[11px]"
               title="View Details"
             >
               <Eye className="w-3.5 h-3.5" />
@@ -192,8 +192,8 @@ export const TransferRequests = () => {
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
         {/* Navigation Tabs Header */}
-        <div className="border-b border-odoo-border flex gap-4 overflow-x-auto shrink-0 bg-white p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+        <div className="border-b border-line flex gap-4 overflow-x-auto shrink-0 bg-surface p-2 rounded-lg border">
+          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
             <span>Allocation Dashboard</span>
           </Link>
@@ -201,11 +201,11 @@ export const TransferRequests = () => {
             <ArrowLeftRight className="w-4 h-4" />
             <span>Transfer Requests</span>
           </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <CornerDownLeft className="w-4 h-4" />
             <span>Return Requests</span>
           </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-odoo-textSecondary hover:bg-gray-50 flex items-center gap-2">
+          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
             <History className="w-4 h-4" />
             <span>Allocation History</span>
           </Link>
@@ -223,7 +223,7 @@ export const TransferRequests = () => {
         )}
 
         {/* Listings Table */}
-        <div className="bg-white border border-odoo-border rounded-card shadow-sm overflow-hidden">
+        <div className="bg-surface border border-line rounded-card shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="p-6">
               <LoadingSkeleton rows={5} />
@@ -244,19 +244,19 @@ export const TransferRequests = () => {
       {isRejectOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}></div>
-          <form onSubmit={handleRejectConfirm} className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <form onSubmit={handleRejectConfirm} className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
+            <h3 className="text-base font-bold text-fg">
               Provide Rejection Reason
             </h3>
 
             <div>
-              <label className="block font-bold text-odoo-textSecondary mb-1.5 uppercase">Specify Reason *</label>
+              <label className="block font-bold text-muted mb-1.5 uppercase">Specify Reason *</label>
               <textarea
                 rows="3"
                 placeholder="Why is this transfer request rejected?..."
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-odoo-border rounded-lg text-sm focus-ring"
+                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
                 required
               ></textarea>
             </div>
@@ -265,7 +265,7 @@ export const TransferRequests = () => {
               <button
                 type="button"
                 onClick={() => setIsRejectOpen(false)}
-                className="flex-1 py-2 border border-odoo-border text-odoo-textPrimary hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
+                className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -285,15 +285,15 @@ export const TransferRequests = () => {
       {isDetailOpen && detailTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailOpen(false)}></div>
-          <div className="relative bg-white border border-odoo-border rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-odoo-textPrimary">
+          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
+            <h3 className="text-base font-bold text-fg">
               Transfer Request Details
             </h3>
 
-            <div className="divide-y divide-odoo-border text-odoo-textSecondary">
+            <div className="divide-y divide-line text-muted">
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Asset:</span>
-                <span className="font-bold text-odoo-textPrimary">{detailTarget.asset.name} ({detailTarget.asset.assetTag})</span>
+                <span className="font-bold text-fg">{detailTarget.asset.name} ({detailTarget.asset.assetTag})</span>
               </div>
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Current Holder:</span>
@@ -305,7 +305,7 @@ export const TransferRequests = () => {
               </div>
               <div className="py-2.5 flex flex-col gap-1">
                 <span className="font-semibold block">Transfer Reason / Remarks:</span>
-                <div className="bg-odoo-bg border border-odoo-border p-2.5 rounded-lg text-odoo-textPrimary">
+                <div className="bg-canvas border border-line p-2.5 rounded-lg text-fg">
                   {detailTarget.reason || 'No remarks provided.'}
                 </div>
               </div>
@@ -329,7 +329,7 @@ export const TransferRequests = () => {
               <button
                 type="button"
                 onClick={() => setIsDetailOpen(false)}
-                className="w-full py-2 bg-odoo-bg hover:bg-gray-100 border border-odoo-border text-odoo-textPrimary text-sm font-bold rounded-lg transition-colors"
+                className="w-full py-2 bg-canvas hover:bg-gray-100 border border-line text-fg text-sm font-bold rounded-lg transition-colors"
               >
                 Close Details
               </button>

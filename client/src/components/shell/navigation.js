@@ -1,0 +1,35 @@
+import { ArrowLeftRight, CalendarDays, ClipboardCheck, History, House, Network, Package, Wrench } from 'lucide-react';
+
+const PAGES = [
+  { label: 'Home', path: '/dashboard', icon: House },
+  { label: 'Assets', path: '/assets', icon: Package },
+  { label: 'Allocations', path: '/allocations', icon: ArrowLeftRight },
+  { label: 'Bookings', path: '/resource-booking', icon: CalendarDays },
+  { label: 'Maintenance', path: '/maintenance', icon: Wrench },
+  { label: 'Audits', path: '/audits', icon: ClipboardCheck },
+  { label: 'Organization', path: '/organization-setup', icon: Network, roles: ['ADMIN'] },
+  { label: 'Activity log', path: '/activity-logs', icon: History, roles: ['ADMIN'] },
+];
+
+const MANAGERS = ['ADMIN', 'ASSET_MANAGER'];
+
+// Found by searching, not shown in the sidebar
+const SUBPAGES = [
+  { label: 'Transfer requests', path: '/allocations/transfers', icon: ArrowLeftRight },
+  { label: 'Return requests', path: '/allocations/returns', icon: ArrowLeftRight },
+  { label: 'Allocation history', path: '/allocations/history', icon: History },
+];
+
+const ACTIONS = [
+  { label: 'Register an asset', path: '/assets?new=1', icon: Package, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
+  { label: 'Book a room or shared item', path: '/resource-booking', icon: CalendarDays },
+  { label: 'Report a problem', path: '/maintenance?new=1', icon: Wrench },
+  { label: 'Allocate an asset', path: '/assets?status=AVAILABLE', icon: ArrowLeftRight, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
+];
+
+// This only tidies the interface. The server checks permissions on every request.
+const allowed = (items, role) => items.filter((item) => !item.roles || item.roles.includes(role));
+
+export const pagesFor = (role) => allowed(PAGES, role);
+export const searchablePagesFor = (role) => allowed([...PAGES, ...SUBPAGES], role);
+export const actionsFor = (role) => allowed(ACTIONS, role);

@@ -9,7 +9,7 @@ export const PrivateRoute = ({ children, allowedRoles }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-odoo-bg">
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
@@ -21,11 +21,11 @@ export const PrivateRoute = ({ children, allowedRoles }) => {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-odoo-bg p-6">
-        <div className="bg-odoo-card p-8 rounded-card shadow-sm border border-odoo-border text-center max-w-md">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-canvas p-6">
+        <div className="bg-surface p-8 rounded-card shadow-sm border border-line text-center max-w-md">
           <div className="text-red-500 text-5xl mb-4 font-bold">⚠️</div>
-          <h1 className="text-2xl font-bold text-odoo-textPrimary mb-2">Access Denied</h1>
-          <p className="text-odoo-textSecondary mb-6">
+          <h1 className="text-2xl font-bold text-fg mb-2">Access Denied</h1>
+          <p className="text-muted mb-6">
             You do not have the required permissions to view this module.
           </p>
           <button

@@ -12,7 +12,7 @@ export const SearchBar = ({ value, onChange, placeholder = 'Search...' }) => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-9 pr-4 py-2 border border-odoo-border focus-ring text-sm rounded-lg bg-white text-odoo-textPrimary placeholder-gray-400 transition-all-custom"
+        className="w-full pl-9 pr-4 py-2 border border-line focus-ring text-sm rounded-lg bg-surface text-fg placeholder-gray-400 transition-all-custom"
       />
     </div>
   );
