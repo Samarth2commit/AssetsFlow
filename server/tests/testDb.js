@@ -23,5 +23,8 @@ export const useTestDatabase = () => {
   process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret';
   process.env.JWT_ACCESS_EXPIRY ||= '15m';
   process.env.JWT_REFRESH_EXPIRY ||= '7d';
+  // The suite signs up and changes far more than one person would. security.test.js lowers these.
+  process.env.SIGNUPS_PER_DAY = '100000';
+  process.env.WRITES_PER_MINUTE = '100000';
   return testUrl;
 };

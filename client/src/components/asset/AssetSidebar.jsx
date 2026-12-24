@@ -157,13 +157,13 @@ export const FactsCard = ({ asset }) => {
     ['Condition', humanize(asset.condition)],
     ['Serial number', asset.serialNumber && <span className="font-mono text-xs">{asset.serialNumber}</span>],
     ['Manufacturer', asset.manufacturer],
-    ['Vendor', asset.vendor],
+    'vendor' in asset && ['Vendor', asset.vendor], // the server leaves this and the cost out for Employees
     ['Bought', formatDate(asset.acquisitionDate)],
-    ['Cost', cost],
+    'acquisitionCost' in asset && ['Cost', cost],
     ['Warranty', asset.warrantyExpiry && `${warrantyOver ? 'Ended' : 'Until'} ${formatDate(asset.warrantyExpiry)}`],
     ['Bookable', asset.isBookable ? 'Yes' : 'No'],
     ['Registered by', asset.creator?.name],
-  ];
+  ].filter(Boolean);
   return (
     <Card title="Key facts">
       <dl className="space-y-2.5 text-sm">

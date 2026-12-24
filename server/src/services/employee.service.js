@@ -2,6 +2,7 @@ import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
 import departmentService from './department.service.js';
+import { disconnectUser } from '../config/socket.js';
 import { holdingsOf } from './people.service.js';
 
 class EmployeeService {
@@ -262,6 +263,7 @@ class EmployeeService {
       }, tx);
 
     });
+    if (status === 'INACTIVE') disconnectUser(uuid);
 
     return this.getEmployeeById(uuid);
   }

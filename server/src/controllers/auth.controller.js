@@ -91,6 +91,7 @@ export const login = asyncHandler(async (req, res) => {
  * Handle user logout.
  */
 export const logout = asyncHandler(async (req, res) => {
+  await authService.endSessions(req.user);
   // Clear the cookies
   res.clearCookie('refreshToken', {
     httpOnly: true,

@@ -7,6 +7,8 @@ import { ApiError } from '../utils/apiError.js';
 import { ROLES, USER_STATUS } from '../constants/roles.js';
 
 const RESET_MINUTES = 30;
+const MAX_RESET_LINKS = 5; // for one account at a time
+const NOBODY = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 const publicUser = ({ password, sessionVersion, ...user }) => user;
 
@@ -28,6 +30,15 @@ class AuthService {
    * @param {Object} userData 
    */
   async registerUser({ name, email, password }) {
+    if (process.env.SIGNUP_OPEN === 'false') {
+      throw new ApiError(403, 'New accounts are closed for now.');
+    }
+    // Stops a script from filling the database with accounts
+    const today = await prisma.user.count({ where: { createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } } });
+    if (today >= (Number(process.env.SIGNUPS_PER_DAY) || 50)) {
+      throw new ApiError(429, 'No more accounts can be created today. Please try again tomorrow.');
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
@@ -66,18 +77,14 @@ class AuthService {
       where: { email },
     });
 
-    if (!user) {
+    // Check a password either way, so the answer takes as long whether or not the account exists
+    const isPasswordValid = await bcrypt.compare(password, user?.password ?? NOBODY);
+    if (!user || !isPasswordValid) {
       throw new ApiError(401, 'Invalid email or password');
     }
 
     if (user.status !== USER_STATUS.ACTIVE) {
       throw new ApiError(403, 'Your account is deactivated. Please contact administration.');
-    }
-
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      throw new ApiError(401, 'Invalid email or password');
     }
 
     // Generate tokens
@@ -99,7 +106,7 @@ class AuthService {
    */
   async refreshUserTokens(token) {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+      const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] });
       
       const user = await prisma.user.findUnique({
         where: { id: decoded.id },
@@ -140,6 +147,7 @@ class AuthService {
     const user = await prisma.user.findUnique({ where: { email } });
     if (user?.status !== USER_STATUS.ACTIVE) return;
 
+    if (await prisma.passwordResetToken.count({ where: { userId: user.id, expiresAt: { gt: new Date() } } }) >= MAX_RESET_LINKS) return;
     const token = randomBytes(32).toString('base64url');
     await prisma.passwordResetToken.create({
       data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) },
@@ -166,6 +174,14 @@ class AuthService {
       await tx.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } });
       return tx.user.update({ where: { id: userId }, data: { password: hashedPassword, sessionVersion: { increment: 1 } } });
     });
+    disconnectUser(user.uuid);
+  }
+
+  /**
+   * End every session the user has, so a copied token stops working too. Raw SQL keeps it out of the activity log.
+   */
+  async endSessions(user) {
+    await prisma.$executeRaw`UPDATE "users" SET "sessionVersion" = "sessionVersion" + 1 WHERE "id" = ${user.id}`;
     disconnectUser(user.uuid);
   }
 

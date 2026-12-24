@@ -28,7 +28,21 @@ Print a label from an asset's page, or show its QR code on another screen. A dep
 Every asset starts at 100. The rules are in one function, `server/src/services/assetHealth.js`.
 
 | Fact | Points taken off |
-|
+|---|---|
+| Age | None for the first half of its expected life, 30 at the end of it, 40 at most |
+| Condition | Fair 10, Poor 25, Damaged 35 |
+| Problems reported in the last 12 months | 6 each, 24 at most |
+| Critical problems in the last 6 months | 10 more each, 20 at most |
+| Warranty has ended | 5 |
+
+| Score | Suggestion |
+|---|---|
+| 75 to 100 | Healthy |
+| 50 to 74 | Watch |
+| 30 to 49 | Plan replacement |
+| 0 to 29 | Replace |
+
+A fact that is not recorded takes nothing off, and is listed as missing. Declined problems and planned services do not count. Lost, retired and disposed assets have no score.
 
 ## A Year of Demo Data
 

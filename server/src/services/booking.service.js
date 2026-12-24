@@ -1,5 +1,6 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { listOrder } from '../utils/listOrder.js';
 import { logAction } from '../utils/auditLogger.js';
 import { bookingBlocker } from './assetBooking.js';
 import { lockAsset } from './assetState.js';
@@ -38,6 +39,15 @@ const assertNotPast = (start) => {
   }
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_DAYS = 31;
+const MAX_UPCOMING = 30; // for one Employee
+/** One person must not be able to take a room for years */
+const assertReasonable = (start, end) => {
+  if (end - start > MAX_DAYS * DAY) throw new ApiError(400, `A booking can last up to ${MAX_DAYS} days`);
+  if (start - Date.now() > 366 * DAY) throw new ApiError(400, 'Book up to a year ahead');
+};
+
 /**
  * Write in a transaction that holds the asset, so it cannot be allocated, sent for repair
  * or withdrawn from sharing at the same moment. Rooms have no asset and need no lock.
@@ -59,8 +69,6 @@ class BookingService {
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 20;
     const skip = (page - 1) * limit;
-    const sortBy = query.sortBy || 'startDateTime';
-    const order = query.order || 'asc';
 
     // Conditions are combined with AND, so search and filters never widen what the role may see.
     const where = { AND: [] };
@@ -111,7 +119,7 @@ class BookingService {
           department: { select: { id: true, name: true, code: true } },
           creator: { select: { uuid: true, name: true } },
         },
-        orderBy: { [sortBy]: order },
+        orderBy: listOrder('Booking', query, 'startDateTime', 'asc'),
         skip,
         take: limit,
       }),
@@ -294,6 +302,7 @@ class BookingService {
     const end = new Date(data.endDateTime);
 
     assertNotPast(start);
+    assertReasonable(start, end);
 
     const employee = await this.resolveBookedFor(data.employeeId, actor);
     const isManager = ['ADMIN', 'ASSET_MANAGER'].includes(actor.role);
@@ -303,6 +312,9 @@ class BookingService {
     }
 
     await syncBookingStatuses();
+    if (actor.role === 'EMPLOYEE' && await prisma.booking.count({ where: { employeeId: actor.uuid, status: { in: TAKEN } } }) >= MAX_UPCOMING) {
+      throw new ApiError(429, `You already have ${MAX_UPCOMING} bookings coming up. Cancel one first.`);
+    }
     const booking = await this.writeWithoutOverlap(data.resourceId, start, end, actor, () => writeWhileAvailable(resource, (tx) =>
       tx.booking.create({
         data: {
@@ -371,6 +383,7 @@ class BookingService {
     }
     assertBookable(booking.resource);
     assertNotPast(start);
+    assertReasonable(start, end);
 
     const updated = await this.writeWithoutOverlap(booking.resourceId, start, end, actor, () => writeWhileAvailable(booking.resource, (tx) =>
       tx.booking.update({

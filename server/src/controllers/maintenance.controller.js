@@ -6,6 +6,7 @@ import {
   createMaintenanceSchema, 
   assignTechnicianSchema, 
   resolveMaintenanceSchema, 
+  rejectMaintenanceSchema,
   updateMaintenanceStatusSchema 
 } from '../validators/maintenance.validator.js';
 
@@ -35,7 +36,7 @@ export const approveRequest = asyncHandler(async (req, res) => {
 });
 
 export const rejectRequest = asyncHandler(async (req, res) => {
-  const request = await maintenanceService.rejectRequest(req.params.id, req.body, req.user);
+  const request = await maintenanceService.rejectRequest(req.params.id, rejectMaintenanceSchema.parse(req.body ?? {}), req.user);
   return res.status(200).json(new ApiResponse(200, request, 'Maintenance request rejected successfully'));
 });
 

@@ -1,5 +1,7 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { forViewer } from '../utils/employeeView.js';
+import { listOrder } from '../utils/listOrder.js';
 import { logAction } from '../utils/auditLogger.js';
 import { findOpenAllocation, hasOpenRepair, lockAsset, setAssetStatus } from './assetState.js';
 
@@ -29,6 +31,8 @@ const assertCanMove = (request, toStatus, actor) => {
   }
 };
 
+const MAX_WAITING = 10; // for one Employee
+
 class MaintenanceService {
   /**
    * Get paginated & filterable maintenance requests
@@ -37,8 +41,6 @@ class MaintenanceService {
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 20;
     const skip = (page - 1) * limit;
-    const sortBy = query.sortBy || 'createdAt';
-    const order = query.order || 'desc';
 
     // Conditions are combined with AND, so search never widens what the role may see.
     const where = { AND: [] };
@@ -90,7 +92,7 @@ class MaintenanceService {
           approvedBy: { select: { uuid: true, name: true } },
           technician: { select: { uuid: true, name: true, email: true } },
         },
-        orderBy: { [sortBy]: order },
+        orderBy: listOrder('MaintenanceRequest', query, 'createdAt'),
         skip,
         take: limit,
       }),
@@ -142,7 +144,7 @@ class MaintenanceService {
       throw new ApiError(403, 'Access Denied: Asset does not belong to your department');
     }
 
-    return request;
+    return { ...request, asset: forViewer(request.asset, user) };
   }
 
   /**
@@ -156,6 +158,11 @@ class MaintenanceService {
 
     if (asset.deletedAt) {
       throw new ApiError(400, 'Cannot raise maintenance for a soft-deleted asset');
+    }
+
+    // Each request alerts every manager, so one person cannot flood them
+    if (actor.role === 'EMPLOYEE' && await prisma.maintenanceRequest.count({ where: { raisedById: actor.uuid, status: 'PENDING' } }) >= MAX_WAITING) {
+      throw new ApiError(429, `You already have ${MAX_WAITING} reports waiting for review. Please wait for an answer first.`);
     }
 
     const request = await prisma.maintenanceRequest.create({
@@ -198,7 +205,7 @@ class MaintenanceService {
       metadata: { assetTag: asset.assetTag, priority: request.priority },
     });
 
-    return request;
+    return { ...request, asset: forViewer(request.asset, actor) };
   }
 
   /**

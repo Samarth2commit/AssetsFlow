@@ -1,5 +1,7 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { forViewer } from '../utils/employeeView.js';
+import { listOrder } from '../utils/listOrder.js';
 import {
   OPEN_ALLOCATION, closeAllocation, findOpenAllocation, hasOpenRepair, isOverdue, lockAsset, setAssetStatus,
 } from './assetState.js';
@@ -24,8 +26,6 @@ class AllocationService {
     const limit = parseInt(query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const sortBy = query.sortBy || 'createdAt';
-    const order = query.order || 'desc';
 
     // Construct filters
     // Every condition goes into AND, so a search or filter can only narrow what the role may see.
@@ -95,7 +95,7 @@ class AllocationService {
           department: { select: { id: true, name: true, code: true } },
           allocatedBy: { select: { uuid: true, name: true, email: true } },
         },
-        orderBy: { [sortBy]: order },
+        orderBy: listOrder('Allocation', query, 'createdAt'),
         skip,
         take: limit,
       }),
@@ -103,7 +103,7 @@ class AllocationService {
     ]);
 
     // Map allocations to calculate isOverdue dynamically
-    const formatted = allocations.map((alloc) => ({ ...alloc, isOverdue: isOverdue(alloc) }));
+    const formatted = allocations.map((alloc) => ({ ...alloc, asset: forViewer(alloc.asset, user), isOverdue: isOverdue(alloc) }));
 
     const totalPages = Math.ceil(totalCount / limit);
 
@@ -160,7 +160,7 @@ class AllocationService {
       throw new ApiError(403, 'Access Denied: You can only view your own allocations');
     }
 
-    return { ...alloc, isOverdue: isOverdue(alloc) };
+    return { ...alloc, asset: forViewer(alloc.asset, user), isOverdue: isOverdue(alloc) };
   }
 
   /** The person receiving an asset, if this user may allocate to them */
@@ -835,6 +835,9 @@ class AllocationService {
 
     return await prisma.$transaction(async (tx) => {
       // 1. Mark ReturnRequest as REJECTED
+      await lockAsset(tx, req.assetId);
+      const current = await tx.returnRequest.findUnique({ where: { id } });
+      if (current.status !== 'REQUESTED') throw new ApiError(400, 'This return request is already processed');
       const updatedReq = await tx.returnRequest.update({
         where: { id },
         data: {
@@ -877,20 +880,21 @@ class AllocationService {
    * Fetch chronological unified history timeline
    */
   async getAllocationHistory(query, user) {
-    const where = {};
+    // Conditions are combined with AND, so a filter can never replace what the role may see.
+    const where = { AND: [] };
 
     // Scopes
     if (user.role === 'DEPARTMENT_HEAD') {
-      where.asset = { departmentId: user.departmentId };
+      where.AND.push({ asset: { departmentId: user.departmentId ?? '' } });
     } else if (user.role === 'EMPLOYEE') {
-      where.allocation = { employeeId: user.uuid };
+      where.AND.push({ allocation: { employeeId: user.uuid } });
     }
 
     if (query.assetId) {
       where.assetId = query.assetId;
     }
     if (query.employeeId) {
-      where.allocation = { ...where.allocation, employeeId: query.employeeId };
+      where.AND.push({ allocation: { employeeId: query.employeeId } });
     }
 
     const events = await prisma.allocationEvent.findMany({
@@ -923,8 +927,8 @@ class AllocationService {
 
     if (user.role === 'DEPARTMENT_HEAD') {
       where.OR = [
-        { currentHolder: { departmentId: user.departmentId } },
-        { newHolder: { departmentId: user.departmentId } },
+        { currentHolder: { departmentId: user.departmentId ?? '' } },
+        { newHolder: { departmentId: user.departmentId ?? '' } },
       ];
     } else if (user.role === 'EMPLOYEE') {
       where.OR = [
@@ -977,7 +981,7 @@ class AllocationService {
     const where = {};
 
     if (user.role === 'DEPARTMENT_HEAD') {
-      where.allocation = { departmentId: user.departmentId };
+      where.allocation = { departmentId: user.departmentId ?? '' };
     } else if (user.role === 'EMPLOYEE') {
       where.requestedById = user.uuid;
     }

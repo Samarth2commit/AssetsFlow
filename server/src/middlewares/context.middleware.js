@@ -1,8 +1,9 @@
 import { contextStore } from '../utils/contextStore.js';
+import { visitorOf } from './limits.middleware.js';
 
 export const requestContextMiddleware = (req, res, next) => {
-  const ipAddress = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-  const browser = req.headers['user-agent'] || 'Unknown Browser';
+  const ipAddress = visitorOf(req);
+  const browser = (req.headers['user-agent'] || 'Unknown Browser').slice(0, 300);
 
   // Run subsequent middlewares and routes inside this AsyncLocalStorage scope
   contextStore.run({ user: null, ipAddress, browser }, () => {

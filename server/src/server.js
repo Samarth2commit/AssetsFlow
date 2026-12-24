@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import app from './app.js';
 import prisma from './config/db.js';
+import { checkSecrets } from './config/secrets.js';
 import { initScheduler } from './utils/scheduler.js';
 
 // Load environment variables
@@ -11,6 +12,8 @@ const PORT = process.env.PORT || 5000;
 // Connect to database and start server
 const startServer = async () => {
   try {
+    checkSecrets();
+
     // Validate database connection
     await prisma.$connect();
     console.log('Successfully connected to the PostgreSQL database.');
@@ -40,7 +43,7 @@ const startServer = async () => {
     process.on('SIGINT', shutdown);
 
   } catch (error) {
-    console.error('Database connection failed. Exiting process...', error);
+    console.error('The server could not start:', error);
     process.exit(1);
   }
 };

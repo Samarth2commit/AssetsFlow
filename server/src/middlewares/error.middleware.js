@@ -32,6 +32,8 @@ const errorHandler = (err, _req, res, _next) => {
       error = new ApiError(400, 'Validation Error', err.issues);
     } else if (err.code === 'P2002') {
       error = fromUniqueViolation(err);
+    } else if (err.name === 'PrismaClientValidationError') {
+      error = new ApiError(400, 'One of the values is not valid'); // an unknown status or a date that is not a date
     } else if (err.message?.includes('bookings_no_overlap')) {
       error = new ApiError(409, 'This resource is already booked.');
     } else {

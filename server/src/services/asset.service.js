@@ -1,5 +1,7 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { forViewer } from '../utils/employeeView.js';
+import { listOrder } from '../utils/listOrder.js';
 import { logAction } from '../utils/auditLogger.js';
 import { getAssetTimeline } from './assetTimeline.service.js';
 import { assetHealth, isRecentRepair } from './assetHealth.js';
@@ -42,14 +44,13 @@ class AssetService {
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 20;
     const skip = (page - 1) * limit;
-    const sortBy = query.sortBy || 'createdAt';
-    const order = query.order || 'desc';
+    const isEmployee = user.role === 'EMPLOYEE'; // may not see costs, so may not filter or sort by them either
 
     // Filters
     const where = {};
 
     // Soft delete check
-    if (query.showDeleted === 'true' || query.showDeleted === true) {
+    if (query.showDeleted === 'true' && ['ADMIN', 'ASSET_MANAGER'].includes(user.role)) {
       // Show all including deleted, or only deleted
     } else {
       where.deletedAt = null;
@@ -92,7 +93,7 @@ class AssetService {
     if (query.manufacturer) {
       where.manufacturer = { contains: query.manufacturer, mode: 'insensitive' };
     }
-    if (query.vendor) {
+    if (query.vendor && !isEmployee) {
       where.vendor = { contains: query.vendor, mode: 'insensitive' };
     }
     if (query.location) {
@@ -102,7 +103,7 @@ class AssetService {
     // Cost Range Filter
     const costMin = parseFloat(query.costMin);
     const costMax = parseFloat(query.costMax);
-    if (!isNaN(costMin) || !isNaN(costMax)) {
+    if (!isEmployee && (!isNaN(costMin) || !isNaN(costMax))) {
       where.acquisitionCost = {};
       if (!isNaN(costMin)) where.acquisitionCost.gte = costMin;
       if (!isNaN(costMax)) where.acquisitionCost.lte = costMax;
@@ -154,11 +155,11 @@ class AssetService {
           category: { select: { id: true, name: true } },
           department: { select: { id: true, name: true, code: true } },
           documents: { select: { id: true, fileUrl: true, fileType: true } },
-          allocatedTo: { select: { uuid: true, name: true, email: true } },
+          allocatedTo: { select: { uuid: true, name: true } },
           resource: { select: { id: true } },
           allocations: openAllocationId,
         },
-        orderBy: { [sortBy]: order },
+        orderBy: listOrder('Asset', isEmployee && ['acquisitionCost', 'vendor', 'remarks'].includes(query.sortBy) ? {} : query, 'createdAt'),
         skip,
         take: limit,
       }),
@@ -168,7 +169,7 @@ class AssetService {
     const totalPages = Math.ceil(totalCount / limit);
 
     return {
-      data: assets,
+      data: assets.map((asset) => forViewer(asset, user)),
       meta: {
         page,
         limit,
@@ -211,7 +212,7 @@ class AssetService {
     // Access Scoping checks
     assertAssetScope(asset, user);
 
-    return { ...asset, bookingBlocker: asset.isBookable ? bookingBlocker(asset) : null };
+    return { ...forViewer(asset, user), bookingBlocker: asset.isBookable ? bookingBlocker(asset) : null };
   }
 
   /**
