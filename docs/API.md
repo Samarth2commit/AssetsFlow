@@ -348,6 +348,36 @@ Base path: `/api/assets`
 
 ---
 
+## 📊 Reports
+Base path: `/api/reports`
+**Access:** Admin, Asset Manager and Department Head. Employees get `403`. A Department Head always gets their own department, whatever `departmentId` says.
+
+Every endpoint takes the same optional filters:
+
+| Query | Meaning |
+|---|---|
+| `from`, `to` | Dates such as `2026-01-31`, both included. The default is the last 365 days, a later `to` becomes today, and the most is 5 years. |
+| `departmentId` | A department id, or `none` for assets without one |
+| `categoryId` | A category id |
+| `tz` | A time zone such as `Asia/Kolkata`, used for days, weekdays and hours. The default is `UTC`. |
+
+### 1. Get the Reports
+- **Endpoint:** `GET /api/reports`
+- **Returns:** `{ filters, summary, sections }`. Each section has `title`, `about` (how the figures are worked out), `columns` and `rows`. The sections are `utilization`, `departments`, `most-used`, `idle`, `repairs-by-category`, `repairs-by-asset`, `attention`, `allocations` and `bookings`.
+- `idle` and `attention` describe today, whatever dates are given.
+
+### 2. Get the Records Behind a Figure
+- **Endpoint:** `GET /api/reports/records/:kind`
+- **Kinds:** `assets`, `allocations`, `department-allocations` (with `state`: `held`, `overdue`, `given` or `returned`), `repairs` (with `assetId`), `bookings` (with `weekday` 1 to 7 from Monday, and `hour` 0 to 23)
+- **Returns:** `{ total, rows }` with at most 200 rows
+
+### 3. Export
+- **Endpoint:** `GET /api/reports/export?format=csv&section=idle` or `?format=xlsx`
+- CSV holds one section. Excel holds every section, or one if `section` is given, plus an About sheet.
+- Text that starts with `=`, `+`, `-` or `@` is written so that a spreadsheet cannot run it as a formula.
+
+---
+
 ## 🔎 Lookups
 Base path: `/api/lookups` (All signed-in roles, read-only)
 

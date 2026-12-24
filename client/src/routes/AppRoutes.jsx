@@ -5,6 +5,7 @@ import Signup from '../pages/Signup';
 import ForgotPassword from '../pages/ForgotPassword';
 import ResetPassword from '../pages/ResetPassword';
 import Notifications from '../pages/Notifications';
+import Reports from '../pages/Reports';
 import Dashboard from '../pages/Dashboard';
 import OrgSetup from '../pages/OrgSetup';
 import AssetsDirectory from '../pages/AssetsDirectory';
@@ -63,6 +64,7 @@ export const AppRoutes = () => {
           <Route path=":id" element={null} />
           <Route path=":id/report" element={null} />
         </Route>
+        <Route path="/reports" element={<PrivateRoute allowedRoles={['ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD']}><Reports /></PrivateRoute>} />
         <Route path="/organization-setup" element={<PrivateRoute allowedRoles={['ADMIN']}><OrgSetup /></PrivateRoute>} />
         <Route path="/activity-logs" element={<PrivateRoute allowedRoles={['ADMIN']}><ActivityTrail /></PrivateRoute>} />
       </Route>

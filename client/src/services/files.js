@@ -10,18 +10,26 @@ export const fileUrl = (url) => {
   return path.startsWith('/') ? `${import.meta.env.VITE_API_URL || ''}${path}` : path;
 };
 
+const saveBlob = (blob, name) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** Download a file made by the API, under the name the API gives it. */
+export const saveFile = async (path, params) => {
+  const { data, headers } = await api.get(path, { params, responseType: 'blob' });
+  saveBlob(data, headers['content-disposition']?.match(/filename="?([^"]+)"?/)?.[1] ?? 'assetflow');
+};
+
 /** An <img> or window.open cannot send the access token, so QR codes are fetched as blobs. */
 export const fetchQrBlob = async (assetId) =>
   (await api.get(`/api/assets/${assetId}/qr`, { responseType: 'blob' })).data;
 
-export const downloadQr = async (assetId, assetTag) => {
-  const url = URL.createObjectURL(await fetchQrBlob(assetId));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `QR-${assetTag}.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+export const downloadQr = async (assetId, assetTag) => saveBlob(await fetchQrBlob(assetId), `QR-${assetTag}.png`);
 
 export const printQr = async (assetId, assetTag) => {
   // Open the window first: browsers block pop-ups that are opened after waiting for a request.
