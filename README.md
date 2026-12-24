@@ -42,6 +42,7 @@
 - **A Home Page for Every Role:** Employees see what they hold and what needs their attention; department heads, asset managers and admins see their approvals, overdue items and repairs.
 - **Notifications:** A live bell and a full page with filters, read and unread, and links to the matching record.
 - **Reports:** Utilization, most-used and idle assets, repairs, allocations, booking times and assets due for service or retirement. Filter by date, department and category, open the records behind any figure, and export to CSV, Excel or a printed page.
+- **Assistant (demo):** Ask common questions in plain words, such as "Which laptops in IT have been idle for 60 days?" or "What is overdue this week?". Answers come from the live records you may already see and link to them. It uses fixed rules written in this repository: no AI model, no API key and no cost. It only reads, says so when it does not understand, and names any part of a question it did not use. Free-form conversation with an AI model and repair triage from photos are future scope and are marked that way on the page.
 - **Accounts:** Password reset with a single-use link that expires after 30 minutes and signs out every other session. AssetFlow does not send email yet, so in development the link is printed in the API terminal. In production, connect an email service before relying on it.
 - **Light and Dark Mode:** Follows the system setting or your own choice, and works on phones from 375px wide.
 
@@ -317,7 +318,7 @@ psql -U postgres -c "CREATE DATABASE assetflow_test;"
 
 ## API Documentation
 
-All 19 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, `/api/reports`, `/api/schedules`, `/api/kits`, `/api/onboarding`, `/api/offboarding`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
+All 20 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, `/api/employees`, `/api/assets`, `/api/allocations`, `/api/resources`, `/api/bookings`, `/api/maintenance`, `/api/audit-cycles`, `/api/activity`, `/api/notifications`, `/api/lookups`, `/api/home`, `/api/reports`, `/api/schedules`, `/api/kits`, `/api/onboarding`, `/api/offboarding`, `/api/assistant`, plus `/health`) are documented with request/response formats and role requirements in **[docs/API.md](docs/API.md)**.
 
 ---
 

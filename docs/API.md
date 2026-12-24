@@ -523,6 +523,31 @@ A scan returns `result`, `asset`, `item` and `progress` (`total`, `checked`). `r
 
 ---
 
+## 💬 Assistant (demo)
+Base path: `/api/assistant`
+
+Answers a set of common questions by fixed rules. It uses no language model and no outside service. It reads through the same services as the pages, as the signed-in user, so it never returns more than that user can already see. It changes nothing.
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/assistant/examples` | Protected | `examples`: questions that suit the user's role |
+| `POST` | `/api/assistant/ask` | Protected | Body: `question` (2 to 300 characters) and optional `offset`, the minutes from `getTimezoneOffset()`, so that "today" and "this week" are the user's own. 30 questions a minute for each user, then `429` |
+
+An answer has:
+
+| Field | Meaning |
+|---|---|
+| `understood` | `false` when the question is not one it knows. `examples` then lists some that are |
+| `text` | The answer in words |
+| `items` | Up to 10 records it is based on: `title`, `detail`, `link`, and `tag` for an asset or `at` (start and end) for a booking |
+| `total` | How many records there are in all |
+| `more` | Optional `{ label, link }` to the page with the rest, or to a form the user submits |
+| `note` | Present when part of the question was not used |
+
+The server logs the role, topic, number of records and time taken for each question, not the question.
+
+---
+
 ## 🔔 Notifications, Activity Logs & Health
 Base paths: `/api/notifications`, `/api/activity`, `/health`
 

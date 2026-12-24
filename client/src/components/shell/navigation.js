@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, CalendarDays, ChartNoAxesColumn, ClipboardCheck, History, House, Network, Package, ScanLine, UserPlus, Wrench } from 'lucide-react';
+import { ArrowLeftRight, Bell, CalendarDays, ChartNoAxesColumn, ClipboardCheck, History, House, MessageCircleQuestion, Network, Package, ScanLine, UserPlus, Wrench } from 'lucide-react';
 
 const PAGES = [
   { label: 'Home', path: '/dashboard', icon: House },
@@ -10,6 +10,7 @@ const PAGES = [
   { label: 'Audits', path: '/audits', icon: ClipboardCheck },
   { label: 'Onboarding', path: '/onboarding', icon: UserPlus, roles: ['ADMIN', 'ASSET_MANAGER'] },
   { label: 'Reports', path: '/reports', icon: ChartNoAxesColumn, roles: ['ADMIN', 'ASSET_MANAGER', 'DEPARTMENT_HEAD'] },
+  { label: 'Assistant', path: '/assistant', icon: MessageCircleQuestion, mark: 'Demo' },
   { label: 'Organization', path: '/organization-setup', icon: Network, roles: ['ADMIN'] },
   { label: 'Activity log', path: '/activity-logs', icon: History, roles: ['ADMIN'] },
 ];
