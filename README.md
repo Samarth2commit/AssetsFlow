@@ -325,5 +325,3 @@ All 20 backend API modules (`/api/auth`, `/api/departments`, `/api/categories`, 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
-
-Originally created by [Divyansh Srivastava](https://github.com/divv28/AssetFlow) and contributors.
