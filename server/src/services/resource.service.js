@@ -1,5 +1,6 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
+import { listOrder } from '../utils/listOrder.js';
 import { logAction } from '../utils/auditLogger.js';
 import { bookingBlocker } from './assetBooking.js';
 
@@ -19,8 +20,6 @@ class ResourceService {
     const page = parseInt(query.page) || 1;
     const limit = parseInt(query.limit) || 20;
     const skip = (page - 1) * limit;
-    const sortBy = query.sortBy || 'createdAt';
-    const order = query.order || 'desc';
 
     const where = {};
 
@@ -63,7 +62,7 @@ class ResourceService {
       prisma.resource.findMany({
         where,
         include,
-        orderBy: { [sortBy]: order },
+        orderBy: listOrder('Resource', query, 'createdAt'),
         skip,
         take: limit,
       }),

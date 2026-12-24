@@ -11,7 +11,7 @@ const extension = (file) => path.extname(file.originalname).toLowerCase();
 
 const acceptFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 10, fieldSize: 10_000 },
   fileFilter: (_req, file, cb) => (TYPES[extension(file)] && Object.values(TYPES).includes(file.mimetype)
     ? cb(null, true)
     : cb(new ApiError(400, 'Upload failed: Only JPEG, JPG, PNG, WEBP and PDF files up to 5MB are allowed!'))),

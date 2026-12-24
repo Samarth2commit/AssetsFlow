@@ -3,6 +3,7 @@ import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import prisma from '../config/db.js';
 import { setContextUser } from './context.middleware.js';
+import { writeLimit } from './limits.middleware.js';
 
 /**
  * Resolve an access token to an active user. Shared by HTTP requests and the Socket.IO handshake.
@@ -14,7 +15,7 @@ export const verifyAccessToken = async (token) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
   } catch (error) {
     throw new ApiError(401, error.name === 'TokenExpiredError' ? 'Access token has expired' : 'Invalid access token');
   }
@@ -41,10 +42,10 @@ export const verifyAccessToken = async (token) => {
  * Authentication middleware to verify JWT access tokens.
  */
 export const authenticateToken = asyncHandler(async (req, res, next) => {
-  const token = req.cookies?.accessToken || req.headers?.authorization?.split(' ')[1];
+  const token = req.headers?.authorization?.split(' ')[1];
   req.user = await verifyAccessToken(token);
   setContextUser(req.user);
-  next();
+  return writeLimit(req, res, next);
 });
 
 /**

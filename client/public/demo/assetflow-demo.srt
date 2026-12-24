@@ -1,0 +1,203 @@
+1
+00:00:00,500 --> 00:00:02,811
+Every company owns things that people share.
+
+2
+00:00:03,131 --> 00:00:05,919
+Laptops, monitors, meeting rooms, projectors.
+
+3
+00:00:06,239 --> 00:00:08,486
+And many still track all of it in a spreadsheet.
+
+4
+00:00:09,667 --> 00:00:11,961
+So simple questions become hard ones.
+
+5
+00:00:12,281 --> 00:00:13,537
+Who has that laptop?
+
+6
+00:00:13,857 --> 00:00:15,181
+Is this room really free?
+
+7
+00:00:15,501 --> 00:00:17,197
+And why are we buying another one?
+
+8
+00:00:18,367 --> 00:00:19,680
+Equipment sits idle.
+
+9
+00:00:20,000 --> 00:00:21,752
+Warranties run out unnoticed.
+
+10
+00:00:22,072 --> 00:00:24,135
+Things nobody can find get bought again.
+
+11
+00:00:24,455 --> 00:00:28,401
+The real problem is that there is no single record everyone trusts.
+
+12
+00:00:29,567 --> 00:00:30,714
+This is AssetFlow.
+
+13
+00:00:31,034 --> 00:00:35,600
+One record for every asset, everyone who holds one, and every room you share.
+
+14
+00:00:36,767 --> 00:00:38,345
+A manager starts the day here.
+
+15
+00:00:38,665 --> 00:00:43,239
+Every request that needs a decision, and everything that is late, on one page.
+
+16
+00:00:44,400 --> 00:00:46,015
+Each asset has its own page.
+
+17
+00:00:46,335 --> 00:00:49,579
+You see who holds it, where it has been, and what is wrong with it.
+
+18
+00:00:49,899 --> 00:00:52,899
+The health score gives a reason for every point it takes off.
+
+19
+00:00:54,067 --> 00:00:55,899
+Every asset also has a label.
+
+20
+00:00:56,219 --> 00:00:58,636
+Point a phone at it, and the record opens.
+
+21
+00:00:59,800 --> 00:01:02,367
+When someone joins, choose the person and a kit.
+
+22
+00:01:02,687 --> 00:01:07,220
+AssetFlow suggests free equipment, so you use what you own before you buy more.
+
+23
+00:01:07,540 --> 00:01:09,145
+One click hands over all of it.
+
+24
+00:01:10,300 --> 00:01:11,967
+Rooms cannot be booked twice.
+
+25
+00:01:12,287 --> 00:01:15,669
+If the time is taken, the next free time is one click away.
+
+26
+00:01:16,833 --> 00:01:20,224
+Repairs move through clear steps, from report to resolved.
+
+27
+00:01:20,544 --> 00:01:23,948
+And planned service creates its own tickets, before things break.
+
+28
+00:01:25,100 --> 00:01:27,113
+Everyone sees only what they should.
+
+29
+00:01:27,433 --> 00:01:30,964
+Employees get a simple view of their own equipment, on any phone.
+
+30
+00:01:32,133 --> 00:01:34,814
+If you manage the budget, here is why it matters.
+
+31
+00:01:35,134 --> 00:01:39,585
+In our sample company, 25 items have sat unused for a month or more.
+
+32
+00:01:39,905 --> 00:01:42,136
+They cost over 24,000 to buy.
+
+33
+00:01:43,300 --> 00:01:47,091
+Reports show what sits idle, so you can move it instead of buying new.
+
+34
+00:01:47,411 --> 00:01:50,435
+They show what keeps breaking, and what to replace next.
+
+35
+00:01:50,755 --> 00:01:53,101
+And you can open the records behind a figure.
+
+36
+00:01:54,267 --> 00:01:55,396
+So what does it cost?
+
+37
+00:01:55,716 --> 00:01:58,614
+There is no licence fee, and no price per person.
+
+38
+00:01:58,934 --> 00:02:01,498
+You pay for hosting, and you keep your own data.
+
+39
+00:02:02,667 --> 00:02:05,228
+If you are an engineer, here is how it is built.
+
+40
+00:02:05,548 --> 00:02:09,795
+A React web app, a Node and Express API, and PostgreSQL.
+
+41
+00:02:10,115 --> 00:02:12,195
+Live updates go out over web sockets.
+
+42
+00:02:13,367 --> 00:02:16,247
+The important rules live in the database itself.
+
+43
+00:02:16,567 --> 00:02:22,911
+If two people book the same room at the same moment, PostgreSQL accepts one, and refuses the other.
+
+44
+00:02:24,067 --> 00:02:27,035
+Permissions are checked on the server, on every request.
+
+45
+00:02:27,355 --> 00:02:32,254
+108 automated tests cover the rules, the roles, and attempts to break in.
+
+46
+00:02:32,574 --> 00:02:37,007
+And a full year of reports took about 33 milliseconds on one laptop.
+
+47
+00:02:38,167 --> 00:02:40,684
+AssetFlow is an experimental project.
+
+48
+00:02:41,004 --> 00:02:45,690
+It shows a complete system, designed, built, tested, secured, and put online.
+
+49
+00:02:46,867 --> 00:02:48,337
+Stop searching for things.
+
+50
+00:02:48,657 --> 00:02:49,993
+Start knowing where they are.
+
+51
+00:02:50,313 --> 00:02:52,080
+AssetFlow. It is live now.

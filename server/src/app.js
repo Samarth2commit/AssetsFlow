@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/auth.routes.js';
 import departmentRoutes from './routes/department.routes.js';
@@ -23,11 +22,15 @@ import { kitRoutes, offboardingRoutes, onboardingRoutes, scheduleRoutes } from '
 import { sendUpload } from './services/upload.service.js';
 import { asyncHandler } from './utils/asyncHandler.js';
 import { requestContextMiddleware } from './middlewares/context.middleware.js';
+import { allRequests, loginLimits, plainQuery, resetLimits, signupLimits } from './middlewares/limits.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { z } from 'zod';
 import { ApiResponse } from './utils/apiResponse.js';
 
 const app = express();
+
+// ?a[b]=c stays plain text, so nobody can slip a database operator into a filter
+app.set('query parser', 'simple');
 
 // A missing field reads "Required" instead of naming its type
 z.config({ customError: (issue) => (issue.code === 'invalid_type' && issue.input === undefined ? 'Required' : undefined) });
@@ -60,23 +63,13 @@ if (!['production', 'test'].includes(process.env.NODE_ENV)) {
   });
 }
 
-// Rate limits, per IP address
-const limitAttempts = (options) => rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many authentication attempts. Please try again after 15 minutes.',
-  },
-  ...options,
-});
+app.use(['/api', '/uploads'], allRequests());
 
 // Parsers
 app.use(express.json({ limit: '16kb' }));
 app.use(express.urlencoded({ extended: true, limit: '16kb' }));
 app.use(cookieParser());
+app.use(plainQuery);
 app.use(requestContextMiddleware);
 // Photos are embedded by the client, which may be served from another origin.
 app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }));
@@ -86,12 +79,11 @@ app.use('/uploads', express.static('uploads'));
 // Answers depend on who asks, so nothing between the server and the browser may keep a copy
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
 
-// Limit password guessing only. Every page load calls /me and /refresh, so counting those
-// would lock out ordinary users, especially several behind one office address.
-app.use('/api/auth/login', limitAttempts({ skipSuccessfulRequests: true }));
-app.use('/api/auth/signup', limitAttempts());
-app.use('/api/auth/forgot-password', limitAttempts({ max: 20 }));
-app.use('/api/auth/reset-password', limitAttempts({ max: 20 }));
+// Page loads call /me and /refresh, so those count only towards the general limit
+app.use('/api/auth/login', loginLimits());
+app.use('/api/auth/signup', signupLimits());
+app.use('/api/auth/forgot-password', resetLimits());
+app.use('/api/auth/reset-password', resetLimits());
 
 // API Routes
 app.use('/api/auth', authRoutes);

@@ -35,6 +35,11 @@ All responses follow a standardized structure.
 }
 ```
 
+### Limits
+- `limit` is capped at 500 on every list. Each query value must be a single piece of text of up to 500 characters.
+- Too many requests, changes, sign-ups or failed logins return `429`.
+- Employees do not receive `acquisitionCost`, `vendor`, `remarks` or invoice documents on assets.
+
 ---
 
 ## 🔑 Authentication Endpoints (Phase 1)
@@ -74,7 +79,7 @@ Base path: `/api/auth`
 ### 3. User Logout
 - **Endpoint:** `POST /api/auth/logout`
 - **Access:** Protected (Requires Access Token)
-- **Description:** Clears session and clears the `refreshToken` cookie.
+- **Description:** Ends the user's sessions on every device and clears the `refreshToken` cookie.
 
 ---
 

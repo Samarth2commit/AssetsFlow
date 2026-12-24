@@ -2,11 +2,13 @@ import { Server } from 'socket.io';
 import { verifyAccessToken } from '../middlewares/auth.middleware.js';
 
 let io = null;
+const MAX_TABS = 20;
 
 const roomFor = (userUuid) => `user:${userUuid}`;
 
 export const initSocket = (server) => {
   io = new Server(server, {
+    maxHttpBufferSize: 10_000, // browsers only listen, so they never need to send much
     cors: {
       origin: process.env.CORS_ORIGIN || process.env.CLIENT_URL || 'http://localhost:5173',
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
@@ -18,6 +20,7 @@ export const initSocket = (server) => {
   io.use(async (socket, next) => {
     try {
       const user = await verifyAccessToken(socket.handshake.auth?.token);
+      if ((io.sockets.adapter.rooms.get(roomFor(user.uuid))?.size ?? 0) >= MAX_TABS) throw new Error('Too many tabs');
       socket.join(roomFor(user.uuid)); // one room per user, so every open tab is reached
       next();
     } catch {

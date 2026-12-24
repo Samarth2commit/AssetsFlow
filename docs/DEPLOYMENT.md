@@ -50,6 +50,8 @@ Environment variables:
 | `ADMIN_EMAIL` | Your email, for your own Admin account |
 | `ADMIN_PASSWORD` | A new password of at least 12 characters |
 | `DEMO_PASSWORD` | Optional. At least 12 characters. Fills an empty site with a year of sample data |
+| `SIGNUP_OPEN` | Optional. `false` stops new accounts |
+| `SIGNUPS_PER_DAY` | Optional. The most new accounts in 24 hours, 50 if left out |
 
 Do not set `PORT`. Render sets it.
 
@@ -95,7 +97,8 @@ With `DEMO_PASSWORD` set, sample people sign in with that password, for example 
 
 - The API sleeps after 15 minutes without visitors and takes about a minute to wake. Open the site two minutes before a demo.
 - While it sleeps, booking reminders are not sent. Overdue checks and planned service catch up when it wakes.
-- Anyone with the address can sign up. New accounts are Employees and see only what an Employee may see.
+- Anyone with the address can sign up, up to 50 people a day. New accounts are Employees and see only what an Employee may see. Set `SIGNUP_OPEN` to `false` to stop new accounts.
+- Signing out ends that person's sessions on every device, so people sharing a sample account sign each other out.
 - Photos count towards the database's 1 GB.
 - No email is sent yet, so nobody can reset a forgotten password on the live site.
 - Every push to `main` updates both Render and Vercel.
