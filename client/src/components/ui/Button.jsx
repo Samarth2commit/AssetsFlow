@@ -6,6 +6,7 @@ const VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-line-strong bg-surface text-fg hover:bg-sunken',
   ghost: 'text-fg hover:bg-sunken',
+  frame: 'text-frame-text hover:bg-frame-hover hover:text-white focus-visible:outline-white',
   danger: 'border border-danger-line bg-danger-soft text-danger hover:border-danger',
 };
 const SIZES = { md: 'h-10 px-4', sm: 'h-9 px-3', icon: 'h-10 w-10' };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, Pencil, RefreshCw, TriangleAlert, Undo2, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Pencil, RefreshCw, TriangleAlert, Undo2, UserPlus } from 'lucide-react';
 import api from '../services/api';
 import { ASSET_TONES, errorMessage, humanize } from '../services/format';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,7 +10,7 @@ import RegisterAssetDrawer from '../components/RegisterAssetDrawer';
 import TransferAssetModal from '../components/TransferAssetModal';
 import { AllocateModal, ChangeStatusModal, ReportProblemModal, ReturnModal, statusOptions } from '../components/asset/AssetForms';
 import { AssetHistory } from '../components/asset/AssetHistory';
-import { AssetPhoto, FactsCard, FilesCard, HolderCard, LabelCard } from '../components/asset/AssetSidebar';
+import { AssetPhoto, BookingsCard, FactsCard, FilesCard, HolderCard, LabelCard, LifeCard } from '../components/asset/AssetSidebar';
 import { AssetTag, Badge, Button, Card, ErrorState, PageHeader, Skeleton, SkeletonRows } from '../components/ui';
 
 const crumbs = (label) => [{ label: 'Assets', path: '/assets' }, { label }];
@@ -57,7 +57,8 @@ export const AssetDetails = () => {
             <Badge tone={ASSET_TONES[asset.status]}>{humanize(asset.status)}</Badge>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
-            {canEdit && asset.status === 'AVAILABLE' && <Button variant="primary" icon={UserPlus} onClick={() => setDialog('allocate')}>Allocate</Button>}
+            {asset.resource && asset.isBookable && !asset.bookingBlocker && <Button variant="primary" icon={CalendarDays} to={`/resource-booking?resource=${asset.resource.id}`}>Book</Button>}
+            {canEdit && !asset.isBookable && asset.status === 'AVAILABLE' && <Button variant="primary" icon={UserPlus} onClick={() => setDialog('allocate')}>Allocate</Button>}
             {returnWaiting && isManager && <Button variant="primary" icon={Undo2} to="/allocations/returns">Review return</Button>}
             {allocation && !returnWaiting && isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Return</Button>}
             {isMine && !returnWaiting && !isManager && <Button variant="primary" icon={Undo2} onClick={() => setDialog('return')}>Request return</Button>}
@@ -71,7 +72,8 @@ export const AssetDetails = () => {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:order-2">
-          <HolderCard asset={asset} />
+          {asset.isBookable && !allocation ? <BookingsCard asset={asset} /> : <HolderCard asset={asset} />}
+          <LifeCard asset={asset} />
           <FactsCard asset={asset} />
           <LabelCard asset={asset} />
           <FilesCard asset={asset} canUpload={canEdit} />

@@ -24,7 +24,7 @@ const ACTIONS = [
   { label: 'Register an asset', path: '/assets?new=1', icon: Package, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
   { label: 'Book a room or shared item', path: '/resource-booking', icon: CalendarDays },
   { label: 'Report a problem', path: '/maintenance?new=1', icon: Wrench },
-  { label: 'Allocate an asset', path: '/assets?status=AVAILABLE', icon: ArrowLeftRight, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
+  { label: 'Allocate an asset', path: '/assets?status=AVAILABLE&isBookable=false', icon: ArrowLeftRight, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
 ];
 
 // This only tidies the interface. The server checks permissions on every request.

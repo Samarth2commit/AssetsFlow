@@ -1,6 +1,15 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
+import { bookingBlocker } from './assetBooking.js';
+
+const include = {
+  department: { select: { id: true, name: true, code: true } },
+  asset: { select: { id: true, assetTag: true, status: true, isBookable: true, deletedAt: true } },
+};
+
+/** Adds why it cannot be booked right now, or null */
+const withAvailability = (resource) => ({ ...resource, unavailableReason: bookingBlocker(resource.asset) });
 
 class ResourceService {
   /**
@@ -53,9 +62,7 @@ class ResourceService {
     const [resources, totalCount] = await Promise.all([
       prisma.resource.findMany({
         where,
-        include: {
-          department: { select: { id: true, name: true, code: true } },
-        },
+        include,
         orderBy: { [sortBy]: order },
         skip,
         take: limit,
@@ -66,7 +73,7 @@ class ResourceService {
     const totalPages = Math.ceil(totalCount / limit);
 
     return {
-      data: resources,
+      data: resources.map(withAvailability),
       meta: {
         page,
         limit,
@@ -82,16 +89,14 @@ class ResourceService {
   async getResourceById(id) {
     const resource = await prisma.resource.findUnique({
       where: { id },
-      include: {
-        department: { select: { id: true, name: true, code: true } },
-      },
+      include,
     });
 
     if (!resource) {
       throw new ApiError(404, 'Resource not found');
     }
 
-    return resource;
+    return withAvailability(resource);
   }
 
   /**
@@ -130,6 +135,9 @@ class ResourceService {
     const existing = await prisma.resource.findUnique({ where: { id } });
     if (!existing) {
       throw new ApiError(404, 'Resource not found');
+    }
+    if (existing.assetId) {
+      throw new ApiError(409, 'This is a shared asset. Edit the asset, and its booking entry follows.');
     }
 
     const updated = await prisma.resource.update({

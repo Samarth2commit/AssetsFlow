@@ -5,53 +5,62 @@
 /* Design tokens. Colours are RGB channels so Tailwind can apply opacity. */
 :root {
   color-scheme: light;
-  --canvas: 246 245 247;
+  --canvas: 244 243 247;
   --surface: 255 255 255;
-  --sunken: 239 237 241;
-  --line: 224 220 227;
-  --line-strong: 138 130 144;
-  --fg: 35 31 38;
-  --muted: 94 87 100;
-  --primary: 123 92 115;
-  --primary-hover: 102 74 95;
-  --primary-soft: 241 234 240;
-  --primary-text: 107 76 99;
+  --sunken: 238 236 242;
+  --line: 222 218 229;
+  --line-strong: 135 127 148;
+  --fg: 30 25 38;
+  --muted: 92 84 104;
+  --primary: 131 48 104;
+  --primary-hover: 106 36 83;
+  --primary-soft: 248 234 243;
+  --primary-text: 122 42 96;
 
   /* Status only, never decoration */
-  --success: 24 101 55;   --success-soft: 229 244 234; --success-line: 176 217 190;
-  --warning: 131 77 0;    --warning-soft: 253 240 217; --warning-line: 236 205 148;
-  --danger: 173 35 28;    --danger-soft: 252 234 232;  --danger-line: 240 189 184;
-  --info: 29 85 158;      --info-soft: 230 240 251;    --info-line: 178 206 238;
+  --success: 18 104 58;   --success-soft: 224 245 232; --success-line: 164 217 184;
+  --warning: 138 77 0;    --warning-soft: 255 241 214; --warning-line: 240 205 138;
+  --danger: 178 32 32;    --danger-soft: 254 233 231;  --danger-line: 244 184 179;
+  --info: 24 84 168;      --info-soft: 227 239 254;    --info-line: 170 203 244;
 
-  --radius-card: 12px;
-  --radius-control: 8px;
-  --shadow-raised: 0 1px 2px rgb(35 31 38 / 0.06);
-  --shadow-overlay: 0 12px 32px rgb(35 31 38 / 0.18);
+  /* The frame stays dark in both modes */
+  --frame: 44 24 44;
+  --frame-hover: 66 40 65;
+  --frame-text: 221 206 220;
+
+  --radius-card: 10px;
+  --radius-control: 7px;
+  --shadow-raised: 0 1px 2px rgb(30 25 38 / 0.07);
+  --shadow-overlay: 0 12px 32px rgb(30 25 38 / 0.2);
   --shell-header: 3.5rem;
-  --shell-sidebar: 14.5rem;
+  --shell-sidebar: 14rem;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --canvas: 20 18 22;
-  --surface: 29 26 32;
-  --sunken: 40 36 44;
-  --line: 56 50 61;
-  --line-strong: 128 119 135;
-  --fg: 237 233 239;
-  --muted: 174 166 180;
-  --primary: 138 101 128;
-  --primary-hover: 154 115 143;
-  --primary-soft: 55 42 52;
-  --primary-text: 214 180 205;
+  --canvas: 23 20 29;
+  --surface: 33 29 41;
+  --sunken: 45 40 55;
+  --line: 61 55 73;
+  --line-strong: 139 130 154;
+  --fg: 241 238 245;
+  --muted: 182 174 195;
+  --primary: 168 66 135;
+  --primary-hover: 186 82 152;
+  --primary-soft: 72 36 62;
+  --primary-text: 246 176 221;
 
-  --success: 131 211 160; --success-soft: 23 49 32; --success-line: 46 86 60;
-  --warning: 241 191 110; --warning-soft: 56 42 16; --warning-line: 99 75 30;
-  --danger: 255 161 152;  --danger-soft: 66 29 27;  --danger-line: 116 53 48;
-  --info: 150 192 246;    --info-soft: 24 44 70;    --info-line: 47 80 121;
+  --success: 125 220 160; --success-soft: 22 57 38; --success-line: 42 100 67;
+  --warning: 250 198 104; --warning-soft: 66 48 14; --warning-line: 117 87 28;
+  --danger: 255 163 155;  --danger-soft: 78 30 32;  --danger-line: 136 56 56;
+  --info: 149 197 255;    --info-soft: 24 49 84;    --info-line: 46 88 143;
+
+  --frame: 16 12 20;
+  --frame-hover: 45 32 48;
+  --frame-text: 206 193 208;
 
   --shadow-raised: none;
-  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.55);
 }
 
 @layer base {
@@ -88,6 +97,46 @@
   .asset-tag::before {
     content: '';
     @apply absolute left-1.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-line-strong;
+  }
+}
+
+/* On phones a table becomes a list: one block per row, each value beside its column name */
+@media (max-width: 767px) {
+  .list-table,
+  .list-table tbody {
+    display: block;
+  }
+  .list-table thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .list-table tr {
+    display: block;
+    padding: 0.75rem 1rem;
+  }
+  .list-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.25rem 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .list-table td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    @apply text-xs text-muted;
+  }
+  .list-table td.list-title {
+    text-align: left;
+  }
+  .list-table td.list-title::before {
+    display: none;
   }
 }
 

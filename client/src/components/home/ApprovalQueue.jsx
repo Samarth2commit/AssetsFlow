@@ -61,7 +61,7 @@ export const ApprovalQueue = ({ queue }) => {
   const pendingId = decide.isPending ? decide.variables.item.id : null;
 
   return (
-    <Card title="Waiting for your decision" count={queue.total} flush>
+    <Card id="queue" title="Waiting for your decision" count={queue.total} flush className="scroll-mt-20">
       {queue.items.length === 0 ? (
         <EmptyState title="You are up to date">New transfer, return and repair requests appear here.</EmptyState>
       ) : (

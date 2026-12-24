@@ -183,7 +183,7 @@ test('rule: overdue returns are flagged once, with notifications', async () => {
   assert.equal((await prisma.allocation.findUnique({ where: { id } })).status, 'OVERDUE');
   const notes = await prisma.notification.findMany({ where: { relatedEntityId: id, type: 'OVERDUE_RETURN' } });
   assert.deepEqual(notes.map((n) => n.userId).sort(), [org.priya.uuid, org.manager.uuid].sort());
-  const stats = await call(org.admin, 'GET', '/api/employees/dashboard-stats');
-  assert.ok(stats.body.data.overdueReturns >= 1);
+  const home = await call(org.admin, 'GET', '/api/home');
+  assert.ok(home.body.data.figures.overdueReturns >= 1);
   assert.equal((await allocate(org, asset, org.raj)).status, 409, 'overdue still counts as held');
 });

@@ -16,6 +16,7 @@ export default {
         fg: token('fg'),
         muted: token('muted'),
         primary: { DEFAULT: token('primary'), hover: token('primary-hover'), light: token('primary-soft') },
+        frame: { DEFAULT: token('frame'), hover: token('frame-hover'), text: token('frame-text') },
         success: status('success'),
         warning: status('warning'),
         danger: status('danger'),

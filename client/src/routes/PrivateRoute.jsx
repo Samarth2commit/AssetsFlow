@@ -23,8 +23,8 @@ export const PrivateRoute = ({ children, allowedRoles }) => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-canvas p-6">
         <div className="bg-surface p-8 rounded-card shadow-sm border border-line text-center max-w-md">
-          <div className="text-red-500 text-5xl mb-4 font-bold">⚠️</div>
-          <h1 className="text-2xl font-bold text-fg mb-2">Access Denied</h1>
+          <div className="text-danger text-5xl mb-4 font-medium">⚠️</div>
+          <h1 className="text-2xl font-medium text-fg mb-2">Access Denied</h1>
           <p className="text-muted mb-6">
             You do not have the required permissions to view this module.
           </p>

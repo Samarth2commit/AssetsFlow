@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchDepartments, fetchEmployees } from '../services/lookups';
+import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
-import { 
-  Calendar as CalendarIcon, Clock, Plus, Search, SlidersHorizontal, 
-  MapPin, Users, Info, ArrowLeftRight, Check, AlertCircle, Copy, 
-  Trash2, X, ChevronLeft, ChevronRight, Laptop, Car, Monitor, DoorOpen
-} from 'lucide-react';
+import { Clock, Plus, Search, MapPin, Users, Info, AlertCircle, Copy, X, ChevronLeft, ChevronRight, Laptop, Car, Monitor, DoorOpen } from 'lucide-react';
 
 export const ResourceBooking = () => {
   const { user } = useAuth();
@@ -26,6 +24,7 @@ export const ResourceBooking = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [searchParams] = useSearchParams();
   const [activeResource, setActiveResource] = useState(null);
 
   // Calendar state
@@ -106,7 +105,7 @@ export const ResourceBooking = () => {
   // Set first resource as active by default
   useEffect(() => {
     if (resourcesData && resourcesData.length > 0 && !activeResource) {
-      setActiveResource(resourcesData[0]);
+      setActiveResource(resourcesData.find((r) => r.id === searchParams.get('resource')) ?? resourcesData[0]);
     }
   }, [resourcesData, activeResource]);
 
@@ -135,7 +134,7 @@ export const ResourceBooking = () => {
     onSuccess: () => {
       addToast('Booking created successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsBookDrawerOpen(false);
       resetBookingForm();
     },
@@ -158,7 +157,7 @@ export const ResourceBooking = () => {
     onSuccess: () => {
       addToast('Booking cancelled successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsDetailsOpen(false);
     },
     onError: (err) => {
@@ -387,16 +386,16 @@ export const ResourceBooking = () => {
 
   return (
     <DashboardLayout
-      title="Shared Resource Booking"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Resource Booking' }]}
+      title="Bookings"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Bookings' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* Left column: Resources Directory */}
+        {/* Left column: What you can book */}
         <div className="lg:col-span-4 space-y-4">
           <div className="bg-surface border border-line rounded-card p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm text-fg uppercase tracking-wider">Resources Directory</h2>
+              <h2 className="font-medium text-sm text-fg">What you can book</h2>
               {isAdminOrManager && (
                 <button
                   onClick={() => { resetResourceForm(); setIsResourceDrawerOpen(true); }}
@@ -411,7 +410,7 @@ export const ResourceBooking = () => {
             {/* Filter controls */}
             <div className="space-y-3">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted" />
                 <input
                   type="text"
                   placeholder="Search resources..."
@@ -423,9 +422,10 @@ export const ResourceBooking = () => {
 
               <div className="grid grid-cols-2 gap-2">
                 <select
+                  aria-label="All Categories"
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-[11px] focus-ring font-semibold text-fg bg-surface"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-xs focus-ring font-semibold text-fg bg-surface"
                 >
                   <option value="">All Categories</option>
                   <option value="Meeting Rooms">Meeting Rooms</option>
@@ -441,7 +441,7 @@ export const ResourceBooking = () => {
                   placeholder="Location..."
                   value={locationFilter}
                   onChange={(e) => setLocationFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-[11px] focus-ring bg-surface"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-lg text-xs focus-ring bg-surface"
                 />
               </div>
             </div>
@@ -460,29 +460,33 @@ export const ResourceBooking = () => {
                 return (
                   <div
                     key={res.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isActive}
                     onClick={() => setActiveResource(res)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveResource(res); } }}
                     className={`p-4 flex gap-3 cursor-pointer transition-colors ${
                       isActive ? 'bg-primary-light border-l-4 border-primary' : 'hover:bg-canvas/50'
                     }`}
                   >
                     <div className={`p-2.5 rounded-lg border ${
-                      isActive ? 'bg-surface border-primary/20 text-primary' : 'bg-canvas border-line text-gray-400'
+                      isActive ? 'bg-surface border-primary/20 text-primary' : 'bg-canvas border-line text-muted'
                     }`}>
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-fg truncate">{res.name}</span>
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                          res.status === 'ACTIVE' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+                        <span className="font-medium text-xs text-fg truncate">{res.name}</span>
+                        <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
+                          res.status === 'ACTIVE' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'
                         }`}>
-                          {res.status}
+                          {humanize(res.status)}
                         </span>
                       </div>
-                      <span className="text-[10px] text-muted block mt-0.5 truncate">{res.category}</span>
-                      <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400 font-semibold">
-                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {res.location || 'N/A'}</span>
-                        {res.capacity && <span className="flex items-center gap-1"><Users className="w-3 h-3 text-orange-400" /> Max: {res.capacity}</span>}
+                      <span className="text-xs text-muted block mt-0.5 truncate">{res.category}</span>
+                      <div className="flex items-center gap-3 mt-2 text-xs text-muted font-semibold">
+                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {res.location || 'No location'}</span>
+                        {res.capacity && <span className="flex items-center gap-1"><Users className="w-3 h-3 text-warning" /> Max: {res.capacity}</span>}
                       </div>
                     </div>
                   </div>
@@ -499,21 +503,23 @@ export const ResourceBooking = () => {
           {activeResource && (
             <div className="bg-surface border border-line rounded-card p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-primary uppercase tracking-wider bg-primary-light/50 px-2 py-0.5 rounded border border-primary/20">
+                <span className="text-xs font-medium text-primary bg-primary-light/50 px-2 py-0.5 rounded border border-primary/20">
                   {activeResource.category}
                 </span>
-                <h1 className="text-base font-black text-fg">{activeResource.name}</h1>
+                <h1 className="text-base font-semibold text-fg">{activeResource.name}</h1>
+                {activeResource.asset && <Link to={`/assets/${activeResource.asset.id}`} className="asset-tag mt-1">{activeResource.asset.assetTag}</Link>}
+                {activeResource.unavailableReason && <p role="status" className="mt-1 text-sm text-warning">{activeResource.unavailableReason}.</p>}
                 <p className="text-xs text-muted font-semibold flex items-center gap-3">
                   <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-primary" /> {activeResource.location || 'Physical location not specified'}</span>
-                  {activeResource.capacity && <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5 text-orange-400" /> Capacity: up to {activeResource.capacity} persons</span>}
+                  {activeResource.capacity && <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5 text-warning" /> Capacity: up to {activeResource.capacity} persons</span>}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => { resetBookingForm(); setIsBookDrawerOpen(true); }}
-                  disabled={!activeResource.bookable || activeResource.status !== 'ACTIVE'}
-                  className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center gap-2 shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={!activeResource.bookable || activeResource.status !== 'ACTIVE' || Boolean(activeResource.unavailableReason)}
+                  className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center gap-2 shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-4 h-4" />
                   Reserve Slot
@@ -530,7 +536,7 @@ export const ResourceBooking = () => {
               <div className="flex items-center gap-1.5 bg-canvas border border-line p-1 rounded-lg">
                 <button
                   onClick={() => setCalendarView('day')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                     calendarView === 'day' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
@@ -538,7 +544,7 @@ export const ResourceBooking = () => {
                 </button>
                 <button
                   onClick={() => setCalendarView('week')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                     calendarView === 'week' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
@@ -546,7 +552,7 @@ export const ResourceBooking = () => {
                 </button>
                 <button
                   onClick={() => setCalendarView('month')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                     calendarView === 'month' ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-fg'
                   }`}
                 >
@@ -558,18 +564,20 @@ export const ResourceBooking = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => changeDate(-1)}
-                  className="p-2 border border-line rounded-lg bg-surface hover:bg-gray-50 text-muted"
+                  aria-label="Earlier"
+                  className="p-2 border border-line rounded-lg bg-surface hover:bg-sunken text-muted"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold text-fg min-w-[120px] text-center uppercase tracking-wide">
+                <span className="text-xs font-medium text-fg min-w-[120px] text-center">
                   {calendarView === 'day' && currentDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
                   {calendarView === 'week' && `Week of ${getDaysArray()[0]?.toLocaleDateString([], { month: 'short', day: 'numeric' })}`}
                   {calendarView === 'month' && currentDate.toLocaleDateString([], { month: 'long', year: 'numeric' })}
                 </span>
                 <button
                   onClick={() => changeDate(1)}
-                  className="p-2 border border-line rounded-lg bg-surface hover:bg-gray-50 text-muted"
+                  aria-label="Later"
+                  className="p-2 border border-line rounded-lg bg-surface hover:bg-sunken text-muted"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -590,17 +598,17 @@ export const ResourceBooking = () => {
                         isToday ? 'bg-primary-light/10 border-r-2 border-primary/30' : ''
                       }`}>
                         <div className="w-24 text-left shrink-0">
-                          <span className={`text-[10px] font-black uppercase tracking-wider block ${isToday ? 'text-primary' : 'text-muted'}`}>
+                          <span className={`text-xs font-semibold block ${isToday ? 'text-primary' : 'text-muted'}`}>
                             {date.toLocaleDateString([], { weekday: 'short' })}
                           </span>
-                          <span className={`text-xl font-black ${isToday ? 'text-primary' : 'text-fg'}`}>
+                          <span className={`text-xl font-semibold ${isToday ? 'text-primary' : 'text-fg'}`}>
                             {date.getDate()}
                           </span>
                         </div>
 
                         <div className="flex-1 w-full space-y-2">
                           {dayBookings.length === 0 ? (
-                            <span className="text-[11px] text-gray-400 italic block py-2">No bookings scheduled for this date.</span>
+                            <span className="text-xs text-muted italic block py-2">No bookings scheduled for this date.</span>
                           ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {dayBookings.map((b) => {
@@ -609,8 +617,8 @@ export const ResourceBooking = () => {
                                 const time = { hour: '2-digit', minute: '2-digit' };
                                 if (b.isPrivate) {
                                   return (
-                                    <div key={b.id} className="p-3 bg-gray-100 border border-dashed border-gray-300 rounded-xl flex flex-col gap-1.5 text-xs text-muted">
-                                      <span className="font-bold">Busy</span>
+                                    <div key={b.id} className="p-3 bg-sunken border border-dashed border-line rounded-xl flex flex-col gap-1.5 text-xs text-muted">
+                                      <span className="font-medium">Busy</span>
                                       <span className="flex items-center gap-1.5">
                                         <Clock className="w-3 h-3 shrink-0" />
                                         {start.toLocaleTimeString([], time)} - {end.toLocaleTimeString([], time)}
@@ -625,21 +633,21 @@ export const ResourceBooking = () => {
                                     className="p-3 bg-surface border border-line hover:border-primary rounded-xl cursor-pointer shadow-sm transition-all hover:-translate-y-0.5 flex flex-col gap-1.5"
                                   >
                                     <div className="flex items-center justify-between">
-                                      <span className="font-bold text-xs text-fg truncate">{b.title}</span>
-                                      <span className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded ${
-                                        b.status === 'UPCOMING' ? 'bg-blue-50 text-blue-700' :
-                                        b.status === 'ONGOING' ? 'bg-orange-50 text-orange-700' : 'bg-green-50 text-green-700'
+                                      <span className="font-medium text-xs text-fg truncate">{b.title}</span>
+                                      <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
+                                        b.status === 'UPCOMING' ? 'bg-info-soft text-info' :
+                                        b.status === 'ONGOING' ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'
                                       }`}>
-                                        {b.status}
+                                        {humanize(b.status)}
                                       </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-muted font-semibold">
+                                    <div className="flex items-center gap-1.5 text-xs text-muted font-semibold">
                                       <Clock className="w-3 h-3 text-primary shrink-0" />
                                       <span>
                                         {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                       </span>
                                     </div>
-                                    <span className="text-[9.5px] text-gray-400 font-medium">Holder: {b.employee.name}</span>
+                                    <span className="text-xs text-muted font-medium">Holder: {b.employee.name}</span>
                                   </div>
                                 );
                               })}
@@ -668,25 +676,25 @@ export const ResourceBooking = () => {
         <form onSubmit={handleBookingSubmit} className="p-6 space-y-4 text-xs pb-20">
           
           {conflictError && (
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-2">
+            <div className="bg-danger-soft border border-danger-line rounded-xl p-4 space-y-2">
               <div className="flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="font-bold text-red-700">This resource is already booked.</p>
-                  {conflictError.bookedBy && <p className="text-[10px] text-red-600">
-                    Booked by: <span className="font-bold">{conflictError.bookedBy}</span> ({conflictError.title})
+                  <p className="font-medium text-danger">This resource is already booked.</p>
+                  {conflictError.bookedBy && <p className="text-xs text-danger">
+                    Booked by: <span className="font-medium">{conflictError.bookedBy}</span> ({conflictError.title})
                   </p>}
-                  <p className="text-[10px] text-red-600">
+                  <p className="text-xs text-danger">
                     Time Slot: <span className="font-mono">{new Date(conflictError.start).toLocaleString()} - {new Date(conflictError.end).toLocaleString()}</span>
                   </p>
                 </div>
               </div>
-              <div className="border-t border-red-100 pt-2 flex items-center justify-between">
-                <span className="text-[9px] font-bold text-red-600">Next available slot: {new Date(conflictError.suggestedStart).toLocaleString()} - {new Date(conflictError.suggestedEnd).toLocaleString()}</span>
+              <div className="border-t border-danger-line pt-2 flex items-center justify-between">
+                <span className="text-xs font-medium text-danger">Next available slot: {new Date(conflictError.suggestedStart).toLocaleString()} - {new Date(conflictError.suggestedEnd).toLocaleString()}</span>
                 <button
                   type="button"
                   onClick={applySuggestedSlot}
-                  className="px-2.5 py-1 bg-red-600 text-white rounded text-[10px] font-bold hover:bg-red-700 transition-colors"
+                  className="px-2.5 py-1 bg-danger text-surface rounded text-xs font-medium hover:bg-danger transition-colors"
                 >
                   Use Suggestion
                 </button>
@@ -695,8 +703,8 @@ export const ResourceBooking = () => {
           )}
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Booking Title *</label>
-            <input
+            <label htmlFor="resourcebooking-1" className="block font-medium text-muted mb-1.5">Booking Title *</label>
+            <input id="resourcebooking-1"
               type="text"
               required
               placeholder="e.g. Weekly Standup, Client demo, etc."
@@ -707,8 +715,8 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Purpose *</label>
-            <textarea
+            <label htmlFor="resourcebooking-2" className="block font-medium text-muted mb-1.5">Purpose *</label>
+            <textarea id="resourcebooking-2"
               required
               rows="2"
               placeholder="Provide a brief explanation..."
@@ -720,8 +728,8 @@ export const ResourceBooking = () => {
 
           {!isEmployee ? (
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Reserve For (Employee) *</label>
-              <select
+              <label htmlFor="resourcebooking-3" className="block font-medium text-muted mb-1.5">Reserve For (Employee) *</label>
+              <select id="resourcebooking-3"
                 value={bookingForm.employeeId}
                 onChange={(e) => setBookingForm(prev => ({ ...prev, employeeId: e.target.value }))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -737,8 +745,8 @@ export const ResourceBooking = () => {
             </div>
           ) : (
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Employee Holder</label>
-              <div className="w-full px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-fg font-bold">
+              <label className="block font-medium text-muted mb-1.5">Booked for</label>
+              <div className="w-full px-3 py-2 bg-canvas border border-line rounded-lg text-sm text-fg font-medium">
                 {user?.name}
               </div>
             </div>
@@ -746,8 +754,8 @@ export const ResourceBooking = () => {
 
           {needsDepartment && (
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Department *</label>
-            <select
+            <label htmlFor="resourcebooking-4" className="block font-medium text-muted mb-1.5">Department *</label>
+            <select id="resourcebooking-4"
               value={bookingForm.departmentId}
               onChange={(e) => setBookingForm(prev => ({ ...prev, departmentId: e.target.value }))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -763,8 +771,8 @@ export const ResourceBooking = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Start Date *</label>
-              <input
+              <label htmlFor="resourcebooking-5" className="block font-medium text-muted mb-1.5">Start Date *</label>
+              <input id="resourcebooking-5"
                 type="date"
                 required
                 value={bookingForm.startDate}
@@ -773,8 +781,8 @@ export const ResourceBooking = () => {
               />
             </div>
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Start Time *</label>
-              <input
+              <label htmlFor="resourcebooking-6" className="block font-medium text-muted mb-1.5">Start Time *</label>
+              <input id="resourcebooking-6"
                 type="time"
                 required
                 value={bookingForm.startTime}
@@ -786,8 +794,8 @@ export const ResourceBooking = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">End Date *</label>
-              <input
+              <label htmlFor="resourcebooking-7" className="block font-medium text-muted mb-1.5">End Date *</label>
+              <input id="resourcebooking-7"
                 type="date"
                 required
                 value={bookingForm.endDate}
@@ -796,8 +804,8 @@ export const ResourceBooking = () => {
               />
             </div>
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">End Time *</label>
-              <input
+              <label htmlFor="resourcebooking-8" className="block font-medium text-muted mb-1.5">End Time *</label>
+              <input id="resourcebooking-8"
                 type="time"
                 required
                 value={bookingForm.endTime}
@@ -808,8 +816,8 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Notes / Additional Info</label>
-            <textarea
+            <label htmlFor="resourcebooking-9" className="block font-medium text-muted mb-1.5">Notes / Additional Info</label>
+            <textarea id="resourcebooking-9"
               rows="2"
               placeholder="Specify requirements, etc."
               value={bookingForm.notes}
@@ -822,14 +830,14 @@ export const ResourceBooking = () => {
             <button
               type="button"
               onClick={() => setIsBookDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-xs font-medium rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createBookingMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5"
             >
               {createBookingMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
               Confirm Reservation
@@ -846,8 +854,8 @@ export const ResourceBooking = () => {
       >
         <form onSubmit={handleResourceSubmit} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Resource Name *</label>
-            <input
+            <label htmlFor="resourcebooking-10" className="block font-medium text-muted mb-1.5">Resource Name *</label>
+            <input id="resourcebooking-10"
               type="text"
               required
               placeholder="e.g. Conference Room A, Ford Transit Van"
@@ -858,8 +866,8 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Category *</label>
-            <select
+            <label htmlFor="resourcebooking-11" className="block font-medium text-muted mb-1.5">Category *</label>
+            <select id="resourcebooking-11"
               value={resourceForm.category}
               onChange={(e) => setResourceForm(prev => ({ ...prev, category: e.target.value }))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -875,8 +883,8 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Physical Location</label>
-            <input
+            <label htmlFor="resourcebooking-12" className="block font-medium text-muted mb-1.5">Physical Location</label>
+            <input id="resourcebooking-12"
               type="text"
               placeholder="e.g. Block B, 2nd Floor, Room 204"
               value={resourceForm.location}
@@ -887,8 +895,8 @@ export const ResourceBooking = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Max Capacity</label>
-              <input
+              <label htmlFor="resourcebooking-13" className="block font-medium text-muted mb-1.5">Max Capacity</label>
+              <input id="resourcebooking-13"
                 type="number"
                 placeholder="e.g. 10 (seats)"
                 value={resourceForm.capacity}
@@ -897,8 +905,8 @@ export const ResourceBooking = () => {
               />
             </div>
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Category Department</label>
-              <select
+              <label htmlFor="resourcebooking-14" className="block font-medium text-muted mb-1.5">Category Department</label>
+              <select id="resourcebooking-14"
                 value={resourceForm.departmentId}
                 onChange={(e) => setResourceForm(prev => ({ ...prev, departmentId: e.target.value }))}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
@@ -912,8 +920,8 @@ export const ResourceBooking = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Resource Description</label>
-            <textarea
+            <label htmlFor="resourcebooking-15" className="block font-medium text-muted mb-1.5">Resource Description</label>
+            <textarea id="resourcebooking-15"
               rows="3"
               placeholder="Add physical specs, instructions, etc."
               value={resourceForm.description}
@@ -926,14 +934,14 @@ export const ResourceBooking = () => {
             <button
               type="button"
               onClick={() => setIsResourceDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-xs font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-xs font-medium rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createResourceMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5"
             >
               {createResourceMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
               Register Resource
@@ -945,16 +953,16 @@ export const ResourceBooking = () => {
       {/* Booking Details Modal */}
       {isDetailsOpen && selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailsOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsDetailsOpen(false)}></div>
           <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[9px] font-bold text-primary bg-primary-light border border-primary/20 px-2 py-0.5 rounded">
+                <span className="text-xs font-medium text-primary bg-primary-light border border-primary/20 px-2 py-0.5 rounded">
                   {selectedBooking.resource.category}
                 </span>
-                <h3 className="text-sm font-black text-fg">{selectedBooking.title}</h3>
+                <h3 className="text-sm font-semibold text-fg">{selectedBooking.title}</h3>
               </div>
-              <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-gray-100 rounded-md text-gray-400">
+              <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-sunken rounded-md text-muted">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -962,32 +970,32 @@ export const ResourceBooking = () => {
             <div className="bg-canvas border border-line rounded-xl p-4 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted">Resource:</span>
-                <span className="font-bold text-fg">{selectedBooking.resource.name}</span>
+                <span className="font-medium text-fg">{selectedBooking.resource.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Booked By:</span>
-                <span className="font-bold text-fg">{selectedBooking.employee.name}</span>
+                <span className="font-medium text-fg">{selectedBooking.employee.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Department:</span>
-                <span className="font-bold text-fg">{selectedBooking.department.name}</span>
+                <span className="font-medium text-fg">{selectedBooking.department.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Duration:</span>
-                <span className="font-bold text-primary">
+                <span className="font-medium text-primary">
                   {new Date(selectedBooking.startDateTime).toLocaleString()} - {new Date(selectedBooking.endDateTime).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Status:</span>
-                <span className={`font-bold uppercase ${
-                  selectedBooking.status === 'UPCOMING' ? 'text-blue-600' :
-                  selectedBooking.status === 'ONGOING' ? 'text-orange-600' : 'text-green-600'
-                }`}>{selectedBooking.status}</span>
+                <span className={`font-medium ${
+                  selectedBooking.status === 'UPCOMING' ? 'text-info' :
+                  selectedBooking.status === 'ONGOING' ? 'text-warning' : 'text-success'
+                }`}>{humanize(selectedBooking.status)}</span>
               </div>
               {selectedBooking.purpose && (
                 <div className="border-t border-line pt-2 mt-2">
-                  <span className="text-muted block font-bold mb-1">Purpose:</span>
+                  <span className="text-muted block font-medium mb-1">Purpose:</span>
                   <span className="text-fg block italic font-semibold">"{selectedBooking.purpose}"</span>
                 </div>
               )}
@@ -999,7 +1007,7 @@ export const ResourceBooking = () => {
                 <button
                   onClick={() => cancelBookingMutation.mutate(selectedBooking.id)}
                   disabled={cancelBookingMutation.isPending}
-                  className="flex-1 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
+                  className="flex-1 py-2 bg-danger-soft text-danger border border-danger-line rounded-lg text-xs font-medium hover:bg-danger-soft transition-colors"
                 >
                   Cancel Booking
                 </button>
@@ -1023,7 +1031,7 @@ export const ResourceBooking = () => {
                   });
                 }}
                 disabled={duplicateBookingMutation.isPending}
-                className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary-hover transition-colors flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-medium hover:bg-primary-hover transition-colors flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 Duplicate

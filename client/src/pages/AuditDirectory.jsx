@@ -3,14 +3,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMatch, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 import { fetchDepartments, fetchEmployees } from '../services/lookups';
 import DataTable from '../components/DataTable';
-import { 
-  Plus, Shield, Users, FileText, CheckCircle2, AlertTriangle, 
-  Trash2, X, Search, Calendar, MapPin, Eye, FileSpreadsheet, Lock, Wrench
-} from 'lucide-react';
+import { Plus, Shield, Users, FileText, AlertTriangle, X, Search, MapPin, Eye, Lock, Wrench } from 'lucide-react';
 
 export const AuditDirectory = () => {
   const { user } = useAuth();
@@ -206,15 +204,15 @@ export const AuditDirectory = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'DRAFT':
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'bg-sunken text-fg border-line';
       case 'ACTIVE':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'bg-info-soft text-info border-info-line';
       case 'COMPLETED':
-        return 'bg-green-100 text-green-800 border-green-200';
+        return 'bg-success-soft text-success border-success-line';
       case 'CLOSED':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
+        return 'bg-primary-light text-primary border-line';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'bg-sunken text-fg border-line';
     }
   };
 
@@ -223,17 +221,16 @@ export const AuditDirectory = () => {
 
   const columns = [
     {
-      header: 'Audit name',
+      header: 'Name',
       accessor: 'name',
       render: (row) => (
         <div>
-          <span className="font-bold text-fg block">{row.name}</span>
-          <span className="text-[10px] text-gray-400 font-mono block">{row.uuid}</span>
+          <span className="font-medium text-fg block">{row.name}</span>
         </div>
       ),
     },
     {
-      header: 'Target Dept',
+      header: 'Department',
       accessor: 'department',
       render: (row) => (
         <span className="font-semibold text-muted">
@@ -242,17 +239,17 @@ export const AuditDirectory = () => {
       ),
     },
     {
-      header: 'Location Scope',
+      header: 'Location',
       accessor: 'location',
       render: (row) => (
         <div className="flex items-center gap-1 text-muted font-semibold">
-          <MapPin className="w-3.5 h-3.5 text-gray-400" />
+          <MapPin className="w-3.5 h-3.5 text-muted" />
           <span>{row.location || 'All Locations'}</span>
         </div>
       ),
     },
     {
-      header: 'Audit Dates',
+      header: 'Dates',
       accessor: 'startDate',
       render: (row) => (
         <span className="text-xs text-muted">
@@ -264,8 +261,8 @@ export const AuditDirectory = () => {
       header: 'Status',
       accessor: 'status',
       render: (row) => (
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${getStatusBadge(row.status)}`}>
-          {row.status}
+        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${getStatusBadge(row.status)}`}>
+          {humanize(row.status)}
         </span>
       ),
     },
@@ -274,10 +271,10 @@ export const AuditDirectory = () => {
       render: (row) => (
         <button
           onClick={() => navigate(`/audits/${row.id}`)}
-          className="text-primary hover:text-primary-hover font-bold text-xs flex items-center gap-1"
+          className="text-primary hover:text-primary-hover font-medium text-xs flex items-center gap-1"
         >
           <Eye className="w-4 h-4" />
-          <span>Verify / Inspect</span>
+          <span>Open</span>
         </button>
       ),
     },
@@ -285,8 +282,8 @@ export const AuditDirectory = () => {
 
   return (
     <DashboardLayout
-      title="Asset Audits"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Audit Cycles' }]}
+      title="Audits"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Audits' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
@@ -294,17 +291,18 @@ export const AuditDirectory = () => {
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-surface p-4 border border-line rounded-xl shadow-sm">
           <div className="flex flex-1 items-center gap-3 w-full sm:w-auto">
             <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-muted" />
               <input
                 type="text"
                 placeholder="Search audit cycle name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-line bg-surface rounded-lg text-xs font-semibold placeholder-gray-400 focus-ring"
+                className="w-full pl-10 pr-4 py-2 border border-line bg-surface rounded-lg text-xs font-semibold placeholder:text-muted focus-ring"
               />
             </div>
             
             <select
+              aria-label="All Statuses"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-3.5 py-2 border border-line bg-surface rounded-lg text-xs font-semibold focus-ring"
@@ -320,7 +318,7 @@ export const AuditDirectory = () => {
           {isAdminOrManager && (
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="w-full sm:w-auto px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-extrabold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors shrink-0"
+              className="w-full sm:w-auto px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>New Audit Cycle</span>
@@ -329,7 +327,7 @@ export const AuditDirectory = () => {
         </div>
 
         {cycleError && (
-          <p role="alert" className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl">
+          <p role="alert" className="p-4 bg-danger-soft border border-danger-line text-danger text-sm rounded-xl">
             {cycleError.response?.data?.message || 'This audit could not be opened.'}
           </p>
         )}
@@ -347,22 +345,22 @@ export const AuditDirectory = () => {
         {/* CREATE AUDIT CYCLE RIGHT DRAWER */}
         {isCreateOpen && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsCreateOpen(false)}></div>
+            <div className="fixed inset-0 bg-black/40" onClick={() => setIsCreateOpen(false)}></div>
             <div className="relative w-full max-w-lg bg-surface h-full shadow-2xl flex flex-col justify-between border-l border-line animate-slide-left z-10">
               <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
-                <h3 className="font-extrabold text-fg flex items-center gap-2 text-sm uppercase tracking-wider">
+                <h3 className="font-semibold text-fg flex items-center gap-2 text-sm">
                   <Shield className="w-5 h-5 text-primary" />
                   Schedule Audit Cycle
                 </h3>
-                <button onClick={() => setIsCreateOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-50">
+                <button onClick={() => setIsCreateOpen(false)} className="p-1 text-muted hover:text-fg rounded-lg hover:bg-sunken">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleCreateCycle} className="flex-1 overflow-y-auto p-6 space-y-5">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted block">Audit Name *</label>
-                  <input
+                  <label htmlFor="auditdirectory-1" className="text-xs font-medium text-muted block">Audit Name *</label>
+                  <input id="auditdirectory-1"
                     type="text"
                     required
                     value={newName}
@@ -373,8 +371,8 @@ export const AuditDirectory = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted block">Target Department</label>
-                  <select
+                  <label htmlFor="auditdirectory-2" className="text-xs font-medium text-muted block">Target Department</label>
+                  <select id="auditdirectory-2"
                     value={newDeptId}
                     onChange={(e) => setNewDeptId(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-line bg-surface rounded-lg text-xs font-semibold focus-ring"
@@ -387,21 +385,21 @@ export const AuditDirectory = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted block">Location Constraint</label>
-                  <input
+                  <label htmlFor="auditdirectory-3" className="text-xs font-medium text-muted block">Location Constraint</label>
+                  <input id="auditdirectory-3"
                     type="text"
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value)}
                     placeholder="e.g. Head Office 4th Floor"
                     className="w-full px-3.5 py-2.5 border border-line rounded-lg text-xs font-semibold focus-ring"
                   />
-                  <p className="text-[10px] text-gray-400">Restricts the snapshot to assets located in this area.</p>
+                  <p className="text-xs text-muted">Restricts the snapshot to assets located in this area.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted block">Start Date *</label>
-                    <input
+                    <label htmlFor="auditdirectory-4" className="text-xs font-medium text-muted block">Start Date *</label>
+                    <input id="auditdirectory-4"
                       type="date"
                       required
                       value={newStartDate}
@@ -410,8 +408,8 @@ export const AuditDirectory = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted block">End Date *</label>
-                    <input
+                    <label htmlFor="auditdirectory-5" className="text-xs font-medium text-muted block">End Date *</label>
+                    <input id="auditdirectory-5"
                       type="date"
                       required
                       value={newEndDate}
@@ -422,11 +420,11 @@ export const AuditDirectory = () => {
                 </div>
               </form>
 
-              <div className="p-6 border-t border-line flex gap-3 shrink-0 bg-gray-50">
+              <div className="p-6 border-t border-line flex gap-3 shrink-0 bg-sunken">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="flex-1 py-2.5 border border-line text-fg font-bold rounded-lg text-xs hover:bg-gray-100 transition-colors focus-ring"
+                  className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs hover:bg-sunken transition-colors focus-ring"
                 >
                   Cancel
                 </button>
@@ -434,7 +432,7 @@ export const AuditDirectory = () => {
                   type="submit"
                   onClick={handleCreateCycle}
                   disabled={createMutation.isLoading}
-                  className="flex-1 py-2.5 bg-primary hover:bg-primary-hover disabled:bg-primary-light text-white font-extrabold rounded-lg text-xs shadow-md transition-colors focus-ring"
+                  className="flex-1 py-2.5 bg-primary hover:bg-primary-hover disabled:bg-primary-light text-white font-semibold rounded-lg text-xs shadow-md transition-colors focus-ring"
                 >
                   {createMutation.isLoading ? 'Scheduling...' : 'Create Cycle'}
                 </button>
@@ -446,15 +444,15 @@ export const AuditDirectory = () => {
         {/* VERIFY / INSPECT DIALOG DRAWER */}
         {cycleId && selectedCycle && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => navigate('/audits')}></div>
+            <div className="fixed inset-0 bg-black/40" onClick={() => navigate('/audits')}></div>
             <div className="relative w-full max-w-4xl bg-surface h-full shadow-2xl flex flex-col border-l border-line animate-slide-left z-10">
               <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
                 <div>
-                  <h3 className="font-extrabold text-fg text-sm uppercase tracking-wider">
+                  <h3 className="font-semibold text-fg text-sm">
                     {selectedCycle.name} Detail
                   </h3>
-                  <span className={`text-[9px] font-bold px-2 py-0.5 mt-1 rounded-full border uppercase tracking-wider inline-block ${getStatusBadge(selectedCycle.status)}`}>
-                    {selectedCycle.status}
+                  <span className={`text-xs font-medium px-2 py-0.5 mt-1 rounded-full border inline-block ${getStatusBadge(selectedCycle.status)}`}>
+                    {humanize(selectedCycle.status)}
                   </span>
                 </div>
                 
@@ -465,7 +463,7 @@ export const AuditDirectory = () => {
                         setSelectedAuditorIds(selectedCycle.assignments.map((a) => a.auditorId));
                         setIsAssignOpen(true);
                       }}
-                      className="px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+                      className="px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Users className="w-4 h-4" />
                       <span>Assign Auditors</span>
@@ -480,7 +478,7 @@ export const AuditDirectory = () => {
                         }
                       }}
                       disabled={closeMutation.isPending}
-                      className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+                      className="px-3.5 py-1.5 bg-danger hover:bg-danger text-surface text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Lock className="w-4 h-4" />
                       <span>{closeMutation.isPending ? 'Closing...' : 'Close Audit'}</span>
@@ -490,14 +488,14 @@ export const AuditDirectory = () => {
                   {selectedCycle.status === 'CLOSED' && (
                     <button
                       onClick={() => navigate(`/audits/${cycleId}/report`)}
-                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+                      className="px-3.5 py-1.5 bg-success hover:bg-success text-surface text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
                     >
                       <FileText className="w-4 h-4" />
                       <span>Discrepancy Report</span>
                     </button>
                   )}
 
-                  <button onClick={() => navigate('/audits')} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
+                  <button onClick={() => navigate('/audits')} className="p-1.5 text-muted hover:text-fg rounded-lg">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -505,56 +503,56 @@ export const AuditDirectory = () => {
 
               {/* Items checklist view */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 p-4 border border-line rounded-xl">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-sunken p-4 border border-line rounded-xl">
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Target Dept</span>
-                    <span className="text-xs font-bold text-fg">{selectedCycle.department?.name || 'All Departments'}</span>
+                    <span className="text-xs text-muted font-medium block">Target Dept</span>
+                    <span className="text-xs font-medium text-fg">{selectedCycle.department?.name || 'All Departments'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Location Scope</span>
-                    <span className="text-xs font-bold text-fg">{selectedCycle.location || 'All Locations'}</span>
+                    <span className="text-xs text-muted font-medium block">Location Scope</span>
+                    <span className="text-xs font-medium text-fg">{selectedCycle.location || 'All Locations'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Assigned Auditors</span>
-                    <span className="text-xs font-bold text-fg block truncate">
+                    <span className="text-xs text-muted font-medium block">Assigned Auditors</span>
+                    <span className="text-xs font-medium text-fg block truncate">
                       {selectedCycle.assignments?.map((a) => a.auditor.name).join(', ') || 'No auditor assigned'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Total Snapshot Assets</span>
-                    <span className="text-xs font-bold text-fg">{selectedCycle._count?.items || 0}</span>
+                    <span className="text-xs text-muted font-medium block">Total Snapshot Assets</span>
+                    <span className="text-xs font-medium text-fg">{selectedCycle._count?.items || 0}</span>
                   </div>
                 </div>
 
-                <h4 className="text-xs font-bold text-muted uppercase tracking-wider border-b border-line pb-2 mt-4">
+                <h4 className="text-xs font-medium text-muted border-b border-line pb-2 mt-4">
                   Checklist Snapshot Items
                 </h4>
 
                 <div className="divide-y divide-line text-xs">
                   {auditItems?.map((item) => {
-                    let badgeColor = 'bg-gray-100 text-gray-700';
-                    if (item.status === 'VERIFIED') badgeColor = 'bg-green-100 text-green-700 border-green-200';
-                    if (item.status === 'MISSING') badgeColor = 'bg-red-100 text-red-700 border-red-200';
-                    if (item.status === 'DAMAGED') badgeColor = 'bg-orange-100 text-orange-700 border-orange-200';
+                    let badgeColor = 'bg-sunken text-fg';
+                    if (item.status === 'VERIFIED') badgeColor = 'bg-success-soft text-success border-success-line';
+                    if (item.status === 'MISSING') badgeColor = 'bg-danger-soft text-danger border-danger-line';
+                    if (item.status === 'DAMAGED') badgeColor = 'bg-warning-soft text-warning border-warning-line';
 
                     return (
                       <div key={item.id} className="py-3 flex items-center justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-fg truncate">{item.asset.name}</span>
-                            <span className="text-[9px] font-mono bg-gray-50 text-gray-400 px-1.5 py-0.5 rounded border">
+                            <span className="font-medium text-fg truncate">{item.asset.name}</span>
+                            <span className="asset-tag">
                               {item.asset.assetTag}
                             </span>
                           </div>
-                          <p className="text-[10.5px] text-gray-400 mt-0.5">Location: {item.asset.location || 'N/A'}</p>
+                          <p className="text-xs text-muted mt-0.5">Location: {item.asset.location || 'N/A'}</p>
                           {item.remarks && (
-                            <p className="text-[10px] text-orange-600 mt-1 italic font-semibold">Remarks: {item.remarks}</p>
+                            <p className="text-xs text-warning mt-1 italic font-semibold">Remarks: {item.remarks}</p>
                           )}
                         </div>
                         
                         <div className="flex items-center gap-3">
-                          <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase ${badgeColor}`}>
-                            {item.status}
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded border ${badgeColor}`}>
+                            {humanize(item.status)}
                           </span>
 
                           {canVerify && (
@@ -565,7 +563,7 @@ export const AuditDirectory = () => {
                                 setVerifyRemarks(item.remarks || '');
                                 setVerifyPhoto(item.photo || '');
                               }}
-                              className="text-xs text-primary hover:underline font-bold"
+                              className="text-xs text-primary hover:underline font-medium"
                             >
                               Verify
                             </button>
@@ -586,18 +584,18 @@ export const AuditDirectory = () => {
             <div className="fixed inset-0 bg-black/50" onClick={() => setSelectedItem(null)}></div>
             <div className="relative bg-surface w-full max-w-md rounded-xl shadow-2xl p-6 border border-line space-y-4 animate-scale z-10">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-extrabold text-fg">
+                <h4 className="text-sm font-semibold text-fg">
                   Verify Asset: {selectedItem.asset.name}
                 </h4>
-                <button onClick={() => setSelectedItem(null)} className="p-1 text-gray-400 hover:text-gray-600">
+                <button onClick={() => setSelectedItem(null)} className="p-1 text-muted hover:text-fg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleVerifyItem} className="space-y-4 text-xs">
                 <div className="space-y-1.5">
-                  <label className="font-bold text-muted">Verification Status *</label>
-                  <select
+                  <label htmlFor="auditdirectory-6" className="font-medium text-muted">Verification Status *</label>
+                  <select id="auditdirectory-6"
                     value={verifyStatus}
                     onChange={(e) => setVerifyStatus(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-line bg-surface rounded-lg font-semibold focus-ring"
@@ -609,8 +607,8 @@ export const AuditDirectory = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-bold text-muted">Remarks & Notes</label>
-                  <textarea
+                  <label htmlFor="auditdirectory-7" className="font-medium text-muted">Remarks & Notes</label>
+                  <textarea id="auditdirectory-7"
                     value={verifyRemarks}
                     onChange={(e) => setVerifyRemarks(e.target.value)}
                     placeholder="Enter audit check notes, missing reports, or condition remarks..."
@@ -620,8 +618,8 @@ export const AuditDirectory = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-bold text-muted">Photo URL link</label>
-                  <input
+                  <label htmlFor="auditdirectory-8" className="font-medium text-muted">Photo URL link</label>
+                  <input id="auditdirectory-8"
                     type="text"
                     value={verifyPhoto}
                     onChange={(e) => setVerifyPhoto(e.target.value)}
@@ -634,13 +632,13 @@ export const AuditDirectory = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedItem(null)}
-                    className="flex-1 py-2.5 border border-line text-fg font-bold rounded-lg text-xs"
+                    className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 bg-primary text-white font-extrabold rounded-lg text-xs"
+                    className="flex-1 py-2.5 bg-primary text-white font-semibold rounded-lg text-xs"
                   >
                     Save verification
                   </button>
@@ -656,11 +654,11 @@ export const AuditDirectory = () => {
             <div className="fixed inset-0 bg-black/50" onClick={() => setIsAssignOpen(false)}></div>
             <div className="relative bg-surface w-full max-w-lg rounded-xl shadow-2xl p-6 border border-line flex flex-col max-h-[80vh] z-10">
               <div className="flex items-center justify-between shrink-0 mb-4">
-                <h4 className="text-sm font-extrabold text-fg flex items-center gap-1.5">
+                <h4 className="text-sm font-semibold text-fg flex items-center gap-1.5">
                   <Users className="w-5 h-5 text-primary" />
                   Assign Auditors to Cycle
                 </h4>
-                <button onClick={() => setIsAssignOpen(false)} className="p-1 text-gray-400 hover:text-gray-600">
+                <button onClick={() => setIsAssignOpen(false)} className="p-1 text-muted hover:text-fg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -675,6 +673,7 @@ export const AuditDirectory = () => {
                     className="px-3 py-2 border border-line rounded-lg focus-ring"
                   />
                   <select
+                    aria-label="All Departments"
                     value={auditorDeptFilter}
                     onChange={(e) => setAuditorDeptFilter(e.target.value)}
                     className="px-3 py-2 border border-line bg-surface rounded-lg focus-ring font-semibold"
@@ -692,19 +691,19 @@ export const AuditDirectory = () => {
                   <div
                     key={emp.uuid}
                     onClick={() => handleAuditorToggle(emp.uuid)}
-                    className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-gray-50 rounded-lg mt-0.5 transition-colors ${
+                    className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-sunken rounded-lg mt-0.5 transition-colors ${
                       selectedAuditorIds.includes(emp.uuid) ? 'bg-primary-light/10 border border-primary/20' : ''
                     }`}
                   >
                     <div>
-                      <span className="font-bold text-fg">{emp.name}</span>
-                      <span className="text-[10px] text-gray-400 block font-mono">{emp.department?.name || 'No department'}</span>
+                      <span className="font-medium text-fg">{emp.name}</span>
+                      <span className="text-xs text-muted block font-mono">{emp.department?.name || 'No department'}</span>
                     </div>
                     <input
                       type="checkbox"
                       checked={selectedAuditorIds.includes(emp.uuid)}
                       onChange={() => {}} // handled by wrapper div click
-                      className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
+                      className="rounded border-line text-primary focus:ring-primary h-4 w-4"
                     />
                   </div>
                 ))}
@@ -714,14 +713,14 @@ export const AuditDirectory = () => {
                 <button
                   type="button"
                   onClick={() => setIsAssignOpen(false)}
-                  className="flex-1 py-2.5 border border-line text-fg font-bold rounded-lg text-xs"
+                  className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleAssignAuditors}
                   disabled={assignMutation.isPending || selectedAuditorIds.length === 0}
-                  className="flex-1 py-2.5 bg-primary disabled:bg-primary-light text-white font-extrabold rounded-lg text-xs shadow-md"
+                  className="flex-1 py-2.5 bg-primary disabled:bg-primary-light text-white font-semibold rounded-lg text-xs shadow-md"
                 >
                   {assignMutation.isPending ? 'Assigning...' : `Assign ${selectedAuditorIds.length} Auditor(s)`}
                 </button>
@@ -733,12 +732,12 @@ export const AuditDirectory = () => {
         {/* DISCREPANCY REPORT TIMELINE VIEW */}
         {isReportOpen && reportData && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => navigate(`/audits/${cycleId}`)}></div>
+            <div className="fixed inset-0 bg-black/60" onClick={() => navigate(`/audits/${cycleId}`)}></div>
             <div className="relative bg-surface w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col h-[90vh] border border-line z-10 overflow-hidden">
               
-              <div className="p-6 border-b border-line flex items-center justify-between shrink-0 bg-gray-50">
+              <div className="p-6 border-b border-line flex items-center justify-between shrink-0 bg-sunken">
                 <div>
-                  <h3 className="font-extrabold text-fg text-sm uppercase tracking-wider">
+                  <h3 className="font-semibold text-fg text-sm">
                     Discrepancy Audit Report
                   </h3>
                   <span className="text-xs text-muted">Cycle: {reportData.cycleName}</span>
@@ -746,12 +745,12 @@ export const AuditDirectory = () => {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => window.print()}
-                    className="px-3.5 py-1.5 bg-primary text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm"
+                    className="px-3.5 py-1.5 bg-primary text-white text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm"
                   >
                     <FileText className="w-4 h-4" />
                     <span>Print PDF</span>
                   </button>
-                  <button onClick={() => navigate(`/audits/${cycleId}`)} className="p-1.5 text-gray-400 hover:text-gray-600">
+                  <button onClick={() => navigate(`/audits/${cycleId}`)} className="p-1.5 text-muted hover:text-fg">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -761,24 +760,24 @@ export const AuditDirectory = () => {
                 {/* Stats grid */}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                   <div className="bg-canvas border border-line p-4 rounded-xl text-center">
-                    <span className="text-[10px] text-gray-400 font-bold block">Total Items</span>
-                    <span className="text-xl font-black text-fg">{reportData.summary.totalItems}</span>
+                    <span className="text-xs text-muted font-medium block">Total Items</span>
+                    <span className="text-xl font-semibold text-fg">{reportData.summary.totalItems}</span>
                   </div>
-                  <div className="bg-green-50 border border-green-100 p-4 rounded-xl text-center">
-                    <span className="text-[10px] text-green-600 font-bold block">Verified Good</span>
-                    <span className="text-xl font-black text-green-700">{reportData.summary.verifiedCount}</span>
+                  <div className="bg-success-soft border border-success-line p-4 rounded-xl text-center">
+                    <span className="text-xs text-success font-medium block">Verified Good</span>
+                    <span className="text-xl font-semibold text-success">{reportData.summary.verifiedCount}</span>
                   </div>
-                  <div className="bg-red-50 border border-red-100 p-4 rounded-xl text-center">
-                    <span className="text-[10px] text-red-600 font-bold block">Missing (Lost)</span>
-                    <span className="text-xl font-black text-red-700">{reportData.summary.missingCount}</span>
+                  <div className="bg-danger-soft border border-danger-line p-4 rounded-xl text-center">
+                    <span className="text-xs text-danger font-medium block">Missing (Lost)</span>
+                    <span className="text-xl font-semibold text-danger">{reportData.summary.missingCount}</span>
                   </div>
-                  <div className="bg-orange-50 border border-orange-100 p-4 rounded-xl text-center">
-                    <span className="text-[10px] text-orange-600 font-bold block">Damaged reported</span>
-                    <span className="text-xl font-black text-orange-700">{reportData.summary.damagedCount}</span>
+                  <div className="bg-warning-soft border border-warning-line p-4 rounded-xl text-center">
+                    <span className="text-xs text-warning font-medium block">Damaged reported</span>
+                    <span className="text-xl font-semibold text-warning">{reportData.summary.damagedCount}</span>
                   </div>
-                  <div className="bg-gray-50 border border-line p-4 rounded-xl text-center">
-                    <span className="text-[10px] text-gray-400 font-bold block">Unverified</span>
-                    <span className="text-xl font-black text-gray-600">{reportData.summary.unverifiedCount}</span>
+                  <div className="bg-sunken border border-line p-4 rounded-xl text-center">
+                    <span className="text-xs text-muted font-medium block">Unverified</span>
+                    <span className="text-xl font-semibold text-muted">{reportData.summary.unverifiedCount}</span>
                   </div>
                 </div>
 
@@ -792,13 +791,13 @@ export const AuditDirectory = () => {
 
                 {/* Missing assets table */}
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-red-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-medium text-danger flex items-center gap-1.5">
                     <AlertTriangle className="w-4.5 h-4.5" />
                     Missing Assets Discrepancies
                   </h4>
                   <div className="border border-line rounded-xl overflow-hidden">
                     <table className="min-w-full divide-y divide-line text-left">
-                      <thead className="bg-gray-50 text-[10px] font-bold uppercase tracking-wider text-muted">
+                      <thead className="bg-sunken text-xs font-medium text-muted">
                         <tr>
                           <th className="px-4 py-2.5">Asset tag</th>
                           <th className="px-4 py-2.5">Asset name</th>
@@ -809,7 +808,7 @@ export const AuditDirectory = () => {
                       <tbody className="divide-y divide-line bg-surface">
                         {reportData.missingAssets.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="px-4 py-3 text-center text-gray-400 italic">No missing assets reported.</td>
+                            <td colSpan={4} className="px-4 py-3 text-center text-muted italic">No missing assets reported.</td>
                           </tr>
                         ) : (
                           reportData.missingAssets.map((asset, idx) => (
@@ -817,7 +816,7 @@ export const AuditDirectory = () => {
                               <td className="px-4 py-3 font-mono text-fg">{asset.tag}</td>
                               <td className="px-4 py-3 font-semibold text-fg">{asset.name}</td>
                               <td className="px-4 py-3">{asset.location || 'N/A'}</td>
-                              <td className="px-4 py-3 text-red-600 font-semibold">{asset.remarks || 'No remarks'}</td>
+                              <td className="px-4 py-3 text-danger font-semibold">{asset.remarks || 'No remarks'}</td>
                             </tr>
                           ))
                         )}
@@ -828,13 +827,13 @@ export const AuditDirectory = () => {
 
                 {/* Damaged assets table */}
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-orange-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-medium text-warning flex items-center gap-1.5">
                     <Wrench className="w-4.5 h-4.5" />
                     Damaged Assets Discrepancies (Maintenance Requested)
                   </h4>
                   <div className="border border-line rounded-xl overflow-hidden">
                     <table className="min-w-full divide-y divide-line text-left">
-                      <thead className="bg-gray-50 text-[10px] font-bold uppercase tracking-wider text-muted">
+                      <thead className="bg-sunken text-xs font-medium text-muted">
                         <tr>
                           <th className="px-4 py-2.5">Asset tag</th>
                           <th className="px-4 py-2.5">Asset name</th>
@@ -845,7 +844,7 @@ export const AuditDirectory = () => {
                       <tbody className="divide-y divide-line bg-surface">
                         {reportData.damagedAssets.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="px-4 py-3 text-center text-gray-400 italic">No damaged assets reported.</td>
+                            <td colSpan={4} className="px-4 py-3 text-center text-muted italic">No damaged assets reported.</td>
                           </tr>
                         ) : (
                           reportData.damagedAssets.map((asset, idx) => (
@@ -853,7 +852,7 @@ export const AuditDirectory = () => {
                               <td className="px-4 py-3 font-mono text-fg">{asset.tag}</td>
                               <td className="px-4 py-3 font-semibold text-fg">{asset.name}</td>
                               <td className="px-4 py-3">{asset.location || 'N/A'}</td>
-                              <td className="px-4 py-3 text-orange-600 font-semibold">{asset.remarks || 'No remarks'}</td>
+                              <td className="px-4 py-3 text-warning font-semibold">{asset.remarks || 'No remarks'}</td>
                             </tr>
                           ))
                         )}

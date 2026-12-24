@@ -17,8 +17,8 @@ export const AssetQr = ({ assetId, alt }) => {
     return () => URL.revokeObjectURL(url);
   }, [blob]);
 
-  if (isError) return <span className="text-xs text-red-600">QR code unavailable</span>;
-  if (!src) return <div className="w-full h-full bg-gray-100 animate-pulse rounded" aria-label="Loading QR code"></div>;
+  if (isError) return <span className="text-xs text-danger">QR code unavailable</span>;
+  if (!src) return <div className="w-full h-full bg-sunken animate-pulse rounded" aria-label="Loading QR code"></div>;
   return <img src={src} className="w-full h-full" alt={alt} />;
 };
 

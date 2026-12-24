@@ -15,12 +15,14 @@ const readChoice = () => {
 /** `choice` is light, dark or system. index.html applies it before React loads. */
 export const ThemeProvider = ({ children }) => {
   const [choice, setChoice] = useState(readChoice);
+  const [isDark, setIsDark] = useState(document.documentElement.dataset.theme === 'dark');
 
   useEffect(() => {
     const media = systemDark();
     const apply = () => {
       const dark = choice === 'dark' || (choice === 'system' && media.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      setIsDark(dark);
     };
     apply();
     try { localStorage.setItem('theme', choice); } catch { /* storage blocked: lasts until reload */ }
@@ -28,7 +30,7 @@ export const ThemeProvider = ({ children }) => {
     return () => media.removeEventListener('change', apply);
   }, [choice]);
 
-  return <ThemeContext.Provider value={{ choice, setChoice }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ choice, setChoice, isDark }}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => useContext(ThemeContext);

@@ -1,4 +1,5 @@
 import { ApiError } from '../utils/apiError.js';
+import { cancelAssetBookings } from './assetBooking.js';
 
 /**
  * Shared rules that keep an asset's status, its allocation and its repairs in agreement.
@@ -66,5 +67,6 @@ export const markAssetLost = async (tx, asset, actorUuid, reason) => {
   if (allocation) {
     await closeAllocation(tx, allocation, { status: 'LOST' }, actorUuid, 'The asset was reported lost');
   }
+  await cancelAssetBookings(tx, asset, 'was reported lost');
   return setAssetStatus(tx, asset, 'LOST', actorUuid, reason);
 };

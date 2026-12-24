@@ -220,11 +220,6 @@ Base path: `/api/employees` (Requires `ADMIN` role)
 }
 ```
 
-### 6. Dashboard Metrics
-- **Endpoint:** `GET /api/employees/dashboard-stats`
-- **Access:** Protected (ADMIN Only)
-- **Description:** Returns total department, categories, employees, department head, and asset manager count metrics.
-
 ---
 
 ## 📦 Asset Registration & Directory (Phase 3)
@@ -335,6 +330,10 @@ Base path: `/api/assets`
 | `queue` | Requests waiting for this user's decision, oldest first: transfers, plus returns and repairs for ADMIN and ASSET_MANAGER. `total` and up to 25 `items` |
 | `overdue`, `upcoming` | Up to 25 allocations each, with `holder`, `dueDate` and `daysUntilDue` (negative when late) |
 | `inRepair` | `total` and up to 25 open repairs |
+| `bookings` | The next 6 bookings in scope |
+| `statuses` | Assets by status (not for EMPLOYEE) |
+| `mine` | EMPLOYEE only: `assets` they hold and their open `requests` |
+| `oversight` | ADMIN only: `weeks` (allocations, returns and repairs for the last 8 weeks) and `exceptions` (requests older than 3 days, repairs without a technician, assets lost in 30 days, people without a department) |
 
 ---
 
@@ -377,6 +376,11 @@ This is the only way to allocate: `PATCH /api/assets/:id/allocate` has been remo
 
 ## 📅 Shared Resources & Bookings
 Base paths: `/api/resources` and `/api/bookings` (All routes require authentication)
+
+An asset with `isBookable` set has one linked resource (`assetId`), which follows edits to the asset and cannot be edited here.
+- It cannot also be allocated to one person, and a held asset cannot be made bookable (409).
+- It cannot be booked unless it is available. `unavailableReason` on a resource says why.
+- It cannot stop being bookable while it has open bookings (409). If it is lost, retired or deleted, its bookings are cancelled and the people who booked are told.
 
 | Method | Endpoint | Roles | Description |
 |---|---|---|---|

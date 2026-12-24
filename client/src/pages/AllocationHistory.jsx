@@ -4,13 +4,11 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 
+import AllocationTabs from '../components/AllocationTabs';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { 
-  ShieldCheck, ArrowLeftRight, CornerDownLeft, History, 
-  User, Database, Calendar, Tag, ShieldAlert, Award, FileClock 
-} from 'lucide-react';
+import { History, FileClock } from 'lucide-react';
 
 export const AllocationHistory = () => {
   const { user } = useAuth();
@@ -27,65 +25,47 @@ export const AllocationHistory = () => {
   const getEventStyles = (type) => {
     switch (type) {
       case 'ALLOCATED':
-        return { bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-700 font-bold', label: 'Allocated' };
+        return { bg: 'bg-success-soft border-success-line', text: 'text-success font-medium', label: 'Allocated' };
       case 'TRANSFER_REQUESTED':
-        return { bg: 'bg-amber-50 border-amber-200', text: 'text-amber-700 font-semibold', label: 'Transfer Requested' };
+        return { bg: 'bg-warning-soft border-warning-line', text: 'text-warning font-semibold', label: 'Transfer Requested' };
       case 'TRANSFER_APPROVED':
-        return { bg: 'bg-teal-50 border-teal-200', text: 'text-teal-700 font-bold', label: 'Transfer Approved' };
+        return { bg: 'bg-success-soft border-success-line', text: 'text-success font-medium', label: 'Transfer Approved' };
       case 'TRANSFER_REJECTED':
-        return { bg: 'bg-rose-50 border-rose-200', text: 'text-rose-700 font-semibold', label: 'Transfer Rejected' };
+        return { bg: 'bg-danger-soft border-danger-line', text: 'text-danger font-semibold', label: 'Transfer Rejected' };
       case 'RETURN_REQUESTED':
-        return { bg: 'bg-orange-50 border-orange-200', text: 'text-orange-700 font-semibold', label: 'Return Requested' };
+        return { bg: 'bg-warning-soft border-warning-line', text: 'text-warning font-semibold', label: 'Return Requested' };
       case 'RETURN_APPROVED':
-        return { bg: 'bg-blue-50 border-blue-200', text: 'text-blue-700 font-bold', label: 'Return Approved' };
+        return { bg: 'bg-info-soft border-info-line', text: 'text-info font-medium', label: 'Return Approved' };
       case 'RETURN_REJECTED':
-        return { bg: 'bg-red-50 border-red-200', text: 'text-red-700 font-semibold', label: 'Return Rejected' };
+        return { bg: 'bg-danger-soft border-danger-line', text: 'text-danger font-semibold', label: 'Return Rejected' };
       case 'OVERDUE_FLAGGED':
-        return { bg: 'bg-rose-100 border-rose-300', text: 'text-rose-800 font-black', label: 'Overdue Flagged' };
+        return { bg: 'bg-danger-soft border-danger-line', text: 'text-danger font-semibold', label: 'Overdue Flagged' };
       default:
-        return { bg: 'bg-gray-50 border-gray-200', text: 'text-gray-600', label: 'Activity Event' };
+        return { bg: 'bg-sunken border-line', text: 'text-muted', label: 'Activity Event' };
     }
   };
 
   return (
     <DashboardLayout
-      title="Asset Allocation History & Events Log"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations & Transfers', path: '/allocations' }, { label: 'Allocation History' }]}
+      title="Allocation history"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations', path: '/allocations' }, { label: 'Allocation History' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
-        {/* Navigation Tabs Header */}
-        <div className="border-b border-line flex gap-4 overflow-x-auto shrink-0 bg-surface p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Allocation Dashboard</span>
-          </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4" />
-            <span>Transfer Requests</span>
-          </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <CornerDownLeft className="w-4 h-4" />
-            <span>Return Requests</span>
-          </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold bg-primary text-white shadow-sm flex items-center gap-2">
-            <History className="w-4 h-4" />
-            <span>Allocation History</span>
-          </Link>
-        </div>
+        <AllocationTabs />
 
         {/* History Timeline */}
         <div className="bg-surface border border-line rounded-card p-6 md:p-8 shadow-sm space-y-6">
-          <h3 className="text-base font-bold text-fg flex items-center gap-2">
+          <h3 className="text-base font-medium text-fg flex items-center gap-2">
             <FileClock className="w-5 h-5 text-primary" />
-            <span>Unified Allocation Timeline</span>
+            <span>Everything that changed hands</span>
           </h3>
 
           {isLoading ? (
             <LoadingSkeleton rows={5} />
           ) : !historyEvents || historyEvents.length === 0 ? (
             <div className="text-center py-12 text-muted">
-              <History className="w-12 h-12 mx-auto mb-3 text-gray-300 stroke-1" />
+              <History className="w-12 h-12 mx-auto mb-3 text-muted stroke-1" />
               <p className="text-sm font-semibold">No timeline events recorded yet.</p>
             </div>
           ) : (
@@ -103,14 +83,14 @@ export const AllocationHistory = () => {
                     <div className="border border-line rounded-xl p-4 space-y-2 shadow-sm bg-surface hover:border-primary/30 transition-colors">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 border text-[10px] rounded-md ${styles.bg} ${styles.text}`}>
+                          <span className={`px-2 py-0.5 border text-xs rounded-md ${styles.bg} ${styles.text}`}>
                             {styles.label}
                           </span>
-                          <span className="font-bold text-fg">
+                          <span className="font-medium text-fg">
                             {evt.asset.name} ({evt.asset.assetTag})
                           </span>
                         </div>
-                        <span className="font-semibold text-[10px] text-gray-400">
+                        <span className="font-semibold text-xs text-muted">
                           {new Date(evt.createdAt).toLocaleString()}
                         </span>
                       </div>
@@ -119,17 +99,17 @@ export const AllocationHistory = () => {
                       <div className="space-y-1.5 pl-1.5 border-l-2 border-primary/20">
                         <div>
                           <span className="font-semibold">Action Performed By:</span>{' '}
-                          <span className="text-fg font-bold">{evt.actor.name}</span>{' '}
-                          <span className="text-[10px] bg-gray-100 text-gray-500 px-1 py-0.2 rounded font-mono uppercase">{evt.actor.role}</span>
+                          <span className="text-fg font-medium">{evt.actor.name}</span>{' '}
+                          <span className="text-xs bg-sunken text-muted px-1 py-0.2 rounded font-mono">{evt.actor.role}</span>
                         </div>
                         {evt.allocation?.employee && (
                           <div>
                             <span className="font-semibold">Target Allocation Holder:</span>{' '}
-                            <span className="text-fg font-bold">{evt.allocation.employee.name}</span>
+                            <span className="text-fg font-medium">{evt.allocation.employee.name}</span>
                           </div>
                         )}
                         {evt.metadata && (
-                          <div className="bg-canvas border border-line p-2 rounded-lg mt-1 space-y-0.5 text-[11px]">
+                          <div className="bg-canvas border border-line p-2 rounded-lg mt-1 space-y-0.5 text-xs">
                             {evt.metadata.fromHolder && (
                               <div>
                                 <span className="font-semibold">From Holder:</span>{' '}
@@ -139,19 +119,19 @@ export const AllocationHistory = () => {
                             {evt.metadata.toHolder && (
                               <div>
                                 <span className="font-semibold">To Proposed Holder:</span>{' '}
-                                <span className="text-primary font-bold">{evt.metadata.toHolder}</span>
+                                <span className="text-primary font-medium">{evt.metadata.toHolder}</span>
                               </div>
                             )}
                             {evt.metadata.condition && (
                               <div>
                                 <span className="font-semibold">Inspection Condition:</span>{' '}
-                                <span className="text-fg font-bold">{evt.metadata.condition}</span>
+                                <span className="text-fg font-medium">{evt.metadata.condition}</span>
                               </div>
                             )}
                             {evt.metadata.rejectedReason && (
                               <div>
-                                <span className="font-semibold text-rose-600">Rejection Reason:</span>{' '}
-                                <span className="text-rose-800">{evt.metadata.rejectedReason}</span>
+                                <span className="font-semibold text-danger">Rejection Reason:</span>{' '}
+                                <span className="text-danger">{evt.metadata.rejectedReason}</span>
                               </div>
                             )}
                             {evt.metadata.notes && (

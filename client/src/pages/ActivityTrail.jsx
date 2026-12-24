@@ -4,10 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 import DataTable from '../components/DataTable';
-import { 
-  FileText, Clock, User, Globe, Laptop, Search, 
-  Eye, X, ArrowRight, FileSpreadsheet
-} from 'lucide-react';
+import { FileText, Clock, User, Globe, Search, Eye, X, ArrowRight, FileSpreadsheet } from 'lucide-react';
 
 export const ActivityTrail = () => {
   const { user } = useAuth();
@@ -36,9 +33,9 @@ export const ActivityTrail = () => {
   });
 
   const getActionColor = (action) => {
-    if (action.includes('CREATE')) return 'text-green-600 bg-green-50 border-green-200';
-    if (action.includes('DELETE')) return 'text-red-600 bg-red-50 border-red-200';
-    if (action.includes('UPDATE')) return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+    if (action.includes('CREATE')) return 'text-success bg-success-soft border-success-line';
+    if (action.includes('DELETE')) return 'text-danger bg-danger-soft border-danger-line';
+    if (action.includes('UPDATE')) return 'text-warning bg-warning-soft border-warning-line';
     return 'text-primary bg-primary-light/10 border-primary/20';
   };
 
@@ -73,7 +70,7 @@ export const ActivityTrail = () => {
       accessor: 'createdAt',
       render: (row) => (
         <div className="flex items-center gap-1.5 text-xs text-muted">
-          <Clock className="w-3.5 h-3.5 text-gray-400" />
+          <Clock className="w-3.5 h-3.5 text-muted" />
           <span>{new Date(row.createdAt).toLocaleString()}</span>
         </div>
       ),
@@ -83,8 +80,8 @@ export const ActivityTrail = () => {
       accessor: 'user',
       render: (row) => (
         <div>
-          <span className="font-bold text-fg block">{row.user?.name || 'System'}</span>
-          <span className="text-[10px] text-gray-400 block">{row.user?.email || 'automated@system.com'}</span>
+          <span className="font-medium text-fg block">{row.user?.name || 'System'}</span>
+          <span className="text-xs text-muted block">{row.user?.email || 'automated@system.com'}</span>
         </div>
       ),
     },
@@ -99,7 +96,7 @@ export const ActivityTrail = () => {
       header: 'Action',
       accessor: 'action',
       render: (row) => (
-        <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${getActionColor(row.action)}`}>
+        <span className={`text-xs font-medium px-2 py-0.5 rounded border ${getActionColor(row.action)}`}>
           {row.action.replace(/_/g, ' ')}
         </span>
       ),
@@ -108,8 +105,8 @@ export const ActivityTrail = () => {
       header: 'IP Address',
       accessor: 'ipAddress',
       render: (row) => (
-        <div className="flex items-center gap-1 text-[11px] text-gray-400 font-semibold font-mono">
-          <Globe className="w-3 h-3 text-gray-300" />
+        <div className="flex items-center gap-1 text-xs text-muted font-semibold font-mono">
+          <Globe className="w-3 h-3 text-muted" />
           <span>{row.ipAddress || '127.0.0.1'}</span>
         </div>
       ),
@@ -119,7 +116,7 @@ export const ActivityTrail = () => {
       render: (row) => (
         <button
           onClick={() => setSelectedLog(row)}
-          className="text-primary hover:text-primary-hover font-bold text-xs flex items-center gap-1"
+          className="text-primary hover:text-primary-hover font-medium text-xs flex items-center gap-1"
         >
           <Eye className="w-4 h-4" />
           <span>View Details</span>
@@ -130,8 +127,8 @@ export const ActivityTrail = () => {
 
   return (
     <DashboardLayout
-      title="Security Activity Trail"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Audit Trail logs' }]}
+      title="Activity log"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Activity log' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
@@ -141,7 +138,7 @@ export const ActivityTrail = () => {
             <div className="space-y-1">
               <label className="text-muted">Search target</label>
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted" />
                 <input
                   type="text"
                   placeholder="User, module, action..."
@@ -153,8 +150,8 @@ export const ActivityTrail = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-muted">Module Scope</label>
-              <select
+              <label htmlFor="activitytrail-1" className="text-muted">Module Scope</label>
+              <select id="activitytrail-1"
                 value={moduleFilter}
                 onChange={(e) => setModuleFilter(e.target.value)}
                 className="w-full px-3 py-2 border border-line bg-surface rounded-lg focus-ring"
@@ -173,8 +170,8 @@ export const ActivityTrail = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-muted">Start Date</label>
-              <input
+              <label htmlFor="activitytrail-2" className="text-muted">Start Date</label>
+              <input id="activitytrail-2"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -183,8 +180,8 @@ export const ActivityTrail = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-muted">End Date</label>
-              <input
+              <label htmlFor="activitytrail-3" className="text-muted">End Date</label>
+              <input id="activitytrail-3"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -197,9 +194,9 @@ export const ActivityTrail = () => {
             <button
               onClick={handleExportCSV}
               disabled={!logsData || logsData.length === 0}
-              className="px-4 py-2 border border-line hover:bg-gray-50 text-fg text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="px-4 py-2 border border-line hover:bg-sunken text-fg text-xs font-medium rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
-              <FileSpreadsheet className="w-4 h-4 text-green-600" />
+              <FileSpreadsheet className="w-4 h-4 text-success" />
               <span>Export CSV Audit Trail</span>
             </button>
           </div>
@@ -218,15 +215,15 @@ export const ActivityTrail = () => {
         {/* LOG DETAILS SIDE DRAWER & SIDE-BY-SIDE JSON COMPARISON */}
         {selectedLog && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedLog(null)}></div>
+            <div className="fixed inset-0 bg-black/40" onClick={() => setSelectedLog(null)}></div>
             <div className="relative w-full max-w-3xl bg-surface h-full shadow-2xl flex flex-col justify-between border-l border-line animate-slide-left z-10">
               
               <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
-                <h3 className="font-extrabold text-fg text-sm uppercase tracking-wider flex items-center gap-2">
+                <h3 className="font-semibold text-fg text-sm flex items-center gap-2">
                   <FileText className="w-5 h-5 text-primary" />
                   Audit Log Details
                 </h3>
-                <button onClick={() => setSelectedLog(null)} className="p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-50">
+                <button onClick={() => setSelectedLog(null)} className="p-1 text-muted hover:text-fg rounded-lg hover:bg-sunken">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -234,48 +231,48 @@ export const ActivityTrail = () => {
               <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs text-muted">
                 
                 {/* Meta details */}
-                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 border border-line rounded-xl">
+                <div className="grid grid-cols-2 gap-4 bg-sunken p-4 border border-line rounded-xl">
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Action Actioned</span>
-                    <span className="font-bold text-fg">{selectedLog.action.replace(/_/g, ' ')}</span>
+                    <span className="text-xs text-muted font-medium block">Action Actioned</span>
+                    <span className="font-medium text-fg">{selectedLog.action.replace(/_/g, ' ')}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Module</span>
-                    <span className="font-bold text-fg">{selectedLog.module}</span>
+                    <span className="text-xs text-muted font-medium block">Module</span>
+                    <span className="font-medium text-fg">{selectedLog.module}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Executor Name</span>
-                    <span className="font-bold text-fg">{selectedLog.user?.name || 'System'}</span>
+                    <span className="text-xs text-muted font-medium block">Executor Name</span>
+                    <span className="font-medium text-fg">{selectedLog.user?.name || 'System'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">IP Address</span>
+                    <span className="text-xs text-muted font-medium block">IP Address</span>
                     <span className="font-mono text-fg">{selectedLog.ipAddress || '127.0.0.1'}</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="text-[10px] text-gray-400 font-bold uppercase block">Browser User Agent</span>
+                    <span className="text-xs text-muted font-medium block">Browser User Agent</span>
                     <span className="text-xs text-fg font-semibold">{selectedLog.browser || 'N/A'}</span>
                   </div>
                   {selectedLog.entityId && (
                     <div className="col-span-2">
-                      <span className="text-[10px] text-gray-400 font-bold uppercase block">Target Entity UUID</span>
-                      <span className="font-mono text-[10.5px] text-primary font-bold">{selectedLog.entityId}</span>
+                      <span className="text-xs text-muted font-medium block">Target Entity UUID</span>
+                      <span className="font-mono text-xs text-primary font-medium">{selectedLog.entityId}</span>
                     </div>
                   )}
                 </div>
 
                 {/* JSON Diffs Viewer */}
                 <div className="space-y-4">
-                  <h4 className="font-bold text-muted uppercase tracking-wider border-b border-line pb-2">
+                  <h4 className="font-medium text-muted border-b border-line pb-2">
                     Record State Payload Comparison
                   </h4>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Old Value */}
                     <div className="space-y-2">
-                      <span className="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 text-[10px] uppercase">
+                      <span className="font-medium text-danger bg-danger-soft px-2 py-0.5 rounded border border-danger-line text-xs">
                         Old Value state
                       </span>
-                      <pre className="bg-gray-900 text-green-400 font-mono text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-h-80 shadow-inner">
+                      <pre className="bg-sunken text-fg font-mono text-xs p-4 rounded-xl border border-line overflow-x-auto max-h-80 shadow-inner">
                         {selectedLog.oldValue 
                           ? JSON.stringify(selectedLog.oldValue, null, 2)
                           : '// No previous record value'
@@ -285,11 +282,11 @@ export const ActivityTrail = () => {
 
                     {/* New Value */}
                     <div className="space-y-2">
-                      <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded border border-green-100 text-[10px] uppercase flex items-center gap-1">
+                      <span className="font-medium text-success bg-success-soft px-2 py-0.5 rounded border border-success-line text-xs flex items-center gap-1">
                         <span>New Value state</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
-                      <pre className="bg-gray-900 text-green-400 font-mono text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-h-80 shadow-inner">
+                      <pre className="bg-sunken text-fg font-mono text-xs p-4 rounded-xl border border-line overflow-x-auto max-h-80 shadow-inner">
                         {selectedLog.newValue 
                           ? JSON.stringify(selectedLog.newValue, null, 2)
                           : '// Record was deleted'
@@ -301,10 +298,10 @@ export const ActivityTrail = () => {
 
               </div>
 
-              <div className="p-6 border-t border-line shrink-0 bg-gray-50 flex">
+              <div className="p-6 border-t border-line shrink-0 bg-sunken flex">
                 <button
                   onClick={() => setSelectedLog(null)}
-                  className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg shadow-sm"
+                  className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg shadow-sm"
                 >
                   Close Inspectors Panel
                 </button>

@@ -1,6 +1,8 @@
 import prisma from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { logAction } from '../utils/auditLogger.js';
+import { bookingBlocker } from './assetBooking.js';
+import { lockAsset } from './assetState.js';
 
 const TAKEN = ['UPCOMING', 'ONGOING'];
 
@@ -35,6 +37,18 @@ const assertNotPast = (start) => {
     throw new ApiError(400, 'Choose a start time that has not passed');
   }
 };
+
+/**
+ * Write in a transaction that holds the asset, so it cannot be allocated, sent for repair
+ * or withdrawn from sharing at the same moment. Rooms have no asset and need no lock.
+ */
+const writeWhileAvailable = (resource, write) => prisma.$transaction(async (tx) => {
+  if (resource.assetId) {
+    const blocker = bookingBlocker(await lockAsset(tx, resource.assetId));
+    if (blocker) throw new ApiError(409, blocker);
+  }
+  return write(tx);
+});
 
 class BookingService {
   /**
@@ -291,8 +305,8 @@ class BookingService {
     }
 
     await syncBookingStatuses();
-    const booking = await this.writeWithoutOverlap(data.resourceId, start, end, actor, () =>
-      prisma.booking.create({
+    const booking = await this.writeWithoutOverlap(data.resourceId, start, end, actor, () => writeWhileAvailable(resource, (tx) =>
+      tx.booking.create({
         data: {
           resourceId: data.resourceId,
           employeeId: employee.uuid,
@@ -307,7 +321,7 @@ class BookingService {
         },
         include: { resource: true },
       })
-    );
+    ));
 
     // Notify employee of booking created
     await prisma.notification.create({
@@ -360,8 +374,8 @@ class BookingService {
     assertBookable(booking.resource);
     assertNotPast(start);
 
-    const updated = await this.writeWithoutOverlap(booking.resourceId, start, end, actor, () =>
-      prisma.booking.update({
+    const updated = await this.writeWithoutOverlap(booking.resourceId, start, end, actor, () => writeWhileAvailable(booking.resource, (tx) =>
+      tx.booking.update({
         where: { id },
         data: {
           startDateTime: start,
@@ -369,7 +383,7 @@ class BookingService {
           notes: data.notes !== undefined ? data.notes : booking.notes,
           reminderSent: false, // so they are reminded again at the new time
         },
-      }), booking.id);
+      })), booking.id);
 
     // Notify employee
     await prisma.notification.create({

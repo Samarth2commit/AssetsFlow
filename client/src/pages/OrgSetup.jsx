@@ -12,10 +12,7 @@ import Modal from '../components/Modal';
 import Drawer from '../components/Drawer';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import { useToast } from '../contexts/ToastContext';
-import { 
-  Building2, Laptop, Users, Plus, Edit2, ToggleLeft, ToggleRight, 
-  UserCheck, ShieldCheck, Mail, ShieldAlert, Award, Calendar, FolderHeart
-} from 'lucide-react';
+import { Building2, Laptop, Users, Plus, Edit2, ToggleLeft, ToggleRight, UserCheck, Mail, ShieldAlert } from 'lucide-react';
 
 // ==========================================
 // Zod Form Validators (Frontend)
@@ -434,18 +431,18 @@ export const OrgSetup = () => {
       render: (row) => row.head ? (
         <span className="font-semibold text-primary">{row.head.name}</span>
       ) : (
-        <span className="text-gray-400 italic">None assigned</span>
+        <span className="text-muted italic">None assigned</span>
       )
     },
     { 
       key: 'parentDepartment', 
       label: 'Parent Department',
       render: (row) => row.parentDepartment ? (
-        <span className="text-xs bg-gray-100 text-gray-800 border border-gray-200 px-2 py-0.5 rounded">
+        <span className="text-xs bg-sunken text-fg border border-line px-2 py-0.5 rounded">
           {row.parentDepartment.name}
         </span>
       ) : (
-        <span className="text-gray-400">—</span>
+        <span className="text-muted">—</span>
       )
     },
     { 
@@ -467,7 +464,7 @@ export const OrgSetup = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleEditDept(row)}
-            className="p-1 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 transition-colors"
+            className="p-1 rounded-md text-muted hover:text-primary hover:bg-sunken transition-colors"
             title="Edit department info"
           >
             <Edit2 className="w-4 h-4" />
@@ -476,8 +473,8 @@ export const OrgSetup = () => {
             onClick={() => triggerDeptStatusToggle(row)}
             className={`p-1 rounded-md transition-colors ${
               row.status === 'ACTIVE' 
-                ? 'text-red-500 hover:bg-red-50 hover:text-red-700' 
-                : 'text-green-500 hover:bg-green-50 hover:text-green-700'
+                ? 'text-danger hover:bg-danger-soft hover:text-danger' 
+                : 'text-success hover:bg-success-soft hover:text-success'
             }`}
             title={row.status === 'ACTIVE' ? 'Deactivate Department' : 'Reactivate Department'}
           >
@@ -515,7 +512,7 @@ export const OrgSetup = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleEditCat(row)}
-            className="p-1 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 transition-colors"
+            className="p-1 rounded-md text-muted hover:text-primary hover:bg-sunken transition-colors"
           >
             <Edit2 className="w-4 h-4" />
           </button>
@@ -523,8 +520,8 @@ export const OrgSetup = () => {
             onClick={() => triggerCatStatusToggle(row)}
             className={`p-1 rounded-md transition-colors ${
               row.status === 'ACTIVE' 
-                ? 'text-red-500 hover:bg-red-50 hover:text-red-700' 
-                : 'text-green-500 hover:bg-green-50 hover:text-green-700'
+                ? 'text-danger hover:bg-danger-soft hover:text-danger' 
+                : 'text-success hover:bg-success-soft hover:text-success'
             }`}
           >
             {row.status === 'ACTIVE' ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
@@ -540,12 +537,12 @@ export const OrgSetup = () => {
       label: 'Employee',
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8.5 h-8.5 rounded-full bg-primary-light border border-primary/20 flex items-center justify-center font-bold text-xs text-primary shadow-sm uppercase shrink-0">
+          <div className="w-8.5 h-8.5 rounded-full bg-primary-light border border-primary/20 flex items-center justify-center font-medium text-xs text-primary shadow-sm shrink-0">
             {getInitials(row.name)}
           </div>
           <div>
-            <span className="block font-bold text-fg">{row.name}</span>
-            <span className="block text-[11px] text-muted leading-none mt-0.5">{row.email}</span>
+            <span className="block font-medium text-fg">{row.name}</span>
+            <span className="block text-xs text-muted leading-none mt-0.5">{row.email}</span>
           </div>
         </div>
       ),
@@ -553,7 +550,7 @@ export const OrgSetup = () => {
     { 
       key: 'uuid', 
       label: 'Employee ID', 
-      render: (row) => <span className="font-mono text-xs text-gray-500">{row.uuid.slice(0, 8).toUpperCase()}</span> 
+      render: (row) => <span className="font-mono text-xs text-muted">{row.uuid.slice(0, 8).toUpperCase()}</span> 
     },
     { 
       key: 'department', 
@@ -561,7 +558,7 @@ export const OrgSetup = () => {
       render: (row) => row.department ? (
         <span className="font-semibold text-fg">{row.department.name}</span>
       ) : (
-        <span className="text-gray-400 italic">Unassigned</span>
+        <span className="text-muted italic">Unassigned</span>
       )
     },
     { 
@@ -571,7 +568,7 @@ export const OrgSetup = () => {
       render: (row) => {
         const role = row.role.split('_').join(' ');
         return (
-          <span className="font-bold text-xs uppercase text-primary/95 flex items-center gap-1">
+          <span className="font-medium text-xs text-primary/95 flex items-center gap-1">
             <UserCheck className="w-3.5 h-3.5" />
             {role}
           </span>
@@ -600,8 +597,8 @@ export const OrgSetup = () => {
 
   return (
     <DashboardLayout 
-      title="Organization Setup" 
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Organization Setup' }]}
+      title="Organization" 
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Organization' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
@@ -609,10 +606,10 @@ export const OrgSetup = () => {
         <div className="flex border-b border-line bg-surface rounded-xl shadow-sm p-1.5 shrink-0 select-none">
           <button
             onClick={() => setActiveTab('departments')}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium transition-all-custom ${
               activeTab === 'departments'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-muted hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-sunken hover:text-primary'
             }`}
           >
             <Building2 className="w-4 h-4" />
@@ -621,10 +618,10 @@ export const OrgSetup = () => {
 
           <button
             onClick={() => setActiveTab('categories')}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium transition-all-custom ${
               activeTab === 'categories'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-muted hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-sunken hover:text-primary'
             }`}
           >
             <Laptop className="w-4 h-4" />
@@ -633,10 +630,10 @@ export const OrgSetup = () => {
 
           <button
             onClick={() => setActiveTab('employees')}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all-custom ${
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium transition-all-custom ${
               activeTab === 'employees'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-muted hover:bg-gray-50 hover:text-primary'
+                : 'text-muted hover:bg-sunken hover:text-primary'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -651,7 +648,7 @@ export const OrgSetup = () => {
               <SearchBar value={deptSearch} onChange={(val) => { setDeptSearch(val); setDeptPage(1); }} placeholder="Search code or department..." />
               <button
                 onClick={handleCreateDeptClick}
-                className="w-full sm:w-auto px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-lg text-sm flex items-center justify-center gap-2 transition-all-custom hover:shadow-md shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-all-custom hover:shadow-md shrink-0"
               >
                 <Plus className="w-4.5 h-4.5" />
                 Add Department
@@ -679,7 +676,7 @@ export const OrgSetup = () => {
               <SearchBar value={catSearch} onChange={(val) => { setCatSearch(val); setCatPage(1); }} placeholder="Search category names..." />
               <button
                 onClick={handleCreateCatClick}
-                className="w-full sm:w-auto px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-lg text-sm flex items-center justify-center gap-2 transition-all-custom hover:shadow-md shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-all-custom hover:shadow-md shrink-0"
               >
                 <Plus className="w-4.5 h-4.5" />
                 Add Category
@@ -711,6 +708,7 @@ export const OrgSetup = () => {
               <div className="flex flex-wrap items-center gap-3">
                 {/* Role Filter */}
                 <select
+                  aria-label="All Roles"
                   value={empRoleFilter}
                   onChange={(e) => { setEmpRoleFilter(e.target.value); setEmpPage(1); }}
                   className="px-3.5 py-2 border border-line focus-ring text-sm rounded-lg bg-surface text-fg"
@@ -724,6 +722,7 @@ export const OrgSetup = () => {
 
                 {/* Dept Filter */}
                 <select
+                  aria-label="All Departments"
                   value={empDeptFilter}
                   onChange={(e) => { setEmpDeptFilter(e.target.value); setEmpPage(1); }}
                   className="px-3.5 py-2 border border-line focus-ring text-sm rounded-lg bg-surface text-fg"
@@ -765,30 +764,30 @@ export const OrgSetup = () => {
       >
         <form onSubmit={handleSubmitDept((data) => deptMutation.mutate(data))} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Department Name</label>
-            <input
+            <label htmlFor="orgsetup-1" className="block text-xs font-medium text-fg mb-1.5">Department Name</label>
+            <input id="orgsetup-1"
               type="text"
-              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
               placeholder="e.g. Information Technology"
               {...registerDept('name')}
             />
-            {deptErrors.name && <p className="mt-1 text-xs text-red-500 font-semibold">{deptErrors.name.message}</p>}
+            {deptErrors.name && <p className="mt-1 text-xs text-danger font-semibold">{deptErrors.name.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Unique Code</label>
-              <input
+              <label htmlFor="orgsetup-2" className="block text-xs font-medium text-fg mb-1.5">Unique Code</label>
+              <input id="orgsetup-2"
                 type="text"
-                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400 uppercase"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
                 placeholder="e.g. IT"
                 {...registerDept('code')}
               />
-              {deptErrors.code && <p className="mt-1 text-xs text-red-500 font-semibold">{deptErrors.code.message}</p>}
+              {deptErrors.code && <p className="mt-1 text-xs text-danger font-semibold">{deptErrors.code.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Parent Department</label>
-              <select
+              <label htmlFor="orgsetup-3" className="block text-xs font-medium text-fg mb-1.5">Parent Department</label>
+              <select id="orgsetup-3"
                 className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
                 {...registerDept('parentDepartmentId')}
               >
@@ -803,8 +802,8 @@ export const OrgSetup = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Department Head</label>
-            <select
+            <label htmlFor="orgsetup-4" className="block text-xs font-medium text-fg mb-1.5">Department Head</label>
+            <select id="orgsetup-4"
               className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
               {...registerDept('headId')}
             >
@@ -816,9 +815,9 @@ export const OrgSetup = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Description</label>
-            <textarea
-              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+            <label htmlFor="orgsetup-5" className="block text-xs font-medium text-fg mb-1.5">Description</label>
+            <textarea id="orgsetup-5"
+              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
               rows={3}
               placeholder="Provide a brief summary of this department's functions..."
               {...registerDept('description')}
@@ -829,7 +828,7 @@ export const OrgSetup = () => {
             <button
               type="button"
               onClick={() => { setIsDeptModalOpen(false); setEditingDept(null); }}
-              className="px-4 py-2 border border-line text-fg hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
+              className="px-4 py-2 border border-line text-fg hover:bg-sunken rounded-lg text-sm font-semibold transition-colors"
             >
               Cancel
             </button>
@@ -853,43 +852,43 @@ export const OrgSetup = () => {
       >
         <form onSubmit={handleSubmitCat((data) => catMutation.mutate(data))} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Category Name</label>
-            <input
+            <label htmlFor="orgsetup-6" className="block text-xs font-medium text-fg mb-1.5">Category Name</label>
+            <input id="orgsetup-6"
               type="text"
-              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+              className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
               placeholder="e.g. Laptops & Mobile Devices"
               {...registerCat('name')}
             />
-            {catErrors.name && <p className="mt-1 text-xs text-red-500 font-semibold">{catErrors.name.message}</p>}
+            {catErrors.name && <p className="mt-1 text-xs text-danger font-semibold">{catErrors.name.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Warranty (Months)</label>
-              <input
+              <label htmlFor="orgsetup-7" className="block text-xs font-medium text-fg mb-1.5">Warranty (Months)</label>
+              <input id="orgsetup-7"
                 type="number"
-                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
                 placeholder="e.g. 36"
                 {...registerCat('warrantyMonths')}
               />
-              {catErrors.warrantyMonths && <p className="mt-1 text-xs text-red-500 font-semibold">{catErrors.warrantyMonths.message}</p>}
+              {catErrors.warrantyMonths && <p className="mt-1 text-xs text-danger font-semibold">{catErrors.warrantyMonths.message}</p>}
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Depreciation (Years)</label>
-              <input
+              <label htmlFor="orgsetup-8" className="block text-xs font-medium text-fg mb-1.5">Depreciation (Years)</label>
+              <input id="orgsetup-8"
                 type="number"
-                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+                className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
                 placeholder="e.g. 5"
                 {...registerCat('depreciationYears')}
               />
-              {catErrors.depreciationYears && <p className="mt-1 text-xs text-red-500 font-semibold">{catErrors.depreciationYears.message}</p>}
+              {catErrors.depreciationYears && <p className="mt-1 text-xs text-danger font-semibold">{catErrors.depreciationYears.message}</p>}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-fg mb-1.5">Description</label>
-            <textarea
-              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder-gray-400"
+            <label htmlFor="orgsetup-9" className="block text-xs font-medium text-fg mb-1.5">Description</label>
+            <textarea id="orgsetup-9"
+              className="w-full px-3.5 py-2 bg-surface border border-line rounded-lg text-sm focus-ring placeholder:text-muted"
               rows={3}
               placeholder="e.g. Office computers, mobile phones, and portable hardware assets..."
               {...registerCat('description')}
@@ -900,7 +899,7 @@ export const OrgSetup = () => {
             <button
               type="button"
               onClick={() => { setIsCatModalOpen(false); setEditingCat(null); }}
-              className="px-4 py-2 border border-line text-fg hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors"
+              className="px-4 py-2 border border-line text-fg hover:bg-sunken rounded-lg text-sm font-semibold transition-colors"
             >
               Cancel
             </button>
@@ -927,11 +926,11 @@ export const OrgSetup = () => {
             
             {/* Header profile cards */}
             <div className="flex items-center gap-4.5 bg-canvas p-4.5 rounded-xl border border-line shadow-sm">
-              <div className="w-14 h-14 rounded-full bg-primary text-white text-lg font-extrabold flex items-center justify-center shadow-md uppercase">
+              <div className="w-14 h-14 rounded-full bg-primary text-white text-lg font-semibold flex items-center justify-center shadow-md">
                 {getInitials(selectedEmp.name)}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-extrabold text-fg truncate">{selectedEmp.name}</h3>
+                <h3 className="text-base font-semibold text-fg truncate">{selectedEmp.name}</h3>
                 <span className="text-xs text-muted flex items-center gap-1.5 mt-1">
                   <Mail className="w-3.5 h-3.5" />
                   {selectedEmp.email}
@@ -941,7 +940,7 @@ export const OrgSetup = () => {
 
             {/* General Profile fields */}
             <div className="space-y-3.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted">Staff Information</h4>
+              <h4 className="text-xs font-medium text-muted">Staff Information</h4>
               <div className="border border-line rounded-xl divide-y divide-line text-sm overflow-hidden">
                 <div className="grid grid-cols-2 p-3.5">
                   <span className="text-muted font-medium">Unique UUID</span>
@@ -966,71 +965,71 @@ export const OrgSetup = () => {
 
             {/* Scoped Allocations & Requests Sections */}
             <div className="space-y-4 pt-4 border-t border-line text-xs">
-              <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted">Allocated Assets & Requests</h4>
+              <h4 className="text-xs font-medium text-muted">Allocated Assets & Requests</h4>
               
               {/* Allocated Assets */}
               <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-fg block">Currently Allocated Assets ({empAllocations?.length || 0})</span>
+                <span className="font-medium text-fg block">Currently Allocated Assets ({empAllocations?.length || 0})</span>
                 {empAllocations && empAllocations.length > 0 ? (
                   <div className="space-y-1">
                     {empAllocations.map(a => (
-                      <div key={a.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
+                      <div key={a.id} className="flex justify-between items-center py-1 border-b border-line last:border-b-0">
                         <span className="font-semibold text-muted">{a.asset.name}</span>
                         <StatusBadge type={a.status === 'ACTIVE' ? 'success' : 'danger'} label={a.status} />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <span className="text-gray-400 italic block">No active allocations.</span>
+                  <span className="text-muted italic block">No active allocations.</span>
                 )}
               </div>
 
               {/* Transfer Requests */}
               <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-fg block">Recent Transfer Requests ({empTransfers?.length || 0})</span>
+                <span className="font-medium text-fg block">Recent Transfer Requests ({empTransfers?.length || 0})</span>
                 {empTransfers && empTransfers.length > 0 ? (
                   <div className="space-y-1">
                     {empTransfers.map(t => (
-                      <div key={t.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
+                      <div key={t.id} className="flex justify-between items-center py-1 border-b border-line last:border-b-0">
                         <span className="font-semibold text-muted truncate max-w-[120px]">{t.asset.name}</span>
                         <StatusBadge type={t.status === 'COMPLETED' ? 'success' : t.status === 'REQUESTED' ? 'warning' : 'danger'} label={t.status} />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <span className="text-gray-400 italic block">No transfer requests.</span>
+                  <span className="text-muted italic block">No transfer requests.</span>
                 )}
               </div>
 
               {/* Return Requests */}
               <div className="bg-surface border border-line rounded-xl p-3.5 space-y-1.5 shadow-sm">
-                <span className="font-bold text-fg block">Recent Return Requests ({empReturns?.length || 0})</span>
+                <span className="font-medium text-fg block">Recent Return Requests ({empReturns?.length || 0})</span>
                 {empReturns && empReturns.length > 0 ? (
                   <div className="space-y-1">
                     {empReturns.map(r => (
-                      <div key={r.id} className="flex justify-between items-center py-1 border-b border-gray-50 last:border-b-0">
+                      <div key={r.id} className="flex justify-between items-center py-1 border-b border-line last:border-b-0">
                         <span className="font-semibold text-muted truncate max-w-[120px]">{r.asset.name}</span>
                         <StatusBadge type={r.status === 'APPROVED' ? 'success' : r.status === 'REQUESTED' ? 'warning' : 'danger'} label={r.status} />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <span className="text-gray-400 italic block">No return requests.</span>
+                  <span className="text-muted italic block">No return requests.</span>
                 )}
               </div>
             </div>
 
             {/* Administration controls */}
             <div className="space-y-4 pt-4 border-t border-line">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1">
+              <h4 className="text-xs font-medium text-muted flex items-center gap-1">
                 <ShieldAlert className="w-4 h-4 text-primary" />
                 Administrative Actions
               </h4>
 
               {/* Assign Department */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-fg">Assign Department</label>
-                <select
+                <label htmlFor="orgsetup-10" className="block text-xs font-semibold text-fg">Assign Department</label>
+                <select id="orgsetup-10"
                   value={selectedEmp.departmentId || ''}
                   onChange={(e) => empDeptMutation.mutate({ id: selectedEmp.uuid, departmentId: e.target.value })}
                   className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring"
@@ -1044,8 +1043,8 @@ export const OrgSetup = () => {
 
               {/* Promote Role */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-fg">Security Role</label>
-                <select
+                <label htmlFor="orgsetup-11" className="block text-xs font-semibold text-fg">Security Role</label>
+                <select id="orgsetup-11"
                   value={selectedEmp.role}
                   onChange={(e) => triggerEmpRolePromotion(selectedEmp, e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-surface border border-line rounded-lg text-sm focus-ring font-semibold"
@@ -1063,8 +1062,8 @@ export const OrgSetup = () => {
                   onClick={() => triggerEmpStatusToggle(selectedEmp)}
                   className={`w-full py-2.5 border rounded-lg text-sm font-semibold transition-all-custom ${
                     selectedEmp.status === 'ACTIVE'
-                      ? 'border-red-200 text-red-600 hover:bg-red-50'
-                      : 'border-green-200 text-green-600 hover:bg-green-50'
+                      ? 'border-danger-line text-danger hover:bg-danger-soft'
+                      : 'border-success-line text-success hover:bg-success-soft'
                   }`}
                 >
                   {selectedEmp.status === 'ACTIVE' ? 'Deactivate Account' : 'Reactivate Account'}

@@ -140,6 +140,7 @@ model Asset {
   transfers        TransferRequest[]
   maintenanceRequests MaintenanceRequest[]
   auditItems       AuditItem[]
+  resource         Resource? // set once the asset has been bookable
 
   @@map("assets")
 }
@@ -365,6 +366,8 @@ model Resource {
   status       ResourceStatus @default(ACTIVE)
   bookable     Boolean        @default(true)
   photo        String?
+  assetId      String?        @unique
+  asset        Asset?         @relation(fields: [assetId], references: [id])
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   bookings     Booking[]

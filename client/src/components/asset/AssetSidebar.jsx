@@ -1,12 +1,78 @@
 import React, { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, FileText, Image, Printer, Upload } from 'lucide-react';
 import api from '../../services/api';
 import { downloadQr, fileUrl, printQr } from '../../services/files';
-import { errorMessage, formatDate, humanize } from '../../services/format';
+import { errorMessage, formatDate, formatSlot, humanize, plural } from '../../services/format';
 import { useToast } from '../../contexts/ToastContext';
 import AssetQr from '../AssetQr';
 import { Badge, Button, Card } from '../ui';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** For shared assets: whether it is free, and when it is taken over the next two weeks */
+export const BookingsCard = ({ asset }) => {
+  const { data: slots = [] } = useQuery({
+    queryKey: ['bookings', 'asset', asset.id],
+    queryFn: async () => {
+      const params = { resourceId: asset.resource.id, start: new Date().toISOString(), end: new Date(Date.now() + 14 * DAY).toISOString() };
+      return (await api.get('/api/bookings/availability', { params })).data.data;
+    },
+    enabled: Boolean(asset.resource),
+  });
+  const now = slots.find((s) => new Date(s.startDateTime) <= Date.now());
+  return (
+    <Card title="Bookings, next 14 days" flush>
+      <div className="px-4 py-3">
+        {asset.bookingBlocker
+          ? <p className="text-sm text-warning">{asset.bookingBlocker}.</p>
+          : <Badge tone={now ? 'info' : 'success'}>{now ? 'In use now' : 'Free now'}</Badge>}
+      </div>
+      {slots.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {slots.map((s) => (
+            <li key={s.id} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+              <span>{formatSlot(s.startDateTime, s.endDateTime)}</span>
+              <span className="text-muted">{s.isMine ? 'Yours' : 'Booked'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+};
+
+const Progress = ({ label, value, share, over }) => (
+  <div>
+    <div className="flex justify-between gap-3 text-sm"><span>{label}</span><span className={over ? 'font-medium text-warning' : 'text-muted'}>{value}</span></div>
+    <div className="mt-1.5 h-2 rounded bg-sunken" aria-hidden="true">
+      <div className={`h-2 rounded ${over ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${Math.min(100, Math.max(2, share * 100))}%` }} />
+    </div>
+  </div>
+);
+
+/** How far through its warranty and expected life the asset is. Hidden without a purchase date. */
+export const LifeCard = ({ asset }) => {
+  if (!asset.acquisitionDate) return null;
+  const bought = new Date(asset.acquisitionDate).getTime();
+  const months = (ms) => Math.round(Math.abs(ms) / (30.44 * DAY));
+  const bar = (label, end) => {
+    const left = end - Date.now();
+    return <Progress label={label} over={left < 0} share={(Date.now() - bought) / (end - bought)} value={left < 0 ? `Passed ${plural(months(left), 'month')} ago` : `${plural(months(left), 'month')} left`} />;
+  };
+  const years = asset.category?.depreciationYears;
+  const warrantyEnd = asset.warrantyExpiry && new Date(asset.warrantyExpiry).getTime();
+  const showWarranty = warrantyEnd > bought;
+  if (!years && !showWarranty) return null;
+  return (
+    <Card title="Life">
+      <div className="space-y-4">
+        {showWarranty && bar('Warranty', warrantyEnd)}
+        {years > 0 && bar(`Expected life, ${plural(years, 'year')}`, new Date(asset.acquisitionDate).setUTCFullYear(new Date(asset.acquisitionDate).getUTCFullYear() + years))}
+      </div>
+    </Card>
+  );
+};
 
 export const HolderCard = ({ asset }) => {
   const allocation = asset.allocations?.[0];

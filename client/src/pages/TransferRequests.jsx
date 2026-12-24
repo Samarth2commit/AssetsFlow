@@ -5,15 +5,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 
+import AllocationTabs from '../components/AllocationTabs';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { 
-  ShieldCheck, ArrowLeftRight, CornerDownLeft, History, 
-  Check, X, Eye, MessageSquare, Calendar, Info 
-} from 'lucide-react';
+import { Check, X, Eye, Info } from 'lucide-react';
 
 export const TransferRequests = () => {
   const { user } = useAuth();
@@ -51,7 +49,7 @@ export const TransferRequests = () => {
     onSuccess: () => {
       addToast('Transfer request approved successfully. Asset is now reassigned.', 'success');
       queryClient.invalidateQueries({ queryKey: ['transfer-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
     },
     onError: (err) => {
       addToast(err.response?.data?.message || 'Failed to approve transfer request', 'error');
@@ -67,7 +65,7 @@ export const TransferRequests = () => {
     onSuccess: () => {
       addToast('Transfer request rejected. Underlying allocation remains active.', 'success');
       queryClient.invalidateQueries({ queryKey: ['transfer-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsRejectOpen(false);
       setRejectReason('');
       setActionTargetId(null);
@@ -100,8 +98,8 @@ export const TransferRequests = () => {
       header: 'Asset Details',
       accessor: (row) => (
         <div>
-          <span className="font-bold text-fg block">{row.asset.name}</span>
-          <span className="font-mono text-[10px] text-primary">{row.asset.assetTag}</span>
+          <span className="font-medium text-fg block">{row.asset.name}</span>
+          <span className="asset-tag">{row.asset.assetTag}</span>
         </div>
       ),
     },
@@ -110,7 +108,7 @@ export const TransferRequests = () => {
       accessor: (row) => (
         <div>
           <span className="font-semibold block text-fg">{row.currentHolder.name}</span>
-          <span className="text-[10px] text-gray-400 block">{row.currentHolder.email}</span>
+          <span className="text-xs text-muted block">{row.currentHolder.email}</span>
         </div>
       ),
     },
@@ -118,8 +116,8 @@ export const TransferRequests = () => {
       header: 'Proposed Holder',
       accessor: (row) => (
         <div>
-          <span className="font-bold block text-primary">{row.newHolder.name}</span>
-          <span className="text-[10px] text-gray-400 block">{row.newHolder.email}</span>
+          <span className="font-medium block text-primary">{row.newHolder.name}</span>
+          <span className="text-xs text-muted block">{row.newHolder.email}</span>
         </div>
       ),
     },
@@ -150,7 +148,7 @@ export const TransferRequests = () => {
                 setDetailTarget(row);
                 setIsDetailOpen(true);
               }}
-              className="p-1.5 bg-gray-50 border border-line hover:bg-gray-100 rounded-lg text-muted flex items-center gap-1 text-[11px]"
+              className="p-1.5 bg-sunken border border-line hover:bg-sunken rounded-lg text-muted flex items-center gap-1 text-xs"
               title="View Details"
             >
               <Eye className="w-3.5 h-3.5" />
@@ -162,7 +160,7 @@ export const TransferRequests = () => {
                 <button
                   onClick={() => handleApprove(row.id)}
                   disabled={approveMutation.isPending}
-                  className="p-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-emerald-700 flex items-center gap-1 text-[11px] disabled:opacity-50"
+                  className="p-1.5 bg-success-soft border border-success-line hover:bg-success-soft rounded-lg text-success flex items-center gap-1 text-xs disabled:opacity-50"
                   title="Approve Transfer"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -170,7 +168,7 @@ export const TransferRequests = () => {
                 </button>
                 <button
                   onClick={() => handleRejectClick(row.id)}
-                  className="p-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg text-rose-700 flex items-center gap-1 text-[11px]"
+                  className="p-1.5 bg-danger-soft border border-danger-line hover:bg-danger-soft rounded-lg text-danger flex items-center gap-1 text-xs"
                   title="Reject Transfer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -186,37 +184,19 @@ export const TransferRequests = () => {
 
   return (
     <DashboardLayout
-      title="Transfer Requests Approval Control"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations & Transfers', path: '/allocations' }, { label: 'Transfer Requests' }]}
+      title="Transfer requests"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Allocations', path: '/allocations' }, { label: 'Transfer Requests' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
-        {/* Navigation Tabs Header */}
-        <div className="border-b border-line flex gap-4 overflow-x-auto shrink-0 bg-surface p-2 rounded-lg border">
-          <Link to="/allocations" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Allocation Dashboard</span>
-          </Link>
-          <Link to="/allocations/transfers" className="px-4 py-2 rounded-lg text-xs font-bold bg-primary text-white shadow-sm flex items-center gap-2">
-            <ArrowLeftRight className="w-4 h-4" />
-            <span>Transfer Requests</span>
-          </Link>
-          <Link to="/allocations/returns" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <CornerDownLeft className="w-4 h-4" />
-            <span>Return Requests</span>
-          </Link>
-          <Link to="/allocations/history" className="px-4 py-2 rounded-lg text-xs font-bold text-muted hover:bg-gray-50 flex items-center gap-2">
-            <History className="w-4 h-4" />
-            <span>Allocation History</span>
-          </Link>
-        </div>
+        <AllocationTabs />
 
         {/* Informative info banner for Department Heads */}
         {isHead && (
-          <div className="p-4 bg-teal-50 border border-teal-200 text-teal-800 rounded-xl text-xs flex gap-3 items-start shadow-sm">
-            <Info className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+          <div className="p-4 bg-success-soft border border-success-line text-success rounded-xl text-xs flex gap-3 items-start shadow-sm">
+            <Info className="w-4 h-4 text-success shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block">Department Head Review Enabled:</span>
+              <span className="font-medium block">Department Head Review Enabled:</span>
               <span>You are authorized to approve or reject transfer requests where either the current holder or proposed target holder is within your department boundaries.</span>
             </div>
           </div>
@@ -243,15 +223,15 @@ export const TransferRequests = () => {
       {/* Reject Modal dialog */}
       {isRejectOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsRejectOpen(false)}></div>
           <form onSubmit={handleRejectConfirm} className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-fg">
+            <h3 className="text-base font-medium text-fg">
               Provide Rejection Reason
             </h3>
 
             <div>
-              <label className="block font-bold text-muted mb-1.5 uppercase">Specify Reason *</label>
-              <textarea
+              <label htmlFor="transferrequests-1" className="block font-medium text-muted mb-1.5">Specify Reason *</label>
+              <textarea id="transferrequests-1"
                 rows="3"
                 placeholder="Why is this transfer request rejected?..."
                 value={rejectReason}
@@ -265,14 +245,14 @@ export const TransferRequests = () => {
               <button
                 type="button"
                 onClick={() => setIsRejectOpen(false)}
-                className="flex-1 py-2 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg transition-colors"
+                className="flex-1 py-2 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!rejectReason.trim() || rejectMutation.isPending}
-                className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-lg transition-colors disabled:opacity-50"
+                className="flex-1 py-2 bg-danger hover:bg-danger text-surface text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
               >
                 Confirm Rejection
               </button>
@@ -284,16 +264,16 @@ export const TransferRequests = () => {
       {/* Details Dialog Modal */}
       {isDetailOpen && detailTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsDetailOpen(false)}></div>
           <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-bold text-fg">
+            <h3 className="text-base font-medium text-fg">
               Transfer Request Details
             </h3>
 
             <div className="divide-y divide-line text-muted">
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Asset:</span>
-                <span className="font-bold text-fg">{detailTarget.asset.name} ({detailTarget.asset.assetTag})</span>
+                <span className="font-medium text-fg">{detailTarget.asset.name} ({detailTarget.asset.assetTag})</span>
               </div>
               <div className="py-2.5 flex justify-between">
                 <span className="font-semibold">Current Holder:</span>
@@ -311,8 +291,8 @@ export const TransferRequests = () => {
               </div>
               {detailTarget.status === 'REJECTED' && (
                 <div className="py-2.5 flex flex-col gap-1">
-                  <span className="font-semibold text-rose-600 block">Rejection Reason:</span>
-                  <div className="bg-rose-50 border border-rose-100 p-2.5 rounded-lg text-rose-800">
+                  <span className="font-semibold text-danger block">Rejection Reason:</span>
+                  <div className="bg-danger-soft border border-danger-line p-2.5 rounded-lg text-danger">
                     {detailTarget.rejectedReason || 'No remarks specified.'}
                   </div>
                 </div>
@@ -329,7 +309,7 @@ export const TransferRequests = () => {
               <button
                 type="button"
                 onClick={() => setIsDetailOpen(false)}
-                className="w-full py-2 bg-canvas hover:bg-gray-100 border border-line text-fg text-sm font-bold rounded-lg transition-colors"
+                className="w-full py-2 bg-canvas hover:bg-sunken border border-line text-fg text-sm font-medium rounded-lg transition-colors"
               >
                 Close Details
               </button>

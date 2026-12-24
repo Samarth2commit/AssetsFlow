@@ -6,14 +6,11 @@ import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchEmployees } from '../services/lookups';
 import { fileUrl } from '../services/files';
+import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import Drawer from '../components/Drawer';
 import StatusBadge from '../components/StatusBadge';
-import { 
-  Wrench, AlertTriangle, Users, ClipboardCheck, Play, CheckCircle2, 
-  Plus, Search, ShieldAlert, FileText, UserCheck, X, FileUp, 
-  MessageSquare, Calendar, ChevronRight, Eye
-} from 'lucide-react';
+import { Plus, Search, UserCheck, X, Eye } from 'lucide-react';
 
 export const MaintenanceBoard = () => {
   const { user } = useAuth();
@@ -59,11 +56,11 @@ export const MaintenanceBoard = () => {
 
   // Columns definition for Kanban
   const KANBAN_COLUMNS = [
-    { id: 'PENDING', label: 'Pending Approval', color: 'border-yellow-400 bg-yellow-50/50' },
-    { id: 'APPROVED', label: 'Approved', color: 'border-blue-400 bg-blue-50/50' },
-    { id: 'TECHNICIAN_ASSIGNED', label: 'Technician Assigned', color: 'border-purple-400 bg-purple-50/50' },
-    { id: 'IN_PROGRESS', label: 'In Progress', color: 'border-orange-400 bg-orange-50/50' },
-    { id: 'RESOLVED', label: 'Resolved', color: 'border-green-400 bg-green-50/50' },
+    { id: 'PENDING', label: 'Pending Approval', color: 'border-warning-line bg-warning-soft' },
+    { id: 'APPROVED', label: 'Approved', color: 'border-info-line bg-info-soft' },
+    { id: 'TECHNICIAN_ASSIGNED', label: 'Technician Assigned', color: 'border-line bg-primary-light' },
+    { id: 'IN_PROGRESS', label: 'In Progress', color: 'border-warning-line bg-warning-soft' },
+    { id: 'RESOLVED', label: 'Resolved', color: 'border-success-line bg-success-soft' },
   ];
 
   // Queries
@@ -101,7 +98,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Maintenance request raised successfully!', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsRequestDrawerOpen(false);
       resetRequestForm();
     },
@@ -118,7 +115,7 @@ export const MaintenanceBoard = () => {
     onSuccess: (data) => {
       addToast(`Status updated to ${data.status.replace('_', ' ')}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
     onError: (err) => {
@@ -134,7 +131,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Request approved. Asset is now Under Maintenance.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       if (selectedRequest) setIsDetailsOpen(false);
     },
@@ -151,7 +148,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Maintenance request rejected', 'warning');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       setIsRejectOpen(false);
       setRejectReason('');
       if (selectedRequest) setIsDetailsOpen(false);
@@ -201,7 +198,7 @@ export const MaintenanceBoard = () => {
     onSuccess: () => {
       addToast('Repair resolved. The asset is back in use.', 'success');
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       setIsResolveModalOpen(false);
       setResolveForm({ resolutionNotes: '' });
@@ -278,8 +275,8 @@ export const MaintenanceBoard = () => {
 
   return (
     <DashboardLayout
-      title="Maintenance Management"
-      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Maintenance Requests' }]}
+      title="Maintenance"
+      breadcrumbs={[{ label: 'Home', path: '/dashboard' }, { label: 'Maintenance' }]}
     >
       <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
         
@@ -287,7 +284,7 @@ export const MaintenanceBoard = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex-1 max-w-lg">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted" />
               <input
                 type="text"
                 placeholder="Search issues, asset tags, asset name..."
@@ -300,6 +297,7 @@ export const MaintenanceBoard = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             <select
+              aria-label="All Priorities"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
               className="px-3 py-2 border border-line rounded-lg text-xs font-semibold bg-surface text-fg focus-ring"
@@ -313,10 +311,10 @@ export const MaintenanceBoard = () => {
 
             <button
               onClick={() => { resetRequestForm(); setIsRequestDrawerOpen(true); }}
-              className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center gap-2 shadow"
+              className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center gap-2 shadow"
             >
               <Plus className="w-4 h-4" />
-              Raise Request
+              Report a problem
             </button>
           </div>
         </div>
@@ -341,8 +339,8 @@ export const MaintenanceBoard = () => {
                 >
                   {/* Column Header */}
                   <div className="flex items-center justify-between pb-3 border-b border-line mb-3 px-1">
-                    <span className="text-xs font-bold text-fg uppercase tracking-wider">{col.label}</span>
-                    <span className="text-[10px] font-extrabold bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">
+                    <span className="text-xs font-medium text-fg">{col.label}</span>
+                    <span className="text-xs font-semibold bg-sunken text-muted rounded-full px-2 py-0.5">
                       {colRequests.length}
                     </span>
                   </div>
@@ -351,7 +349,7 @@ export const MaintenanceBoard = () => {
                   <div className="flex-1 space-y-3 overflow-y-auto max-h-[700px] p-0.5">
                     {colRequests.length === 0 ? (
                       <div className="h-full flex items-center justify-center py-10">
-                        <span className="text-[10px] text-gray-400 italic">Drag cards here</span>
+                        <span className="text-xs text-muted italic">Drag cards here</span>
                       </div>
                     ) : (
                       colRequests.map((req) => (
@@ -364,20 +362,20 @@ export const MaintenanceBoard = () => {
                           {/* Card details */}
                           <div className="space-y-1">
                             <div className="flex justify-between items-start gap-2">
-                              <span className="font-mono text-[9px] bg-primary-light text-primary border border-primary/20 px-1.5 py-0.5 rounded">
+                              <span className="asset-tag">
                                 {req.asset.assetTag}
                               </span>
                               <StatusBadge type={getPriorityBadgeType(req.priority)} label={req.priority} />
                             </div>
-                            <h4 className="font-bold text-xs text-fg pt-1 line-clamp-1">{req.asset.name}</h4>
-                            <p className="text-[11px] text-muted line-clamp-2">{req.description}</p>
+                            <h4 className="font-medium text-xs text-fg pt-1 line-clamp-1">{req.asset.name}</h4>
+                            <p className="text-xs text-muted line-clamp-2">{req.description}</p>
                           </div>
 
-                          <div className="border-t border-line pt-2 flex items-center justify-between text-[9.5px] text-gray-400">
+                          <div className="border-t border-line pt-2 flex items-center justify-between text-xs text-muted">
                             <span>Raised by: {req.raisedBy.name.split(' ')[0]}</span>
                             <button
                               onClick={() => { setSelectedRequest(req); setIsDetailsOpen(true); }}
-                              className="p-1 hover:bg-gray-100 rounded text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="p-1 hover:bg-sunken rounded text-primary opacity-0 group-hover:opacity-100 transition-opacity"
                               title="View details"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -395,7 +393,7 @@ export const MaintenanceBoard = () => {
 
       </div>
 
-      {/* Raise Request Drawer */}
+      {/* Report a problem Drawer */}
       <Drawer
         isOpen={isRequestDrawerOpen}
         onClose={() => { setIsRequestDrawerOpen(false); resetRequestForm(); }}
@@ -403,8 +401,8 @@ export const MaintenanceBoard = () => {
       >
         <form onSubmit={handleCreateSubmit} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Select Asset *</label>
-            <select
+            <label htmlFor="maintenanceboard-1" className="block font-medium text-muted mb-1.5">Select Asset *</label>
+            <select id="maintenanceboard-1"
               value={requestForm.assetId}
               onChange={(e) => setRequestForm(prev => ({ ...prev, assetId: e.target.value }))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -413,15 +411,15 @@ export const MaintenanceBoard = () => {
               <option value="">Choose Asset</option>
               {assets?.map(ass => (
                 <option key={ass.id} value={ass.id}>
-                  {ass.name} ({ass.assetTag}) - Status: {ass.status}
+                  {ass.name} ({ass.assetTag}) - {humanize(ass.status)}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Priority *</label>
-            <select
+            <label htmlFor="maintenanceboard-2" className="block font-medium text-muted mb-1.5">Priority *</label>
+            <select id="maintenanceboard-2"
               value={requestForm.priority}
               onChange={(e) => setRequestForm(prev => ({ ...prev, priority: e.target.value }))}
               className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -434,8 +432,8 @@ export const MaintenanceBoard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Explain the Issue *</label>
-            <textarea
+            <label htmlFor="maintenanceboard-3" className="block font-medium text-muted mb-1.5">Explain the Issue *</label>
+            <textarea id="maintenanceboard-3"
               rows="4"
               placeholder="Describe the failure or repair needed..."
               value={requestForm.description}
@@ -446,8 +444,8 @@ export const MaintenanceBoard = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Attach Photo URL</label>
-            <input
+            <label htmlFor="maintenanceboard-4" className="block font-medium text-muted mb-1.5">Attach Photo URL</label>
+            <input id="maintenanceboard-4"
               type="text"
               placeholder="http://example.com/asset-photo.jpg"
               value={requestForm.photo}
@@ -460,17 +458,17 @@ export const MaintenanceBoard = () => {
             <button
               type="button"
               onClick={() => setIsRequestDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createRequestMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow"
+              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 shadow"
             >
               {createRequestMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-              Raise Request
+              Report a problem
             </button>
           </div>
         </form>
@@ -488,8 +486,8 @@ export const MaintenanceBoard = () => {
           assignTechMutation.mutate({ id: selectedRequest.id, technicianId: assignForm.technicianId });
         }} className="p-6 space-y-4 text-xs pb-20">
           <div>
-            <label className="block font-bold text-muted mb-1.5 uppercase">Select technician *</label>
-            <select
+            <label htmlFor="maintenanceboard-5" className="block font-medium text-muted mb-1.5">Select technician *</label>
+            <select id="maintenanceboard-5"
               value={assignForm.technicianId}
               onChange={(e) => setAssignForm({ technicianId: e.target.value })}
               className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
@@ -508,14 +506,14 @@ export const MaintenanceBoard = () => {
             <button
               type="button"
               onClick={() => setIsAssignDrawerOpen(false)}
-              className="flex-1 py-2.5 border border-line text-fg hover:bg-gray-50 text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={assignTechMutation.isPending}
-              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5"
             >
               {assignTechMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
               Assign Tech
@@ -527,10 +525,10 @@ export const MaintenanceBoard = () => {
       {/* Resolution Notes Modal */}
       {isResolveModalOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsResolveModalOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsResolveModalOpen(false)}></div>
           <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-fg">Resolve Maintenance request</h3>
-            <p className="text-[11px] text-muted">Provide repair/resolution details before marking as resolved.</p>
+            <h3 className="text-sm font-semibold text-fg">Resolve Maintenance request</h3>
+            <p className="text-xs text-muted">Provide repair/resolution details before marking as resolved.</p>
 
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -550,14 +548,14 @@ export const MaintenanceBoard = () => {
                 <button
                   type="button"
                   onClick={() => setIsResolveModalOpen(false)}
-                  className="flex-1 py-2 border border-line rounded-lg text-xs font-bold"
+                  className="flex-1 py-2 border border-line rounded-lg text-xs font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={resolveMutation.isPending}
-                  className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 bg-success hover:bg-success text-surface rounded-lg text-xs font-medium flex items-center justify-center gap-1.5"
                 >
                   {resolveMutation.isPending && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
                   Resolve Request
@@ -571,16 +569,16 @@ export const MaintenanceBoard = () => {
       {/* Details & Action Modal */}
       {isDetailsOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsDetailsOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsDetailsOpen(false)}></div>
           <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-primary uppercase bg-primary-light px-2 py-0.5 rounded border border-primary/20 font-mono">
+                <span className="asset-tag">
                   {selectedRequest.asset.assetTag}
                 </span>
-                <h3 className="text-sm font-black text-fg">{selectedRequest.asset.name}</h3>
+                <h3 className="text-sm font-semibold text-fg">{selectedRequest.asset.name}</h3>
               </div>
-              <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-gray-100 rounded-md text-gray-400">
+              <button onClick={() => setIsDetailsOpen(false)} className="p-1 hover:bg-sunken rounded-md text-muted">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -594,29 +592,29 @@ export const MaintenanceBoard = () => {
             <div className="bg-canvas border border-line rounded-xl p-4 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted">Raised By:</span>
-                <span className="font-bold text-fg">{selectedRequest.raisedBy.name}</span>
+                <span className="font-medium text-fg">{selectedRequest.raisedBy.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Priority:</span>
-                <span className="font-bold"><StatusBadge type={getPriorityBadgeType(selectedRequest.priority)} label={selectedRequest.priority} /></span>
+                <span className="font-medium"><StatusBadge type={getPriorityBadgeType(selectedRequest.priority)} label={selectedRequest.priority} /></span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Status:</span>
-                <span className="font-bold uppercase text-primary">{selectedRequest.status.replace('_', ' ')}</span>
+                <span className="font-medium text-primary">{selectedRequest.status.replace('_', ' ')}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Technician:</span>
-                <span className="font-bold text-fg">{selectedRequest.technician?.name || 'Unassigned'}</span>
+                <span className="font-medium text-fg">{selectedRequest.technician?.name || 'Unassigned'}</span>
               </div>
               {selectedRequest.description && (
                 <div className="border-t border-line pt-2 mt-2">
-                  <span className="text-muted block font-bold mb-1">Issue Details:</span>
+                  <span className="text-muted block font-medium mb-1">Issue Details:</span>
                   <span className="text-fg block italic font-semibold">"{selectedRequest.description}"</span>
                 </div>
               )}
               {selectedRequest.resolutionNotes && (
-                <div className="border-t border-line pt-2 mt-2 bg-green-50/50 p-2 rounded-lg border">
-                  <span className="text-green-700 block font-bold mb-0.5">Resolution Notes:</span>
+                <div className="border-t border-line pt-2 mt-2 bg-success-soft p-2 rounded-lg border">
+                  <span className="text-success block font-medium mb-0.5">Resolution Notes:</span>
                   <span className="text-fg block font-semibold">{selectedRequest.resolutionNotes}</span>
                 </div>
               )}
@@ -628,13 +626,13 @@ export const MaintenanceBoard = () => {
                 <>
                   <button
                     onClick={() => approveMutation.mutate(selectedRequest.id)}
-                    className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition-colors"
+                    className="flex-1 py-2 bg-success hover:bg-success text-surface rounded-lg text-xs font-medium transition-colors"
                   >
                     Approve
                   </button>
                   <button
                     onClick={() => setIsRejectOpen(true)}
-                    className="flex-1 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold transition-colors"
+                    className="flex-1 py-2 bg-danger-soft hover:bg-danger-soft text-danger border border-danger-line rounded-lg text-xs font-medium transition-colors"
                   >
                     Reject
                   </button>
@@ -644,7 +642,7 @@ export const MaintenanceBoard = () => {
               {isAdminOrManager && ['APPROVED', 'TECHNICIAN_ASSIGNED'].includes(selectedRequest.status) && (
                 <button
                   onClick={() => { setIsDetailsOpen(false); setIsAssignDrawerOpen(true); }}
-                  className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary-hover transition-colors flex items-center justify-center gap-1"
+                  className="flex-1 py-2 bg-primary text-white rounded-lg text-xs font-medium hover:bg-primary-hover transition-colors flex items-center justify-center gap-1"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
                   {selectedRequest.technicianId ? 'Reassign Tech' : 'Assign Tech'}
@@ -654,7 +652,7 @@ export const MaintenanceBoard = () => {
               {selectedRequest.status === 'TECHNICIAN_ASSIGNED' && (selectedRequest.technicianId === user.uuid || isAdminOrManager) && (
                 <button
                   onClick={() => startMutation.mutate(selectedRequest.id)}
-                  className="flex-1 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold transition-colors"
+                  className="flex-1 py-2 bg-warning hover:bg-warning text-surface rounded-lg text-xs font-medium transition-colors"
                 >
                   Start Work
                 </button>
@@ -663,7 +661,7 @@ export const MaintenanceBoard = () => {
               {selectedRequest.status === 'IN_PROGRESS' && (selectedRequest.technicianId === user.uuid || isAdminOrManager) && (
                 <button
                   onClick={() => { setIsDetailsOpen(false); setIsResolveModalOpen(true); }}
-                  className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition-colors"
+                  className="flex-1 py-2 bg-success hover:bg-success text-surface rounded-lg text-xs font-medium transition-colors"
                 >
                   Resolve
                 </button>
@@ -676,9 +674,9 @@ export const MaintenanceBoard = () => {
       {/* Reject Modal */}
       {isRejectOpen && selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRejectOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40" onClick={() => setIsRejectOpen(false)}></div>
           <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in">
-            <h3 className="text-sm font-black text-fg">Reject request</h3>
+            <h3 className="text-sm font-semibold text-fg">Reject request</h3>
             <textarea
               rows="3"
               placeholder="Specify rejection details..."
@@ -691,7 +689,7 @@ export const MaintenanceBoard = () => {
               <button onClick={() => setIsRejectOpen(false)} className="flex-1 py-2 border rounded-lg text-xs">Cancel</button>
               <button
                 onClick={() => rejectMutation.mutate({ id: selectedRequest.id, reason: rejectReason })}
-                className="flex-1 py-2 bg-red-600 text-white rounded-lg text-xs font-bold"
+                className="flex-1 py-2 bg-danger text-surface rounded-lg text-xs font-medium"
               >
                 Reject Request
               </button>

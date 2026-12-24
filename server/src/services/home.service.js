@@ -8,6 +8,7 @@ const LIST_LIMIT = 25;
 const MANAGERS = ['ADMIN', 'ASSET_MANAGER'];
 const assetFields = { select: { id: true, name: true, assetTag: true } };
 const person = { select: { uuid: true, name: true } };
+const TAKEN = ['UPCOMING', 'ONGOING'];
 const daysBetween = (from, to) => Math.floor((to - from) / DAY);
 
 /**
@@ -79,6 +80,68 @@ const getQueue = async (scope, user) => {
   return { total: transferCount + returnCount + repairCount, items };
 };
 
+/** Assets in scope by status, for the breakdown bar */
+const getStatusBreakdown = async (where) => {
+  const rows = await prisma.asset.groupBy({ by: ['status'], where, _count: true });
+  return Object.fromEntries(rows.map((r) => [r.status, r._count]));
+};
+
+/** What an Employee needs: what they hold, what they booked and what they asked for */
+const getMine = async (user) => {
+  const waiting = { requestedById: user.uuid, status: 'REQUESTED' };
+  const [assets, transfers, returns, repairs] = await Promise.all([
+    prisma.allocation.findMany({
+      where: { employeeId: user.uuid, status: { in: OPEN_ALLOCATION }, deletedAt: null },
+      include: { asset: { select: { ...assetFields.select, status: true } } },
+      orderBy: [{ expectedReturnDate: { sort: 'asc', nulls: 'last' } }, { allocatedDate: 'desc' }],
+    }),
+    prisma.transferRequest.findMany({ where: waiting, include: { asset: assetFields, newHolder: person } }),
+    prisma.returnRequest.findMany({ where: waiting, include: { asset: assetFields } }),
+    prisma.maintenanceRequest.findMany({
+      where: { raisedById: user.uuid, status: { in: ['PENDING', ...IN_REPAIR] } }, include: { asset: assetFields },
+    }),
+  ]);
+  const requests = [
+    ...transfers.map((t) => ({ type: 'TRANSFER', id: t.id, asset: t.asset, status: 'PENDING', createdAt: t.createdAt, to: t.newHolder })),
+    ...returns.map((r) => ({ type: 'RETURN', id: r.id, asset: r.asset, status: 'PENDING', createdAt: r.createdAt })),
+    ...repairs.map((r) => ({ type: 'REPAIR', id: r.id, asset: r.asset, status: r.status, createdAt: r.createdAt })),
+  ].sort((a, b) => b.createdAt - a.createdAt);
+  return {
+    assets: assets.map((a) => ({ id: a.id, asset: a.asset, dueDate: a.expectedReturnDate, daysUntilDue: a.expectedReturnDate && daysBetween(overdueCutoff(), a.expectedReturnDate) })),
+    requests,
+  };
+};
+
+const WEEKS = 8;
+const STALE_DAYS = 3;
+
+/** For Admins: how activity is moving, and what is stuck */
+const getOversight = async (today) => {
+  const staleBefore = new Date(Date.now() - STALE_DAYS * DAY);
+  const stale = { status: 'REQUESTED', createdAt: { lt: staleBefore } };
+  const [weeks, staleTransfers, staleReturns, staleRepairs, unassignedRepairs, lostRecently, peopleWithoutDepartment] = await Promise.all([
+    // Weeks start on Monday, in UTC like every stored date
+    prisma.$queryRaw`
+      SELECT w AS week,
+        (SELECT count(*)::int FROM allocations WHERE "deletedAt" IS NULL AND "allocatedDate" >= w AND "allocatedDate" < w + interval '7 days') AS allocated,
+        (SELECT count(*)::int FROM allocations WHERE "deletedAt" IS NULL AND "returnedDate" >= w AND "returnedDate" < w + interval '7 days') AS returned,
+        (SELECT count(*)::int FROM maintenance_requests WHERE "createdAt" >= w AND "createdAt" < w + interval '7 days') AS repairs
+      FROM generate_series(
+        date_trunc('week', now() AT TIME ZONE 'UTC') - ${WEEKS - 1}::int * interval '7 days',
+        date_trunc('week', now() AT TIME ZONE 'UTC'), interval '7 days') AS w ORDER BY w`,
+    prisma.transferRequest.count({ where: stale }),
+    prisma.returnRequest.count({ where: stale }),
+    prisma.maintenanceRequest.count({ where: { status: 'PENDING', createdAt: { lt: staleBefore } } }),
+    prisma.maintenanceRequest.count({ where: { status: 'APPROVED' } }),
+    prisma.assetStatusHistory.count({ where: { toStatus: 'LOST', createdAt: { gte: new Date(today.getTime() - 30 * DAY) }, asset: { status: 'LOST' } } }),
+    prisma.user.count({ where: { status: 'ACTIVE', departmentId: null, role: { in: ['EMPLOYEE', 'DEPARTMENT_HEAD'] } } }),
+  ]);
+  return {
+    weeks,
+    exceptions: { staleRequests: staleTransfers + staleReturns + staleRepairs, unassignedRepairs, lostRecently, peopleWithoutDepartment },
+  };
+};
+
 export const getHome = async (user) => {
   const scope = scopesFor(user);
   const isEmployee = user.role === 'EMPLOYEE';
@@ -98,7 +161,7 @@ export const getHome = async (user) => {
 
   const [
     available, allocated, maintenanceToday, activeBookings, pendingTransfers, upcomingReturns, overdueReturns,
-    overdue, upcoming, inRepair, inRepairCount, queue,
+    overdue, upcoming, inRepair, inRepairCount, queue, bookings, statuses, mine, oversight,
   ] = await Promise.all([
     isEmployee ? null : prisma.asset.count({ where: { ...assetWhere, status: 'AVAILABLE' } }),
     prisma.asset.count({ where: { ...assetWhere, status: 'ALLOCATED' } }),
@@ -107,7 +170,7 @@ export const getHome = async (user) => {
       where: { AND: [scope.repair, { OR: [{ status: { in: IN_REPAIR } }, { status: 'RESOLVED', completedAt: { gte: today } }] }] },
     }),
     prisma.booking.count({
-      where: { AND: [scope.booking], status: { in: ['UPCOMING', 'ONGOING'] }, endDateTime: { gt: new Date() } },
+      where: { AND: [scope.booking], status: { in: TAKEN }, endDateTime: { gt: new Date() } },
     }),
     prisma.transferRequest.count({ where: { AND: [scope.transfer], status: 'REQUESTED' } }),
     prisma.allocation.count({ where: upcomingWhere }),
@@ -122,6 +185,15 @@ export const getHome = async (user) => {
     }),
     prisma.maintenanceRequest.count({ where: inRepairWhere }),
     isEmployee ? { total: 0, items: [] } : getQueue(scope, user),
+    prisma.booking.findMany({
+      where: { AND: [scope.booking], status: { in: TAKEN }, endDateTime: { gt: new Date() } },
+      include: { resource: { select: { name: true, location: true } }, employee: person },
+      orderBy: { startDateTime: 'asc' },
+      take: 6,
+    }),
+    isEmployee ? null : getStatusBreakdown(assetWhere),
+    isEmployee ? getMine(user) : null,
+    user.role === 'ADMIN' ? getOversight(today) : null,
   ]);
 
   const due = (a) => ({
@@ -135,6 +207,12 @@ export const getHome = async (user) => {
       allocated, maintenanceToday, activeBookings, pendingTransfers, upcomingReturns, overdueReturns,
     },
     queue,
+    bookings: bookings.map((b) => ({
+      id: b.id, title: b.title, resource: b.resource, bookedFor: b.employee, start: b.startDateTime, end: b.endDateTime,
+    })),
+    ...(statuses && { statuses }),
+    ...(mine && { mine }),
+    ...(oversight && { oversight }),
     overdue: overdue.map(due),
     upcoming: upcoming.map(due),
     inRepair: {

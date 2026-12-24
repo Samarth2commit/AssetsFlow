@@ -52,8 +52,8 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Prevent infinite loop on refresh endpoint
-    if (originalRequest.url.includes('/api/auth/refresh')) {
+    // A 401 from login means a wrong password, not an expired session. Refresh must not retry itself.
+    if (/\/api\/auth\/(login|signup|refresh)/.test(originalRequest.url)) {
       return Promise.reject(error);
     }
 

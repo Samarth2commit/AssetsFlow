@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 /** Label, control, hint and error, wired together for screen readers. */
 const withField = (render) => ({ label, hint, error, className = '', ...props }) => {
@@ -20,3 +21,17 @@ const withField = (render) => ({ label, hint, error, className = '', ...props })
 export const Input = withField((props) => <input {...props} className="control h-10" />);
 export const Textarea = withField((props) => <textarea rows={3} {...props} className="control py-2" />);
 export const Select = withField(({ children, ...props }) => <select {...props} className="control h-10">{children}</select>);
+
+const PasswordControl = (props) => {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <input {...props} type={visible ? 'text' : 'password'} className="control h-10 pr-11" />
+      <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-control text-muted hover:text-fg">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+};
+export const PasswordInput = withField((props) => <PasswordControl {...props} />);

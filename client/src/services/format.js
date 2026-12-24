@@ -5,6 +5,15 @@ export const formatDate = (value) =>
 export const formatDateTime = (value) =>
   new Date(value).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+/** "25 Dec, 9:00 AM to 10:00 AM", or both dates when it ends on another day */
+export const formatSlot = (start, end) => {
+  const [from, to] = [new Date(start), new Date(end)];
+  const day = (d) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const sameDay = from.toDateString() === to.toDateString();
+  return `${day(from)}, ${time(from)} to ${sameDay ? '' : `${day(to)}, `}${time(to)}`;
+};
+
 export const timeAgo = (value) => {
   const minutes = Math.floor((Date.now() - new Date(value)) / 60_000);
   if (minutes < 1) return 'just now';

@@ -202,6 +202,9 @@ class AllocationService {
       }
       const held = await findOpenAllocation(tx, asset.id);
       if (held) throw heldBy(held);
+      if (asset.isBookable) {
+        throw new ApiError(409, 'This asset is shared through Bookings. Turn off "Bookable" on the asset before allocating it to one person.');
+      }
       if (asset.status !== 'AVAILABLE') {
         throw new ApiError(409, `This asset cannot be allocated while it is ${asset.status.replace(/_/g, ' ').toLowerCase()}.`);
       }
