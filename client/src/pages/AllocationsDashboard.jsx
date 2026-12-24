@@ -183,15 +183,12 @@ export const AllocationsDashboard = () => {
     e.preventDefault();
     setIsSubmittingReturn(true);
 
-    const formData = new FormData();
-    formData.append('allocationId', returnTarget.id);
-    formData.append('condition', returnCondition);
-    if (returnNotes) formData.append('notes', returnNotes);
-    if (returnPhoto) formData.append('file', returnPhoto);
+    const form = { allocationId: returnTarget.id, condition: returnCondition, notes: returnNotes };
+    if (returnPhoto) form.file = returnPhoto;
 
     try {
-      await api.post('/api/allocations/returns', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      await api.post('/api/allocations/returns', form, {
+        headers: { 'Content-Type': returnPhoto ? 'multipart/form-data' : 'application/json' },
       });
       addToast('Return request raised successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
@@ -567,7 +564,7 @@ export const AllocationsDashboard = () => {
             <option value="DAMAGED">Damaged</option>
             <option value="NEEDS_REPAIR">Needs repair</option>
           </Select>
-          <Input label="Photo or document" hint="Optional" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setReturnPhoto(e.target.files[0])} />
+          {!user.demo && <Input label="Photo or document" hint="Optional" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setReturnPhoto(e.target.files[0])} />}
           <Textarea label="Notes" hint="Scratches, missing parts or anything else worth knowing." required value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} />
           <div className="flex justify-end gap-2 pt-1">
             <Button onClick={() => setReturnTarget(null)}>Close</Button>

@@ -13,12 +13,12 @@
     "dev": "nodemon src/server.js",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
-    "build:live": "npm ci --include=dev && prisma generate && prisma migrate deploy && node src/prisma/setup.live.js",
+    "build:live": "npm ci --include=dev && prisma generate && prisma migrate deploy && node src/prisma/setup.live.js && node src/prisma/setup.demo.js",
     "db:seed": "node src/prisma/seed.js",
     "db:seed:demo": "node src/prisma/seed.demo.js",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test tests/core.test.js",
-    "test:integration": "node tests/prepareTestDb.js && node --test tests/integration/allocations.test.js tests/integration/maintenance.test.js tests/integration/bookings.test.js tests/integration/audits.test.js tests/integration/access.test.js tests/integration/home.test.js tests/integration/shared.test.js tests/integration/account.test.js tests/integration/reports.test.js tests/integration/operations.test.js tests/integration/people.test.js tests/integration/assistant.test.js tests/integration/security.test.js"
+    "test:integration": "node tests/prepareTestDb.js && node --test tests/integration/allocations.test.js tests/integration/maintenance.test.js tests/integration/bookings.test.js tests/integration/audits.test.js tests/integration/access.test.js tests/integration/home.test.js tests/integration/shared.test.js tests/integration/account.test.js tests/integration/reports.test.js tests/integration/operations.test.js tests/integration/people.test.js tests/integration/assistant.test.js tests/integration/security.test.js tests/integration/demo.test.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

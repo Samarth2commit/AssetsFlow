@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import authService from '../services/auth.service';
+import demoService from '../services/demo.service';
 import { setAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -9,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasDemoEnded, setHasDemoEnded] = useState(false); // ran out of time, or was reset
 
   // Initialize and check current authentication state
   useEffect(() => {
@@ -30,7 +32,10 @@ export const AuthProvider = ({ children }) => {
     // Listen to logout events triggered from the Axios interceptor
     const handleLogoutEvent = () => {
       queryClient.clear();
-      setUser(null);
+      setUser((current) => {
+        if (current?.demo) setHasDemoEnded(true);
+        return null;
+      });
     };
 
     window.addEventListener('auth-logout', handleLogoutEvent);
@@ -39,13 +44,18 @@ export const AuthProvider = ({ children }) => {
     };
   }, [queryClient]);
 
+  const enter = (nextUser) => {
+    queryClient.clear(); // nothing cached for the last person may show for this one
+    setHasDemoEnded(false);
+    setUser(nextUser);
+  };
+
   // These leave isLoading alone: it swaps the page for a spinner, which would wipe the form
   const login = async (email, password) => {
-    const loggedInUser = await authService.login(email, password);
-    queryClient.clear(); // nothing cached for the last person may show for this one
-    setUser(loggedInUser);
-    return loggedInUser;
+    enter(await authService.login(email, password));
   };
+  const startDemo = async (view) => enter(await demoService.start(view));
+  const switchDemo = async (view) => enter(await demoService.switch(view));
 
   const signup = (name, email, password) => authService.signup(name, email, password);
 
@@ -68,6 +78,9 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!user,
     isLoading,
     login,
+    startDemo,
+    switchDemo,
+    hasDemoEnded,
     signup,
     logout,
   };

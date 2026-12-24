@@ -18,6 +18,10 @@ export const useTestDatabase = () => {
   }
 
   process.env.DATABASE_URL = testUrl;
+  const demoUrl = new URL(testUrl);
+  demoUrl.pathname = demoUrl.pathname.replace(/_test$/, '_demo_test'); // assetflow_test -> assetflow_demo_test
+  process.env.DEMO_DATABASE_URL = demoUrl.href;
+  delete process.env.DEMO_OPEN; // off, as on a new site. demo.test.js opens it
   process.env.NODE_ENV = 'test';
   process.env.JWT_ACCESS_SECRET ||= 'test-access-secret';
   process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret';

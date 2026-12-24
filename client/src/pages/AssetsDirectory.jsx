@@ -35,6 +35,7 @@ export const AssetsDirectory = () => {
   const queryClient = useQueryClient();
   const isManager = ['ADMIN', 'ASSET_MANAGER'].includes(user.role);
   const canEdit = isManager || user.role === 'DEPARTMENT_HEAD';
+  const isDemo = Boolean(user.demo); // the server refuses changes to the register itself
 
   // The address bar holds every filter, so a view can be bookmarked or shared
   const [params, setParams] = useSearchParams();
@@ -52,7 +53,7 @@ export const AssetsDirectory = () => {
     return () => clearTimeout(timer);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps -- only typing starts a search
 
-  const [dialog, setDialog] = useState(get('new') === '1' && canEdit ? { type: 'form' } : null); // { type, asset }
+  const [dialog, setDialog] = useState(get('new') === '1' && canEdit && !isDemo ? { type: 'form' } : null); // { type, asset }
   const [isFiltering, setIsFiltering] = useState(false);
   const { views, save, remove } = useSavedViews();
   const close = () => setDialog(null);
@@ -80,12 +81,12 @@ export const AssetsDirectory = () => {
     const show = (type) => () => setDialog({ type, asset });
     const allocation = asset.allocations?.[0];
     return [
-      canEdit && { label: 'Edit', icon: Pencil, onSelect: show('form') },
+      canEdit && !isDemo && { label: 'Edit', icon: Pencil, onSelect: show('form') },
       canEdit && allocation && allocation.status !== 'TRANSFER_PENDING' && { label: 'Transfer', icon: ArrowLeftRight, onSelect: show('transfer') },
-      canEdit && statusOptions(asset).length > 0 && { label: 'Change status', icon: RefreshCw, onSelect: show('status') },
+      canEdit && !isDemo && statusOptions(asset).length > 0 && { label: 'Change status', icon: RefreshCw, onSelect: show('status') },
       { label: 'Download QR', icon: Download, onSelect: () => downloadQr(asset.id, asset.assetTag).catch(() => addToast('Could not download the QR code', 'error')) },
-      isManager && { label: 'Duplicate', icon: Copy, onSelect: () => duplicate.mutate(asset) },
-      isManager && { label: 'Delete', icon: Trash2, danger: true, disabled: asset.status !== 'AVAILABLE', hint: asset.status === 'AVAILABLE' ? undefined : 'Only available assets can be deleted', onSelect: show('delete') },
+      isManager && !isDemo && { label: 'Duplicate', icon: Copy, onSelect: () => duplicate.mutate(asset) },
+      isManager && !isDemo && { label: 'Delete', icon: Trash2, danger: true, disabled: asset.status !== 'AVAILABLE', hint: asset.status === 'AVAILABLE' ? undefined : 'Only available assets can be deleted', onSelect: show('delete') },
     ].filter(Boolean);
   };
 
@@ -148,7 +149,7 @@ export const AssetsDirectory = () => {
     <Page
       title="Assets"
       description={data ? `${data.meta.total} ${isFiltered ? 'match your filters' : 'in total'}` : 'Loading'}
-      actions={canEdit && <Button variant="primary" icon={Plus} onClick={() => setDialog({ type: 'form' })}>Register asset</Button>}
+      actions={canEdit && !isDemo && <Button variant="primary" icon={Plus} onClick={() => setDialog({ type: 'form' })}>Register asset</Button>}
     >
       <div className="space-y-3">
         <Tabs label="Status" items={STATUS_TABS} value={get('status')} onChange={(status) => update({ status })} />

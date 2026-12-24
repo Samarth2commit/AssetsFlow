@@ -23,7 +23,7 @@ const REPORT_COLUMNS = [
 export const AuditDirectory = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isAdminOrManager = ['ADMIN', 'ASSET_MANAGER'].includes(user?.role);
+  const isAdminOrManager = ['ADMIN', 'ASSET_MANAGER'].includes(user?.role) && !user.demo; // the demo only shows audits
 
   const { addToast } = useToast();
   const showError = (err) => {
@@ -212,7 +212,7 @@ export const AuditDirectory = () => {
     );
   };
 
-  const canVerify = selectedCycle?.status === 'ACTIVE' &&
+  const canVerify = selectedCycle?.status === 'ACTIVE' && !user.demo &&
     (user?.role === 'ADMIN' || selectedCycle.assignments?.some((a) => a.auditorId === user?.uuid));
 
   const columns = [

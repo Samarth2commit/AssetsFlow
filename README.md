@@ -14,7 +14,7 @@ One trusted record for equipment, the people who hold it, and the rooms you shar
 ![Node.js](https://img.shields.io/badge/Node.js-Express-3C873A?logo=nodedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
 
-**[Open the live app](https://assets-flow-sable.vercel.app)** · **[Watch the demo (2 min 53 s)](https://assets-flow-sable.vercel.app/demo/assetflow-demo.mp4)**
+**[Try the live demo, no sign-up needed](https://assets-flow-sable.vercel.app/login)** · **[Watch the video (2 min 53 s)](https://assets-flow-sable.vercel.app/demo/assetflow-demo.mp4)**
 
 [Problem](#the-problem) · [Tour](#a-quick-tour) · [For managers](#for-managers) · [For engineers](#for-engineers) · [Quick start](#quick-start) · [Roadmap](#roadmap)
 
@@ -22,7 +22,7 @@ One trusted record for equipment, the people who hold it, and the rooms you shar
 
 > **An experimental project.** AssetFlow is not a commercial product. It shows a complete system designed, built, tested, secured and put online.
 >
-> The live app runs on free hosting that sleeps when nobody is using it, so the first page that needs data can take about a minute. New accounts start as an Employee. The video shows AssetFlow with sample data; its phone and camera are simulated.
+> **Try it:** choose **Employee** or **Asset Manager** on the login page and follow the short "Try this" guide. It is all sample data and resets regularly. Free hosting sleeps when nobody is using it, so the first page can take about a minute. The video shows AssetFlow with sample data; its phone and camera are simulated.
 
 ## The Problem
 
@@ -157,6 +157,7 @@ The live site is open to anyone, so it assumes that someone will try to misuse i
 | Reading other people's records | Each list is limited by role first, and filters can only narrow it |
 | Fishing for hidden values | Costs, sellers, invoices and email addresses are left out of asset pages for Employees, and lists sort only by their own columns |
 | Flooding the site | Limits on requests, changes, sign-ups, open repair reports and bookings, and on the size of every list |
+| Misusing the public demo | A separate database, a temporary guest for each visitor, no Admin view, a fixed list of allowed changes, and limits on sessions. Typed text is replaced, so nobody can leave a message for the next visitor |
 | Uploading something harmful | Signed-in users only, images and PDFs only, up to 5 MB, under names that cannot be guessed |
 | Starting with weak secrets | The server refuses to start if its signing secrets are missing, identical or the published examples |
 
@@ -197,6 +198,7 @@ The example values work with the Docker database. With your own PostgreSQL, chan
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different long random values that sign sessions |
 | `CORS_ORIGIN` | Address of the web app |
 | `TEST_DATABASE_URL` | Used only by the tests, which wipe it |
+| `DEMO_OPEN`, `DEMO_DATABASE_URL` | Optional. The public demo, off by default. See [Open the public demo](docs/DEPLOYMENT.md#6-open-the-public-demo-optional) |
 
 **3. Start the API** (http://localhost:5000)
 
@@ -231,7 +233,7 @@ These passwords are published here, so a live site never uses them. See [Put it 
 
 ## Tests
 
-108 automated tests cover the rules, the permissions of each role, attempts to misuse the app and actions that happen at the same moment. They need their own empty database, which is **wiped on every run**. Its name must end in `_test`.
+122 automated tests cover the rules, the permissions of each role, attempts to misuse the app and actions that happen at the same moment. They need their own empty database, which is **wiped on every run**. Its name must end in `_test`. A second one for the public demo is made beside it, such as `assetflow_demo_test`.
 
 ```bash
 docker compose exec postgres createdb -U assetflow assetflow_test   # or: psql -U postgres -c "CREATE DATABASE assetflow_test;"
@@ -248,7 +250,7 @@ npm run build
 | Done | Next | Later |
 |---|---|---|
 | Everything in the tour above | Email alerts and password reset emails | Asset requests |
-| Live on Vercel, Render and Neon | Bulk import with printable label sheets | Calendar sync |
+| Live on Vercel, Render and Neon, with a public demo | Bulk import with printable label sheets | Calendar sync |
 | | | Repair help from a photo, and free conversation in the assistant (both need an AI model) |
 
 **Known limits today:** no email is sent, so a forgotten password cannot be reset on the live site. Uploaded files share the database's storage, and phone cameras need an https address.

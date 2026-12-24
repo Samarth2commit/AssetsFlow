@@ -1,7 +1,9 @@
 import dotenv from 'dotenv';
 import app from './app.js';
-import prisma from './config/db.js';
+import prisma, { disconnectAll } from './config/db.js';
+import { demoDatabaseProblem, isDemoOpen } from './config/demo.js';
 import { checkSecrets } from './config/secrets.js';
+import { refreshDemo } from './services/demo.service.js';
 import { initScheduler } from './utils/scheduler.js';
 
 // Load environment variables
@@ -21,6 +23,9 @@ const startServer = async () => {
     // Initialize daily overdue allocations checker
     initScheduler();
 
+    if (isDemoOpen()) refreshDemo().catch((error) => console.error('[Demo] The sample data could not be prepared:', error.message));
+    else if (process.env.DEMO_OPEN === 'true') console.warn(`[Demo] Closed. ${demoDatabaseProblem()}`);
+
     const server = app.listen(PORT, () => {
       console.log(`Server is running in ${process.env.NODE_ENV} mode on port ${PORT}`);
     });
@@ -33,7 +38,7 @@ const startServer = async () => {
     const shutdown = async () => {
       console.log('Shutting down server gracefully...');
       server.close(async () => {
-        await prisma.$disconnect();
+        await disconnectAll();
         console.log('Prisma Client disconnected. Server closed.');
         process.exit(0);
       });

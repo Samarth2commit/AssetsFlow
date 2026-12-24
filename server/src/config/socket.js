@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import { contextStore } from '../utils/contextStore.js';
 import { verifyAccessToken } from '../middlewares/auth.middleware.js';
 
 let io = null;
@@ -19,7 +20,7 @@ export const initSocket = (server) => {
   // The server decides who this is from the access token; the browser cannot choose.
   io.use(async (socket, next) => {
     try {
-      const user = await verifyAccessToken(socket.handshake.auth?.token);
+      const user = await contextStore.run({}, () => verifyAccessToken(socket.handshake.auth?.token));
       if ((io.sockets.adapter.rooms.get(roomFor(user.uuid))?.size ?? 0) >= MAX_TABS) throw new Error('Too many tabs');
       socket.join(roomFor(user.uuid)); // one room per user, so every open tab is reached
       next();

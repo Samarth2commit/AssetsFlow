@@ -43,7 +43,8 @@ export const ResourceBooking = () => {
     queryKey: ['resources'],
     queryFn: async () => (await api.get('/api/resources', { params: { limit: 500, sortBy: 'name', order: 'asc' } })).data.data,
   });
-  const active = resources.find((r) => r.id === params.get('resource')) ?? resources[0];
+  // A room is what people book most, so start with one
+  const active = resources.find((r) => r.id === params.get('resource')) ?? resources.find((r) => /room/i.test(r.category)) ?? resources[0];
   const blocker = active && blockerOf(active);
   const pick = (id) => setParams({ resource: id }, { replace: true });
 
@@ -131,7 +132,7 @@ export const ResourceBooking = () => {
       description="Rooms, vehicles and shared items"
       actions={(
         <>
-          {isManager && <Button onClick={() => setIsAdding(true)}>Add a room or item</Button>}
+          {isManager && !user.demo && <Button onClick={() => setIsAdding(true)}>Add a room or item</Button>}
           <Button variant="primary" icon={Plus} onClick={openNew} disabled={!resources.length}>New booking</Button>
         </>
       )}

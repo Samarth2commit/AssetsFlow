@@ -9,6 +9,7 @@ import Page from '../layouts/Page';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import { ActionModal } from '../components/asset/AssetForms';
 import { useSave } from '../components/org/hooks';
+import { useAuth } from '../contexts/AuthContext';
 import { AssetTag, Badge, Button, EmptyState, Input, Menu, Select, Table, Textarea } from '../components/ui';
 
 const ScheduleForm = ({ schedule, assetTag, onClose }) => {
@@ -60,8 +61,9 @@ const ScheduleForm = ({ schedule, assetTag, onClose }) => {
 };
 
 export const ServiceSchedules = () => {
+  const canEdit = !useAuth().user.demo;
   const [params, setParams] = useSearchParams();
-  const [dialog, setDialog] = useState(params.has('asset') ? { type: 'form' } : null);
+  const [dialog, setDialog] = useState(params.has('asset') && canEdit ? { type: 'form' } : null);
   const close = () => { setDialog(null); if (params.has('asset')) setParams({}, { replace: true }); };
   const { data, isPending } = useQuery({ queryKey: ['schedules'], queryFn: async () => (await api.get('/api/schedules')).data.data });
   const remove = useSave((id) => api.delete(`/api/schedules/${id}`), 'Service deleted', close, ['schedules', 'home']);
@@ -72,7 +74,7 @@ export const ServiceSchedules = () => {
     { key: 'repeat', label: 'Repeats', render: every },
     { key: 'next', label: 'Next due', render: (s) => (s.isActive ? formatDate(s.nextDueDate) : <Badge>Paused</Badge>) },
     { key: 'priority', label: 'Priority', render: (s) => humanize(s.priority) },
-    {
+    canEdit && {
       key: 'actions', label: '', className: 'md:text-right',
       render: (s) => (
         <Menu
@@ -84,13 +86,13 @@ export const ServiceSchedules = () => {
         />
       ),
     },
-  ];
+  ].filter(Boolean);
 
   return (
     <Page
       title="Planned service" description="A repair ticket is made for each asset on the day its service is due"
       breadcrumbs={[{ label: 'Maintenance', path: '/maintenance' }, { label: 'Planned service' }]}
-      actions={<Button variant="primary" icon={Plus} onClick={() => setDialog({ type: 'form' })}>Add service</Button>}
+      actions={canEdit && <Button variant="primary" icon={Plus} onClick={() => setDialog({ type: 'form' })}>Add service</Button>}
     >
       <Table columns={columns} data={data} isLoading={isPending} empty={<EmptyState title="No planned service yet">Add one for an asset or a whole category, such as cleaning printers every 3 months.</EmptyState>} />
       {dialog?.type === 'form' && <ScheduleForm schedule={dialog.item} assetTag={params.get('asset')} onClose={close} />}

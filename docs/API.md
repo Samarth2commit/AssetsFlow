@@ -37,7 +37,7 @@ All responses follow a standardized structure.
 
 ### Limits
 - `limit` is capped at 500 on every list. Each query value must be a single piece of text of up to 500 characters.
-- Too many requests, changes, sign-ups or failed logins return `429`.
+- Too many requests, changes, sign-ups, demo sessions or failed logins return `429`.
 - Employees do not receive `acquisitionCost`, `vendor`, `remarks` or invoice documents on assets.
 
 ---
@@ -103,6 +103,30 @@ Base path: `/api/auth`
 - **Endpoint:** `POST /api/auth/reset-password`
 - **Body:** `{ "token": "<from the link>", "password": "NewPassword1" }`
 - The link works once, for 30 minutes. A reset ends every session the user has and cancels their other links. An expired or used link returns `400`.
+
+---
+
+## 🧪 Public Demo
+Base path: `/api/demo`
+
+A visitor can try AssetFlow without an account. Demo requests use a separate database, so they never reach a real record. The demo works only when `DEMO_OPEN=true` and `DEMO_DATABASE_URL` is set, and does not depend on `SIGNUP_OPEN`. See [Open the public demo](DEPLOYMENT.md#6-open-the-public-demo-optional).
+
+| Endpoint | Access | What it does |
+|---|---|---|
+| `GET /api/demo` | Public | `{ "open": true }` or `{ "open": false }` |
+| `POST /api/demo/start` | Public | Starts a session. Body: `{ "view": "EMPLOYEE" }` or `{ "view": "ASSET_MANAGER" }` |
+| `POST /api/demo/switch` | Demo visitors | Changes the view. Same body as above |
+
+`start` and `switch` return `{ user, accessToken }` and set the `refreshToken` cookie, like a login. `user.demo` holds `session`, `view` and `endsAt`. `/api/auth/me`, `/refresh` and `/logout` work as usual, and signing out ends only that visitor's session.
+
+**What a demo visitor may change:** bookings, repair requests, allocations, transfers, returns, and their own notifications. Every other change returns `403`, whatever their role. That includes file uploads, passwords, roles, people, assets, audits and settings. The usual role checks still apply.
+
+**What is different in a demo session:**
+- Text is replaced with a sample sentence, and photo links are dropped, because other visitors can see them.
+- A booking can last up to 8 hours.
+- A session ends after 30 minutes without use, after 2 hours, when the sample data resets, or when the demo is switched off. Requests then return `401`.
+
+**Limits (`429`):** 60 changes in a session. Each visitor can have 5 sessions open and start 15 an hour or 20 a day. Overall, 40 sessions can be open and 500 can start each day; `DEMO_MAX_SESSIONS` and `DEMO_SESSIONS_PER_DAY` change those two.
 
 ---
 
