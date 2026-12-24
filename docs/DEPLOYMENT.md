@@ -139,5 +139,6 @@ Visitors can look around as an Employee or an Asset Manager without an account. 
 | Render build: `Live setup failed` | The message says which password is too short or public |
 | The page opens but sign-in fails | The address in `client/vercel.json` matches Render, and `/health` answers |
 | "Try the demo" does not show | `DEMO_OPEN` is exactly `true`, and the name in `DEMO_DATABASE_URL` ends in `_demo` and differs from `DATABASE_URL` |
+| Render build: `P3005` "The database schema is not empty" for `assetflow_demo` | Neon added its sample table. In the Neon SQL Editor choose `assetflow_demo`, run `DROP TABLE playing_with_neon;`, then rebuild |
 | "Try the demo" shows an error | The build log. The demo database is prepared during the build, so rebuild after adding it |
 | No live alerts | `CORS_ORIGIN` has no slash at the end, and `VITE_SOCKET_URL` is the Render address. Redeploy on Vercel after changing it |
