@@ -6,7 +6,8 @@ import { useToast } from '../contexts/ToastContext';
 import api from '../services/api';
 import { employeeLabel, fetchDepartments, fetchEmployees } from '../services/lookups';
 
-import { Menu } from '../components/ui';
+import { Button, Input, Menu, Select, Textarea } from '../components/ui';
+import TransferAssetModal from '../components/TransferAssetModal';
 import AllocationTabs from '../components/AllocationTabs';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
@@ -50,13 +51,9 @@ export const AllocationsDashboard = () => {
   // Direct Actions Form Modals
   
   // Transfer Modal State
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [transferTarget, setTransferTarget] = useState(null);
-  const [transferTargetEmployeeId, setTransferTargetEmployeeId] = useState('');
-  const [transferReason, setTransferReason] = useState('');
 
   // Return Modal State
-  const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState(null);
   const [returnCondition, setReturnCondition] = useState('GOOD');
   const [returnNotes, setReturnNotes] = useState('');
@@ -85,9 +82,6 @@ export const AllocationsDashboard = () => {
     queryKey: ['lookup', 'departments'],
     queryFn: fetchDepartments,
   });
-
-  // Anyone may be the target of a transfer, including people in other departments
-  const { data: allEmployees } = useQuery({ queryKey: ['lookup', 'employees'], queryFn: () => fetchEmployees() });
 
   // Fetch active employees — scope to dept for DEPARTMENT_HEAD
   const { data: employees } = useQuery({
@@ -147,31 +141,9 @@ export const AllocationsDashboard = () => {
       if (held?.code === 'ASSET_HELD') {
         // Someone else holds it: offer a transfer to the person just chosen
         const asset = availableAssets?.find((a) => a.id === allocateAssetId);
-        setTransferTarget({ id: held.allocationId, employeeId: held.holderId, asset: { name: `${asset?.name ?? 'this asset'} (held by ${held.holderName})` } });
-        setTransferTargetEmployeeId(allocateEmployeeId);
+        setTransferTarget({ id: held.allocationId, employeeId: held.holderId, assetName: asset?.name ?? 'This asset', holderName: held.holderName, initialEmployeeId: allocateEmployeeId });
         setIsAllocateOpen(false);
-        setIsTransferOpen(true);
       }
-    },
-  });
-
-  // Transfer Mutation
-  const transferMutation = useMutation({
-    mutationFn: async (payload) => {
-      const res = await api.post('/api/allocations/transfers', payload);
-      return res.data.data;
-    },
-    onSuccess: () => {
-      addToast('Transfer request submitted successfully. Target Allocation status is pending.', 'success');
-      queryClient.invalidateQueries({ queryKey: ['allocations'] });
-      queryClient.invalidateQueries({ queryKey: ['home'] });
-      setIsTransferOpen(false);
-      setTransferTarget(null);
-      setTransferTargetEmployeeId('');
-      setTransferReason('');
-    },
-    onError: (err) => {
-      addToast(err.response?.data?.message || 'Failed to submit transfer request', 'error');
     },
   });
 
@@ -227,7 +199,6 @@ export const AllocationsDashboard = () => {
       addToast('Return request raised successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['allocations'] });
       queryClient.invalidateQueries({ queryKey: ['home'] });
-      setIsReturnOpen(false);
       setReturnTarget(null);
       setReturnNotes('');
       setReturnPhoto(null);
@@ -301,8 +272,8 @@ export const AllocationsDashboard = () => {
             aria-label={`Actions for ${row.asset?.assetTag}`}
             items={[
               { label: 'Open asset', icon: FileText, to: `/assets/${row.assetId}` },
-              canAct && { label: 'Request transfer', icon: ArrowLeftRight, onSelect: () => { setTransferTarget(row); setIsTransferOpen(true); } },
-              canAct && { label: 'Request return', icon: CornerDownLeft, onSelect: () => { setReturnTarget(row); setIsReturnOpen(true); } },
+              canAct && { label: 'Request transfer', icon: ArrowLeftRight, onSelect: () => { setTransferTarget({ ...row, assetName: row.asset.name, holderName: row.employee?.name ?? 'someone else' }); } },
+              canAct && { label: 'Request return', icon: CornerDownLeft, onSelect: () => { setReturnTarget(row); } },
             ].filter(Boolean)}
           />
         );
@@ -330,22 +301,21 @@ export const AllocationsDashboard = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
+            <Button
               onClick={() => setIsAdvancedOpen(true)}
-              className="px-4 py-2.5 bg-surface border border-line text-fg font-medium rounded-lg text-sm flex items-center gap-2 hover:bg-sunken transition-colors shadow-sm"
             >
               <SlidersHorizontal className="w-4 h-4 text-primary" />
               <span>Filters</span>
-            </button>
+            </Button>
 
             {canAllocate && (
-              <button
+              <Button
                 onClick={() => setIsAllocateOpen(true)}
-                className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg text-sm flex items-center gap-2 transition-all-custom shadow-md"
+                variant="primary"
               >
                 <Plus className="w-4.5 h-4.5" />
                 <span>Allocate asset</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -372,15 +342,15 @@ export const AllocationsDashboard = () => {
       <Drawer
         isOpen={isAllocateOpen}
         onClose={() => { setIsAllocateOpen(false); resetAllocateForm(); }}
-        title="Direct Allocate Asset"
+        title="Allocate an asset"
       >
-        <form onSubmit={handleAllocateSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleAllocateSubmit} className="space-y-4 text-sm">
           <div>
-            <label htmlFor="allocationsdashboard-1" className="block font-medium text-muted mb-1.5">Select Available Asset *</label>
+            <label htmlFor="allocationsdashboard-1" className="block font-medium text-muted mb-1.5">Asset *</label>
             <select id="allocationsdashboard-1"
               value={allocateAssetId}
               onChange={(e) => setAllocateAssetId(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Asset</option>
@@ -397,7 +367,7 @@ export const AllocationsDashboard = () => {
             <select id="allocationsdashboard-2"
               value={allocateEmployeeId}
               onChange={(e) => setAllocateEmployeeId(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Employee</option>
@@ -414,7 +384,7 @@ export const AllocationsDashboard = () => {
             <select id="allocationsdashboard-3"
               value={allocateDepartmentId}
               onChange={(e) => setAllocateDepartmentId(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
+              className="control h-10"
               required
             >
               <option value="">Select Department</option>
@@ -424,7 +394,7 @@ export const AllocationsDashboard = () => {
                 </option>
               ))}
             </select>
-            <span className="text-xs text-muted mt-1 block">Preserved for historical reports. Auto-filled from employee settings.</span>
+            <span className="text-xs text-muted mt-1 block">Filled in from the person. Kept for reports, even if they move later.</span>
           </div>
 
           <div>
@@ -432,7 +402,7 @@ export const AllocationsDashboard = () => {
             <select id="allocationsdashboard-4"
               value={conditionAtAllocation}
               onChange={(e) => setConditionAtAllocation(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="NEW">New</option>
               <option value="GOOD">Good</option>
@@ -448,7 +418,7 @@ export const AllocationsDashboard = () => {
               type="date"
               value={expectedReturnDate}
               onChange={(e) => setExpectedReturnDate(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
@@ -458,7 +428,7 @@ export const AllocationsDashboard = () => {
               rows="3"
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control py-2"
             ></textarea>
           </div>
 
@@ -470,13 +440,13 @@ export const AllocationsDashboard = () => {
             >
               Cancel
             </button>
-            <button
+            <Button
               type="submit"
               disabled={allocateMutation.isPending}
-              className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+              variant="primary" className="flex-1"
             >
-              Allocate Now
-            </button>
+              Allocate
+            </Button>
           </div>
         </form>
       </Drawer>
@@ -487,13 +457,13 @@ export const AllocationsDashboard = () => {
         onClose={() => setIsAdvancedOpen(false)}
         title="Advanced Allocation Filters"
       >
-        <div className="p-6 space-y-4 text-xs">
+        <div className="space-y-4 text-sm">
           <div>
             <label htmlFor="allocationsdashboard-7" className="block font-medium text-muted mb-1">Allocation Status</label>
             <select id="allocationsdashboard-7"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">In use</option>
@@ -510,7 +480,7 @@ export const AllocationsDashboard = () => {
               <select id="allocationsdashboard-8"
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                className="control h-10"
               >
                 <option value="">All Departments</option>
                 {departments?.map(d => (
@@ -521,11 +491,11 @@ export const AllocationsDashboard = () => {
           )}
 
           <div>
-            <label htmlFor="allocationsdashboard-9" className="block font-medium text-muted mb-1">Allocated Holder (Employee)</label>
+            <label htmlFor="allocationsdashboard-9" className="block font-medium text-muted mb-1">Held by</label>
             <select id="allocationsdashboard-9"
               value={empFilter}
               onChange={(e) => setEmpFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             >
               <option value="">All Employees</option>
               {employees?.map(emp => (
@@ -540,7 +510,7 @@ export const AllocationsDashboard = () => {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
@@ -550,7 +520,7 @@ export const AllocationsDashboard = () => {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
             />
           </div>
 
@@ -567,148 +537,47 @@ export const AllocationsDashboard = () => {
             >
               Reset
             </button>
-            <button
+            <Button
               onClick={() => setIsAdvancedOpen(false)}
-              className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors"
+              variant="primary" className="flex-1"
             >
               Apply
-            </button>
+            </Button>
           </div>
         </div>
       </Drawer>
 
-      {/* Transfer Request Dialog Modal */}
-      {isTransferOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setIsTransferOpen(false)}></div>
-          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-medium text-fg">
-              Initiate Transfer for {transferTarget?.asset.name}
-            </h3>
-
-            <div className="space-y-3">
-              <div>
-                <label htmlFor="allocationsdashboard-12" className="block font-medium text-muted mb-1.5">New holder *</label>
-                <select id="allocationsdashboard-12"
-                  value={transferTargetEmployeeId}
-                  onChange={(e) => setTransferTargetEmployeeId(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring text-fg font-semibold"
-                  required
-                >
-                  <option value="">Select Employee</option>
-                  {allEmployees?.filter(e => e.uuid !== transferTarget?.employeeId).map(emp => (
-                    <option key={emp.uuid} value={emp.uuid}>
-                      {employeeLabel(emp)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="allocationsdashboard-13" className="block font-medium text-muted mb-1.5">Transfer Reason / Remarks *</label>
-                <textarea id="allocationsdashboard-13"
-                  rows="3"
-                  placeholder="Specify reason for moving this asset..."
-                  value={transferReason}
-                  onChange={(e) => setTransferReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
-                ></textarea>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsTransferOpen(false)}
-                className="flex-1 py-2 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!transferTargetEmployeeId || !transferReason.trim() || transferMutation.isPending}
-                onClick={() => transferMutation.mutate({
-                  allocationId: transferTarget.id,
-                  requestedToId: transferTargetEmployeeId,
-                  reason: transferReason.trim()
-                })}
-                className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-              >
-                Submit Request
-              </button>
-            </div>
-          </div>
-        </div>
+      {transferTarget && (
+        <TransferAssetModal
+          assetName={transferTarget.assetName}
+          holderName={transferTarget.holderName}
+          allocation={transferTarget}
+          initialEmployeeId={transferTarget.initialEmployeeId}
+          onClose={() => setTransferTarget(null)}
+        />
       )}
 
-      {/* Return Request Inspection Modal */}
-      {isReturnOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setIsReturnOpen(false)}></div>
-          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs">
-            <h3 className="text-base font-medium text-fg">
-              Initiate Return Request for {returnTarget?.asset.name}
-            </h3>
-
-            <form onSubmit={handleReturnSubmit} className="space-y-3">
-              <div>
-                <label htmlFor="allocationsdashboard-14" className="block font-medium text-muted mb-1.5">Inspection Return Condition *</label>
-                <select id="allocationsdashboard-14"
-                  value={returnCondition}
-                  onChange={(e) => setReturnCondition(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
-                  required
-                >
-                  <option value="EXCELLENT">Excellent</option>
-                  <option value="GOOD">Good</option>
-                  <option value="DAMAGED">Damaged (Direct route to maintenance)</option>
-                  <option value="NEEDS_REPAIR">Needs Repair (Direct route to maintenance)</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="allocationsdashboard-15" className="block font-medium text-muted mb-1.5">Upload Attachment / Inspection Photo</label>
-                <input id="allocationsdashboard-15"
-                  type="file"
-                  onChange={(e) => setReturnPhoto(e.target.files[0])}
-                  accept=".jpg,.jpeg,.png,.webp,.pdf"
-                  className="w-full text-xs border border-line rounded-lg p-2 focus-ring file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary-light file:text-primary file:cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="allocationsdashboard-16" className="block font-medium text-muted mb-1.5">Inspection Notes *</label>
-                <textarea id="allocationsdashboard-16"
-                  rows="3"
-                  placeholder="Specify condition details, scratches or remarks..."
-                  value={returnNotes}
-                  onChange={(e) => setReturnNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
-                  required
-                ></textarea>
-              </div>
-
-              <div className="flex gap-3 pt-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsReturnOpen(false)}
-                  className="flex-1 py-2 border border-line text-fg hover:bg-sunken text-sm font-medium rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!returnNotes.trim() || isSubmittingReturn}
-                  className="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-                >
-                  Raise Request
-                </button>
-              </div>
-            </form>
+      <Modal isOpen={Boolean(returnTarget)} onClose={() => setReturnTarget(null)} title={`Request return of ${returnTarget?.asset.name}`}>
+        <form onSubmit={handleReturnSubmit} className="space-y-4">
+          <Select
+            label="Condition"
+            hint={['DAMAGED', 'NEEDS_REPAIR'].includes(returnCondition) ? 'A repair ticket will be opened when it is returned.' : undefined}
+            value={returnCondition}
+            onChange={(e) => setReturnCondition(e.target.value)}
+          >
+            <option value="EXCELLENT">Excellent</option>
+            <option value="GOOD">Good</option>
+            <option value="DAMAGED">Damaged</option>
+            <option value="NEEDS_REPAIR">Needs repair</option>
+          </Select>
+          <Input label="Photo or document" hint="Optional" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setReturnPhoto(e.target.files[0])} />
+          <Textarea label="Notes" hint="Scratches, missing parts or anything else worth knowing." required value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} />
+          <div className="flex justify-end gap-2 pt-1">
+            <Button onClick={() => setReturnTarget(null)}>Close</Button>
+            <Button type="submit" variant="primary" loading={isSubmittingReturn} disabled={!returnNotes.trim()}>Request return</Button>
           </div>
-        </div>
-      )}
-
+        </form>
+      </Modal>
     </DashboardLayout>
   );
 };

@@ -66,7 +66,7 @@ export const Dashboard = () => {
       actions={isEmployee ? (
         <>
           <Button icon={Wrench} to="/maintenance?new=1">Report a problem</Button>
-          <Button variant="primary" icon={CalendarDays} to="/resource-booking">Book something</Button>
+          <Button variant="primary" icon={CalendarDays} to="/resource-booking?new=1">Book something</Button>
         </>
       ) : null}
     >

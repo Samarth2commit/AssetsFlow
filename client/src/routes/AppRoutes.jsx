@@ -2,6 +2,9 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from '../pages/Login';
 import Signup from '../pages/Signup';
+import ForgotPassword from '../pages/ForgotPassword';
+import ResetPassword from '../pages/ResetPassword';
+import Notifications from '../pages/Notifications';
 import Dashboard from '../pages/Dashboard';
 import OrgSetup from '../pages/OrgSetup';
 import AssetsDirectory from '../pages/AssetsDirectory';
@@ -39,6 +42,10 @@ export const AppRoutes = () => {
         }
       />
 
+      <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+      {/* Works whether or not someone is logged in here */}
+      <Route path="/reset-password" element={<ResetPassword />} />
+
       {/* Everything inside the app frame needs a signed-in user */}
       <Route element={<PrivateRoute><AppShell /></PrivateRoute>}>
         <Route path="/dashboard" element={<Dashboard />} />
@@ -49,6 +56,7 @@ export const AppRoutes = () => {
         <Route path="/allocations/returns" element={<ReturnRequests />} />
         <Route path="/allocations/history" element={<AllocationHistory />} />
         <Route path="/resource-booking" element={<ResourceBooking />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/maintenance" element={<MaintenanceBoard />} />
         <Route path="/audits" element={<AuditDirectory />}>
           {/* Opened from notifications. AuditDirectory reads these from the URL. */}

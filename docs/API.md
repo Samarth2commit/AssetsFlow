@@ -88,6 +88,17 @@ Base path: `/api/auth`
 - **Endpoint:** `POST /api/auth/refresh`
 - **Access:** Public (Requires valid `refreshToken` cookie)
 
+### Forgot Password
+- **Endpoint:** `POST /api/auth/forgot-password`
+- **Body:** `{ "email": "name@company.com" }`
+- **Response:** always `200` with the same message, whether or not the email has an account.
+- In development the reset link is printed in the server console. Email is not set up yet, so in production no link is sent.
+
+### Reset Password
+- **Endpoint:** `POST /api/auth/reset-password`
+- **Body:** `{ "token": "<from the link>", "password": "NewPassword1" }`
+- The link works once, for 30 minutes. A reset ends every session the user has and cancels their other links. An expired or used link returns `400`.
+
 ---
 
 ## 🏢 Department Management (Phase 2)
@@ -388,7 +399,7 @@ An asset with `isBookable` set has one linked resource (`assetId`), which follow
 | `GET` | `/api/resources/:id` | All | Get resource details and schedule |
 | `POST` | `/api/resources` | `ADMIN`, `ASSET_MANAGER` | Create a new bookable resource |
 | `PUT` | `/api/resources/:id` | `ADMIN`, `ASSET_MANAGER` | Update resource metadata or status |
-| `GET` | `/api/bookings` | All | List resource bookings |
+| `GET` | `/api/bookings` | All | List resource bookings. `startDate` and `endDate` return every booking that touches the range |
 | `GET` | `/api/bookings/availability` | All | Busy times for a resource. Query: `resourceId`, `start`, `end` (up to 62 days). Shows times and `isMine` only, not who booked or why |
 | `GET` | `/api/bookings/:id` | All | Get booking details |
 | `POST` | `/api/bookings` | All | Create a new resource booking (409 on a time conflict). `employeeId` and `departmentId` are optional and default to the signed-in user |
@@ -436,9 +447,9 @@ Base paths: `/api/notifications`, `/api/activity`, `/health`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/notifications` | Protected | List current user's notifications |
+| `GET` | `/api/notifications` | Protected | List current user's notifications. Query: `category` (`alerts`, `approvals` or `bookings`), `read`, `search`, `page`, `limit` (up to 100). `link` is the page to open |
 | `PATCH` | `/api/notifications/read-all` | Protected | Mark all notifications as read |
-| `PATCH` | `/api/notifications/:id/read` | Protected | Mark a single notification as read |
+| `PATCH` | `/api/notifications/:id/read` | Protected | Mark a single notification as read, or as unread with `{ "read": false }` |
 | `DELETE` | `/api/notifications/:id` | Protected | Delete a notification |
 | `GET` | `/api/activity` | Protected (`ADMIN`) | List system-wide activity logs |
 | `GET` | `/api/activity/:id` | Protected (`ADMIN`) | Get detailed activity log entry with old/new JSON diffs |

@@ -21,6 +21,15 @@ export const signupSchema = z.object({
   password: passwordSchema,
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'The reset link is incomplete').max(200),
+  password: passwordSchema,
+});
+
 export const loginSchema = z.object({
   email: z
     .string()

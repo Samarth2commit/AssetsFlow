@@ -16,7 +16,7 @@ class EmployeeService {
     const where = {};
 
     if (departmentId) {
-      where.departmentId = departmentId;
+      where.departmentId = departmentId === 'none' ? null : departmentId;
     }
     if (role) {
       where.role = role;
@@ -128,7 +128,7 @@ class EmployeeService {
     }
 
     // Otherwise standard update
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If they were previously a department head, unlink them from the department headId first
       if (employee.role === 'DEPARTMENT_HEAD') {
         await tx.department.updateMany({
@@ -137,7 +137,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: { role },
       });
@@ -150,8 +150,9 @@ class EmployeeService {
         metadata: { name: employee.name, before: employee.role, after: role },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**
@@ -171,7 +172,7 @@ class EmployeeService {
       }
     }
 
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If the employee was a DEPARTMENT_HEAD, moving them to a new department
       // demotes them back to EMPLOYEE unless they are specifically assigned as head of the new department
       let finalRole = employee.role;
@@ -184,7 +185,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: {
           departmentId: departmentId || null,
@@ -204,8 +205,9 @@ class EmployeeService {
         },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**
@@ -227,7 +229,7 @@ class EmployeeService {
       await this.assertAtLeastOneAdmin(uuid);
     }
 
-    return await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // If deactivating and they are a Department Head, remove them from being head
       if (status === 'INACTIVE' && employee.role === 'DEPARTMENT_HEAD') {
         await tx.department.updateMany({
@@ -236,7 +238,7 @@ class EmployeeService {
         });
       }
 
-      const updated = await tx.user.update({
+      await tx.user.update({
         where: { uuid },
         data: { status },
       });
@@ -249,8 +251,9 @@ class EmployeeService {
         metadata: { name: employee.name, status },
       }, tx);
 
-      return updated;
     });
+
+    return this.getEmployeeById(uuid);
   }
 
   /**

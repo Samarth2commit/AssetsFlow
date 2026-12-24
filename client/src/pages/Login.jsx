@@ -55,6 +55,7 @@ export const Login = () => {
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <PasswordInput label="Password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
+        <p className="text-right text-sm"><Link to="/forgot-password" className="font-medium text-primary underline underline-offset-2">Forgot password?</Link></p>
         <Button type="submit" variant="primary" loading={isSubmitting} className="w-full">Log in</Button>
       </form>
     </AuthLayout>

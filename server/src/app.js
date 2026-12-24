@@ -72,6 +72,8 @@ app.use('/uploads', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' })
 // would lock out ordinary users, especially several behind one office address.
 app.use('/api/auth/login', limitAttempts({ skipSuccessfulRequests: true }));
 app.use('/api/auth/signup', limitAttempts());
+app.use('/api/auth/forgot-password', limitAttempts({ max: 20 }));
+app.use('/api/auth/reset-password', limitAttempts({ max: 20 }));
 
 // API Routes
 app.use('/api/auth', authRoutes);

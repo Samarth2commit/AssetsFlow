@@ -4,7 +4,7 @@ import { useDialog } from '../hooks/useDialog';
 import Button from './ui/Button';
 
 /** Slides in from the right. Stays mounted when closed, so forms inside keep their state. */
-export const Drawer = ({ isOpen, onClose, title, children }) => {
+export const Drawer = ({ isOpen, onClose, title, children, wide = false }) => {
   const panelRef = useDialog(isOpen, onClose);
   const titleId = useId();
 
@@ -17,7 +17,7 @@ export const Drawer = ({ isOpen, onClose, title, children }) => {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-overlay outline-none transition-transform duration-200 ${
+        className={`fixed inset-y-0 right-0 flex w-full ${wide ? 'max-w-3xl' : 'max-w-md'} flex-col border-l border-line bg-surface shadow-overlay outline-none transition-transform duration-200 ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >

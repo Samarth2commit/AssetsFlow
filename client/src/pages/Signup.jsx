@@ -5,11 +5,9 @@ import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { Check, Dot } from 'lucide-react';
+import PasswordRules from '../components/PasswordRules';
 import AuthLayout from '../layouts/AuthLayout';
 import { Button, Input, PasswordInput } from '../components/ui';
-
-const RULES = [['8 characters', /.{8,}/], ['A capital letter', /[A-Z]/], ['A small letter', /[a-z]/], ['A number', /[0-9]/]];
 
 const signupSchema = z
   .object({
@@ -81,13 +79,7 @@ export const Signup = () => {
         <Input label="Full name" autoComplete="name" error={errors.name?.message} {...register('name')} />
         <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <PasswordInput label="Password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
-        <ul aria-label="Password rules" className="grid grid-cols-2 gap-1 text-xs">
-          {RULES.map(([label, test]) => {
-            const met = test.test(password);
-            const Icon = met ? Check : Dot;
-            return <li key={label} className={`flex items-center gap-1 ${met ? 'text-success' : 'text-muted'}`}><Icon className="h-4 w-4" aria-hidden="true" />{label}<span className="sr-only">{met ? ', met' : ', not met'}</span></li>;
-          })}
-        </ul>
+        <PasswordRules password={password} />
         <PasswordInput label="Confirm password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
         <Button type="submit" variant="primary" loading={isSubmitting} className="w-full">Create account</Button>
       </form>

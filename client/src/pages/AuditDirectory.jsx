@@ -1,14 +1,24 @@
+import { Badge, Button, Drawer, Facts, Input, Modal, Select, Textarea } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMatch, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { humanize } from '../services/format';
+import { humanize, formatDate, plural } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 import { fetchDepartments, fetchEmployees } from '../services/lookups';
+import ConfirmationDialog from '../components/ConfirmationDialog';
 import DataTable from '../components/DataTable';
-import { Plus, Shield, Users, FileText, AlertTriangle, X, Search, MapPin, Eye, Lock, Wrench } from 'lucide-react';
+import { Plus, Users, FileText, Search, MapPin, Eye, Lock } from 'lucide-react';
+
+const AUDIT_TONES = { DRAFT: 'neutral', ACTIVE: 'info', COMPLETED: 'success', CLOSED: 'neutral' };
+const ITEM_TONES = { NOT_VERIFIED: 'neutral', VERIFIED: 'success', MISSING: 'danger', DAMAGED: 'warning' };
+const REPORT_COLUMNS = [
+  { key: 'name', label: 'Asset', title: true, render: (a) => <div className="font-medium">{a.name}<span className="mt-0.5 block"><span className="asset-tag">{a.tag}</span></span></div> },
+  { key: 'location', label: 'Last location', render: (a) => a.location || 'Not recorded' },
+  { key: 'remarks', label: 'Notes', render: (a) => a.remarks || 'None' },
+];
 
 export const AuditDirectory = () => {
   const { user } = useAuth();
@@ -37,6 +47,7 @@ export const AuditDirectory = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   // Form States
   const [newName, setNewName] = useState('');
@@ -201,21 +212,6 @@ export const AuditDirectory = () => {
     );
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'DRAFT':
-        return 'bg-sunken text-fg border-line';
-      case 'ACTIVE':
-        return 'bg-info-soft text-info border-info-line';
-      case 'COMPLETED':
-        return 'bg-success-soft text-success border-success-line';
-      case 'CLOSED':
-        return 'bg-primary-light text-primary border-line';
-      default:
-        return 'bg-sunken text-fg border-line';
-    }
-  };
-
   const canVerify = selectedCycle?.status === 'ACTIVE' &&
     (user?.role === 'ADMIN' || selectedCycle.assignments?.some((a) => a.auditorId === user?.uuid));
 
@@ -261,9 +257,7 @@ export const AuditDirectory = () => {
       header: 'Status',
       accessor: 'status',
       render: (row) => (
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${getStatusBadge(row.status)}`}>
-          {humanize(row.status)}
-        </span>
+        <Badge tone={AUDIT_TONES[row.status]}>{humanize(row.status)}</Badge>
       ),
     },
     {
@@ -297,7 +291,7 @@ export const AuditDirectory = () => {
                 placeholder="Search audit cycle name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-line bg-surface rounded-lg text-xs font-semibold placeholder:text-muted focus-ring"
+                className="control h-10 pl-9"
               />
             </div>
             
@@ -305,7 +299,7 @@ export const AuditDirectory = () => {
               aria-label="All Statuses"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3.5 py-2 border border-line bg-surface rounded-lg text-xs font-semibold focus-ring"
+              className="control h-10 !w-auto"
             >
               <option value="">All Statuses</option>
               <option value="DRAFT">Draft</option>
@@ -316,13 +310,13 @@ export const AuditDirectory = () => {
           </div>
 
           {isAdminOrManager && (
-            <button
+            <Button
               onClick={() => setIsCreateOpen(true)}
-              className="w-full sm:w-auto px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors shrink-0"
+              variant="primary" className="w-full sm:w-auto"
             >
               <Plus className="w-4 h-4" />
               <span>New Audit Cycle</span>
-            </button>
+            </Button>
           )}
         </div>
 
@@ -342,42 +336,28 @@ export const AuditDirectory = () => {
           />
         </div>
 
-        {/* CREATE AUDIT CYCLE RIGHT DRAWER */}
-        {isCreateOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40" onClick={() => setIsCreateOpen(false)}></div>
-            <div className="relative w-full max-w-lg bg-surface h-full shadow-2xl flex flex-col justify-between border-l border-line animate-slide-left z-10">
-              <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
-                <h3 className="font-semibold text-fg flex items-center gap-2 text-sm">
-                  <Shield className="w-5 h-5 text-primary" />
-                  Schedule Audit Cycle
-                </h3>
-                <button onClick={() => setIsCreateOpen(false)} className="p-1 text-muted hover:text-fg rounded-lg hover:bg-sunken">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateCycle} className="flex-1 overflow-y-auto p-6 space-y-5">
+        <Drawer isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New audit">
+          <form onSubmit={handleCreateCycle} className="space-y-5">
                 <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-1" className="text-xs font-medium text-muted block">Audit Name *</label>
+                  <label htmlFor="auditdirectory-1" className="text-xs font-medium text-muted block">Name *</label>
                   <input id="auditdirectory-1"
                     type="text"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="e.g. Annual IT Assets Audit Q3"
-                    className="w-full px-3.5 py-2.5 border border-line rounded-lg text-xs font-semibold focus-ring"
+                    className="control h-10"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-2" className="text-xs font-medium text-muted block">Target Department</label>
+                  <label htmlFor="auditdirectory-2" className="text-xs font-medium text-muted block">Department</label>
                   <select id="auditdirectory-2"
                     value={newDeptId}
                     onChange={(e) => setNewDeptId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-line bg-surface rounded-lg text-xs font-semibold focus-ring"
+                    className="control h-10"
                   >
-                    <option value="">All Departments (Global Audit)</option>
+                    <option value="">All departments</option>
                     {departments?.map((dept) => (
                       <option key={dept.id} value={dept.id}>{dept.name}</option>
                     ))}
@@ -385,15 +365,15 @@ export const AuditDirectory = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-3" className="text-xs font-medium text-muted block">Location Constraint</label>
+                  <label htmlFor="auditdirectory-3" className="text-xs font-medium text-muted block">Location</label>
                   <input id="auditdirectory-3"
                     type="text"
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value)}
                     placeholder="e.g. Head Office 4th Floor"
-                    className="w-full px-3.5 py-2.5 border border-line rounded-lg text-xs font-semibold focus-ring"
+                    className="control h-10"
                   />
-                  <p className="text-xs text-muted">Restricts the snapshot to assets located in this area.</p>
+                  <p className="text-xs text-muted">Only assets at this location are included.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -404,7 +384,7 @@ export const AuditDirectory = () => {
                       required
                       value={newStartDate}
                       onChange={(e) => setNewStartDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-line rounded-lg text-xs font-semibold focus-ring"
+                      className="control h-10"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -414,455 +394,166 @@ export const AuditDirectory = () => {
                       required
                       value={newEndDate}
                       onChange={(e) => setNewEndDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-line rounded-lg text-xs font-semibold focus-ring"
+                      className="control h-10"
                     />
                   </div>
                 </div>
-              </form>
-
-              <div className="p-6 border-t border-line flex gap-3 shrink-0 bg-sunken">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs hover:bg-sunken transition-colors focus-ring"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  onClick={handleCreateCycle}
-                  disabled={createMutation.isLoading}
-                  className="flex-1 py-2.5 bg-primary hover:bg-primary-hover disabled:bg-primary-light text-white font-semibold rounded-lg text-xs shadow-md transition-colors focus-ring"
-                >
-                  {createMutation.isLoading ? 'Scheduling...' : 'Create Cycle'}
-                </button>
-              </div>
+                <div className="flex justify-end gap-2">
+              <Button onClick={() => setIsCreateOpen(false)}>Close</Button>
+              <Button type="submit" variant="primary" loading={createMutation.isPending}>Create audit</Button>
             </div>
-          </div>
-        )}
+          </form>
+        </Drawer>
 
-        {/* VERIFY / INSPECT DIALOG DRAWER */}
         {cycleId && selectedCycle && (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="fixed inset-0 bg-black/40" onClick={() => navigate('/audits')}></div>
-            <div className="relative w-full max-w-4xl bg-surface h-full shadow-2xl flex flex-col border-l border-line animate-slide-left z-10">
-              <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
-                <div>
-                  <h3 className="font-semibold text-fg text-sm">
-                    {selectedCycle.name} Detail
-                  </h3>
-                  <span className={`text-xs font-medium px-2 py-0.5 mt-1 rounded-full border inline-block ${getStatusBadge(selectedCycle.status)}`}>
-                    {humanize(selectedCycle.status)}
-                  </span>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  {isAdminOrManager && ['DRAFT', 'ACTIVE'].includes(selectedCycle.status) && (
-                    <button
-                      onClick={() => {
-                        setSelectedAuditorIds(selectedCycle.assignments.map((a) => a.auditorId));
-                        setIsAssignOpen(true);
-                      }}
-                      className="px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
-                    >
-                      <Users className="w-4 h-4" />
-                      <span>Assign Auditors</span>
-                    </button>
-                  )}
-
-                  {isAdminOrManager && selectedCycle.status === 'ACTIVE' && (
-                    <button
-                      onClick={() => {
-                        if (confirm('Are you sure you want to CLOSE this audit cycle? This updates missing assets to LOST and damaged assets will auto-create maintenance logs.')) {
-                          closeMutation.mutate(selectedCycle.id);
-                        }
-                      }}
-                      disabled={closeMutation.isPending}
-                      className="px-3.5 py-1.5 bg-danger hover:bg-danger text-surface text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
-                    >
-                      <Lock className="w-4 h-4" />
-                      <span>{closeMutation.isPending ? 'Closing...' : 'Close Audit'}</span>
-                    </button>
-                  )}
-
-                  {selectedCycle.status === 'CLOSED' && (
-                    <button
-                      onClick={() => navigate(`/audits/${cycleId}/report`)}
-                      className="px-3.5 py-1.5 bg-success hover:bg-success text-surface text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span>Discrepancy Report</span>
-                    </button>
-                  )}
-
-                  <button onClick={() => navigate('/audits')} className="p-1.5 text-muted hover:text-fg rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+          <Drawer isOpen wide onClose={() => navigate('/audits')} title={selectedCycle.name}>
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={AUDIT_TONES[selectedCycle.status]}>{humanize(selectedCycle.status)}</Badge>
+                <span className="flex-1" />
+                {isAdminOrManager && ['DRAFT', 'ACTIVE'].includes(selectedCycle.status) && (
+                  <Button icon={Users} onClick={() => { setSelectedAuditorIds(selectedCycle.assignments.map((x) => x.auditorId)); setIsAssignOpen(true); }}>Choose auditors</Button>
+                )}
+                {isAdminOrManager && selectedCycle.status === 'ACTIVE' && <Button variant="danger" icon={Lock} onClick={() => setIsClosing(true)}>Close audit</Button>}
+                {selectedCycle.status === 'CLOSED' && <Button variant="primary" icon={FileText} to={`/audits/${cycleId}/report`}>Open report</Button>}
               </div>
-
-              {/* Items checklist view */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-sunken p-4 border border-line rounded-xl">
-                  <div>
-                    <span className="text-xs text-muted font-medium block">Target Dept</span>
-                    <span className="text-xs font-medium text-fg">{selectedCycle.department?.name || 'All Departments'}</span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted font-medium block">Location Scope</span>
-                    <span className="text-xs font-medium text-fg">{selectedCycle.location || 'All Locations'}</span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted font-medium block">Assigned Auditors</span>
-                    <span className="text-xs font-medium text-fg block truncate">
-                      {selectedCycle.assignments?.map((a) => a.auditor.name).join(', ') || 'No auditor assigned'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted font-medium block">Total Snapshot Assets</span>
-                    <span className="text-xs font-medium text-fg">{selectedCycle._count?.items || 0}</span>
-                  </div>
-                </div>
-
-                <h4 className="text-xs font-medium text-muted border-b border-line pb-2 mt-4">
-                  Checklist Snapshot Items
-                </h4>
-
-                <div className="divide-y divide-line text-xs">
-                  {auditItems?.map((item) => {
-                    let badgeColor = 'bg-sunken text-fg';
-                    if (item.status === 'VERIFIED') badgeColor = 'bg-success-soft text-success border-success-line';
-                    if (item.status === 'MISSING') badgeColor = 'bg-danger-soft text-danger border-danger-line';
-                    if (item.status === 'DAMAGED') badgeColor = 'bg-warning-soft text-warning border-warning-line';
-
-                    return (
-                      <div key={item.id} className="py-3 flex items-center justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-fg truncate">{item.asset.name}</span>
-                            <span className="asset-tag">
-                              {item.asset.assetTag}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted mt-0.5">Location: {item.asset.location || 'N/A'}</p>
-                          {item.remarks && (
-                            <p className="text-xs text-warning mt-1 italic font-semibold">Remarks: {item.remarks}</p>
-                          )}
-                        </div>
-                        
-                        <div className="flex items-center gap-3">
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded border ${badgeColor}`}>
-                            {humanize(item.status)}
-                          </span>
-
-                          {canVerify && (
-                            <button
-                              onClick={() => {
-                                setSelectedItem(item);
-                                setVerifyStatus(item.status !== 'NOT_VERIFIED' ? item.status : 'VERIFIED');
-                                setVerifyRemarks(item.remarks || '');
-                                setVerifyPhoto(item.photo || '');
-                              }}
-                              className="text-xs text-primary hover:underline font-medium"
-                            >
-                              Verify
-                            </button>
-                          )}
-                        </div>
+              <Facts
+                items={[
+                  ['Department', selectedCycle.department?.name ?? 'All departments'],
+                  ['Location', selectedCycle.location || 'All locations'],
+                  ['Auditors', selectedCycle.assignments?.map((x) => x.auditor.name).join(', ') || 'None chosen yet'],
+                  ['Assets', String(selectedCycle._count?.items ?? 0)],
+                ]}
+              />
+              <section>
+                <h3 className="border-b border-line pb-2 text-sm font-semibold">Checklist</h3>
+                <ul className="divide-y divide-line">
+                  {auditItems?.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="text-sm font-medium">{item.asset.name}</p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted"><span className="asset-tag">{item.asset.assetTag}</span>{item.asset.location || 'No location'}</p>
+                        {item.remarks && <p className="mt-1 text-sm">{item.remarks}</p>}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      <div className="flex items-center gap-3">
+                        <Badge tone={ITEM_TONES[item.status]}>{humanize(item.status)}</Badge>
+                        {canVerify && (
+                          <Button
+                            size="sm"
+                            aria-label={`Check ${item.asset.assetTag}`}
+                            onClick={() => {
+                              setSelectedItem(item);
+                              setVerifyStatus(item.status !== 'NOT_VERIFIED' ? item.status : 'VERIFIED');
+                              setVerifyRemarks(item.remarks || '');
+                              setVerifyPhoto(item.photo || '');
+                            }}
+                          >
+                            {item.status === 'NOT_VERIFIED' ? 'Check' : 'Change'}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
-          </div>
+          </Drawer>
         )}
 
-        {/* AUDIT ITEM VERIFICATION SUB-DIALOG FORM */}
+        <ConfirmationDialog
+          isOpen={isClosing}
+          onClose={() => setIsClosing(false)}
+          onConfirm={() => closeMutation.mutate(selectedCycle.id, { onSettled: () => setIsClosing(false) })}
+          isLoading={closeMutation.isPending}
+          title="Close this audit?"
+          message="Missing assets are marked as lost and damaged ones get a repair request. A closed audit cannot be changed."
+          confirmText="Close audit"
+          cancelText="Keep it open"
+        />
+
         {selectedItem && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-black/50" onClick={() => setSelectedItem(null)}></div>
-            <div className="relative bg-surface w-full max-w-md rounded-xl shadow-2xl p-6 border border-line space-y-4 animate-scale z-10">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-fg">
-                  Verify Asset: {selectedItem.asset.name}
-                </h4>
-                <button onClick={() => setSelectedItem(null)} className="p-1 text-muted hover:text-fg">
-                  <X className="w-5 h-5" />
-                </button>
+          <Modal isOpen onClose={() => setSelectedItem(null)} title={`Check ${selectedItem.asset.name}`}>
+            <form onSubmit={handleVerifyItem} className="space-y-4">
+              <Select label="What did you find?" value={verifyStatus} onChange={(e) => setVerifyStatus(e.target.value)}>
+                <option value="VERIFIED">It is here and in good condition</option>
+                <option value="DAMAGED">It is here but damaged</option>
+                <option value="MISSING">It is missing</option>
+              </Select>
+              <Textarea label="Notes" value={verifyRemarks} onChange={(e) => setVerifyRemarks(e.target.value)} />
+              <Input label="Photo link" hint="Optional" value={verifyPhoto} onChange={(e) => setVerifyPhoto(e.target.value)} />
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setSelectedItem(null)}>Close</Button>
+                <Button type="submit" variant="primary" loading={verifyItemMutation.isPending}>Save</Button>
               </div>
-
-              <form onSubmit={handleVerifyItem} className="space-y-4 text-xs">
-                <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-6" className="font-medium text-muted">Verification Status *</label>
-                  <select id="auditdirectory-6"
-                    value={verifyStatus}
-                    onChange={(e) => setVerifyStatus(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-line bg-surface rounded-lg font-semibold focus-ring"
-                  >
-                    <option value="VERIFIED">Verified (Condition Good)</option>
-                    <option value="MISSING">Missing (Unlocatable / Lost)</option>
-                    <option value="DAMAGED">Damaged (Requires Maintenance)</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-7" className="font-medium text-muted">Remarks & Notes</label>
-                  <textarea id="auditdirectory-7"
-                    value={verifyRemarks}
-                    onChange={(e) => setVerifyRemarks(e.target.value)}
-                    placeholder="Enter audit check notes, missing reports, or condition remarks..."
-                    rows={3}
-                    className="w-full px-3.5 py-2.5 border border-line rounded-lg font-semibold focus-ring"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="auditdirectory-8" className="font-medium text-muted">Photo URL link</label>
-                  <input id="auditdirectory-8"
-                    type="text"
-                    value={verifyPhoto}
-                    onChange={(e) => setVerifyPhoto(e.target.value)}
-                    placeholder="https://example.com/damaged-photo.jpg"
-                    className="w-full px-3.5 py-2.5 border border-line rounded-lg font-semibold focus-ring"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedItem(null)}
-                    className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 bg-primary text-white font-semibold rounded-lg text-xs"
-                  >
-                    Save verification
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+            </form>
+          </Modal>
         )}
 
-        {/* ASSIGN AUDITORS MODAL SUB-DIALOG */}
         {isAssignOpen && selectedCycle && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-black/50" onClick={() => setIsAssignOpen(false)}></div>
-            <div className="relative bg-surface w-full max-w-lg rounded-xl shadow-2xl p-6 border border-line flex flex-col max-h-[80vh] z-10">
-              <div className="flex items-center justify-between shrink-0 mb-4">
-                <h4 className="text-sm font-semibold text-fg flex items-center gap-1.5">
-                  <Users className="w-5 h-5 text-primary" />
-                  Assign Auditors to Cycle
-                </h4>
-                <button onClick={() => setIsAssignOpen(false)} className="p-1 text-muted hover:text-fg">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-3 mb-4 shrink-0">
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <input
-                    type="text"
-                    placeholder="Search employee name..."
-                    value={auditorSearch}
-                    onChange={(e) => setAuditorSearch(e.target.value)}
-                    className="px-3 py-2 border border-line rounded-lg focus-ring"
-                  />
-                  <select
-                    aria-label="All Departments"
-                    value={auditorDeptFilter}
-                    onChange={(e) => setAuditorDeptFilter(e.target.value)}
-                    className="px-3 py-2 border border-line bg-surface rounded-lg focus-ring font-semibold"
-                  >
-                    <option value="">All Departments</option>
-                    {departments?.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto divide-y divide-line text-xs pr-1">
-                {employees?.map((emp) => (
-                  <div
-                    key={emp.uuid}
-                    onClick={() => handleAuditorToggle(emp.uuid)}
-                    className={`p-2.5 flex items-center justify-between cursor-pointer hover:bg-sunken rounded-lg mt-0.5 transition-colors ${
-                      selectedAuditorIds.includes(emp.uuid) ? 'bg-primary-light/10 border border-primary/20' : ''
-                    }`}
-                  >
-                    <div>
-                      <span className="font-medium text-fg">{emp.name}</span>
-                      <span className="text-xs text-muted block font-mono">{emp.department?.name || 'No department'}</span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={selectedAuditorIds.includes(emp.uuid)}
-                      onChange={() => {}} // handled by wrapper div click
-                      className="rounded border-line text-primary focus:ring-primary h-4 w-4"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex gap-3 pt-4 border-t border-line shrink-0 mt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsAssignOpen(false)}
-                  className="flex-1 py-2.5 border border-line text-fg font-medium rounded-lg text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleAssignAuditors}
-                  disabled={assignMutation.isPending || selectedAuditorIds.length === 0}
-                  className="flex-1 py-2.5 bg-primary disabled:bg-primary-light text-white font-semibold rounded-lg text-xs shadow-md"
-                >
-                  {assignMutation.isPending ? 'Assigning...' : `Assign ${selectedAuditorIds.length} Auditor(s)`}
-                </button>
-              </div>
+          <Modal
+            isOpen
+            onClose={() => setIsAssignOpen(false)}
+            title="Choose auditors"
+            footer={(
+              <>
+                <Button onClick={() => setIsAssignOpen(false)}>Close</Button>
+                <Button variant="primary" loading={assignMutation.isPending} disabled={selectedAuditorIds.length === 0} onClick={handleAssignAuditors}>Assign {plural(selectedAuditorIds.length, 'auditor')}</Button>
+              </>
+            )}
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <Input type="search" aria-label="Search people" placeholder="Search people" value={auditorSearch} onChange={(e) => setAuditorSearch(e.target.value)} />
+              <Select aria-label="Department" value={auditorDeptFilter} onChange={(e) => setAuditorDeptFilter(e.target.value)}>
+                <option value="">All departments</option>
+                {departments?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </Select>
             </div>
-          </div>
+            <ul className="mt-3 divide-y divide-line">
+              {employees?.map((emp) => (
+                <li key={emp.uuid}>
+                  <label className="flex cursor-pointer items-center gap-3 py-2.5 text-sm">
+                    <input type="checkbox" className="h-4 w-4 accent-primary" checked={selectedAuditorIds.includes(emp.uuid)} onChange={() => handleAuditorToggle(emp.uuid)} />
+                    <span>{emp.name}<span className="block text-xs text-muted">{emp.department?.name ?? 'No department'}</span></span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </Modal>
         )}
 
-        {/* DISCREPANCY REPORT TIMELINE VIEW */}
         {isReportOpen && reportData && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-black/60" onClick={() => navigate(`/audits/${cycleId}`)}></div>
-            <div className="relative bg-surface w-full max-w-4xl rounded-2xl shadow-2xl flex flex-col h-[90vh] border border-line z-10 overflow-hidden">
-              
-              <div className="p-6 border-b border-line flex items-center justify-between shrink-0 bg-sunken">
-                <div>
-                  <h3 className="font-semibold text-fg text-sm">
-                    Discrepancy Audit Report
-                  </h3>
-                  <span className="text-xs text-muted">Cycle: {reportData.cycleName}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => window.print()}
-                    className="px-3.5 py-1.5 bg-primary text-white text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-sm"
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Print PDF</span>
-                  </button>
-                  <button onClick={() => navigate(`/audits/${cycleId}`)} className="p-1.5 text-muted hover:text-fg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs text-muted" id="print-area">
-                {/* Stats grid */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                  <div className="bg-canvas border border-line p-4 rounded-xl text-center">
-                    <span className="text-xs text-muted font-medium block">Total Items</span>
-                    <span className="text-xl font-semibold text-fg">{reportData.summary.totalItems}</span>
-                  </div>
-                  <div className="bg-success-soft border border-success-line p-4 rounded-xl text-center">
-                    <span className="text-xs text-success font-medium block">Verified Good</span>
-                    <span className="text-xl font-semibold text-success">{reportData.summary.verifiedCount}</span>
-                  </div>
-                  <div className="bg-danger-soft border border-danger-line p-4 rounded-xl text-center">
-                    <span className="text-xs text-danger font-medium block">Missing (Lost)</span>
-                    <span className="text-xl font-semibold text-danger">{reportData.summary.missingCount}</span>
-                  </div>
-                  <div className="bg-warning-soft border border-warning-line p-4 rounded-xl text-center">
-                    <span className="text-xs text-warning font-medium block">Damaged reported</span>
-                    <span className="text-xl font-semibold text-warning">{reportData.summary.damagedCount}</span>
-                  </div>
-                  <div className="bg-sunken border border-line p-4 rounded-xl text-center">
-                    <span className="text-xs text-muted font-medium block">Unverified</span>
-                    <span className="text-xl font-semibold text-muted">{reportData.summary.unverifiedCount}</span>
-                  </div>
-                </div>
-
-                {/* Audit details metadata */}
-                <div className="border border-line rounded-xl p-4 bg-surface space-y-2">
-                  <p><strong>Department scope:</strong> {reportData.department}</p>
-                  <p><strong>Auditors:</strong> {reportData.auditors.join(', ') || 'No auditors recorded.'}</p>
-                  <p><strong>Start Date:</strong> {new Date(reportData.startDate).toLocaleDateString()}</p>
-                  <p><strong>Reviewer:</strong> {reportData.closedBy || 'Pending closure'}</p>
-                </div>
-
-                {/* Missing assets table */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-medium text-danger flex items-center gap-1.5">
-                    <AlertTriangle className="w-4.5 h-4.5" />
-                    Missing Assets Discrepancies
-                  </h4>
-                  <div className="border border-line rounded-xl overflow-hidden">
-                    <table className="min-w-full divide-y divide-line text-left">
-                      <thead className="bg-sunken text-xs font-medium text-muted">
-                        <tr>
-                          <th className="px-4 py-2.5">Asset tag</th>
-                          <th className="px-4 py-2.5">Asset name</th>
-                          <th className="px-4 py-2.5">Last location</th>
-                          <th className="px-4 py-2.5">Audit remarks</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line bg-surface">
-                        {reportData.missingAssets.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="px-4 py-3 text-center text-muted italic">No missing assets reported.</td>
-                          </tr>
-                        ) : (
-                          reportData.missingAssets.map((asset, idx) => (
-                            <tr key={idx}>
-                              <td className="px-4 py-3 font-mono text-fg">{asset.tag}</td>
-                              <td className="px-4 py-3 font-semibold text-fg">{asset.name}</td>
-                              <td className="px-4 py-3">{asset.location || 'N/A'}</td>
-                              <td className="px-4 py-3 text-danger font-semibold">{asset.remarks || 'No remarks'}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Damaged assets table */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-medium text-warning flex items-center gap-1.5">
-                    <Wrench className="w-4.5 h-4.5" />
-                    Damaged Assets Discrepancies (Maintenance Requested)
-                  </h4>
-                  <div className="border border-line rounded-xl overflow-hidden">
-                    <table className="min-w-full divide-y divide-line text-left">
-                      <thead className="bg-sunken text-xs font-medium text-muted">
-                        <tr>
-                          <th className="px-4 py-2.5">Asset tag</th>
-                          <th className="px-4 py-2.5">Asset name</th>
-                          <th className="px-4 py-2.5">Last location</th>
-                          <th className="px-4 py-2.5">Condition Remarks</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line bg-surface">
-                        {reportData.damagedAssets.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="px-4 py-3 text-center text-muted italic">No damaged assets reported.</td>
-                          </tr>
-                        ) : (
-                          reportData.damagedAssets.map((asset, idx) => (
-                            <tr key={idx}>
-                              <td className="px-4 py-3 font-mono text-fg">{asset.tag}</td>
-                              <td className="px-4 py-3 font-semibold text-fg">{asset.name}</td>
-                              <td className="px-4 py-3">{asset.location || 'N/A'}</td>
-                              <td className="px-4 py-3 text-warning font-semibold">{asset.remarks || 'No remarks'}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
+          <Modal
+            isOpen
+            wide
+            onClose={() => navigate(`/audits/${cycleId}`)}
+            title={`Report: ${reportData.cycleName}`}
+            footer={<Button variant="primary" icon={FileText} onClick={() => window.print()}>Print or save as PDF</Button>}
+          >
+            <div id="print-area" className="space-y-6">
+              <h1 className="hidden text-xl font-semibold print:block">Audit report: {reportData.cycleName}</h1>
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-control border border-line bg-line sm:grid-cols-5">
+                {[['Assets', 'totalItems'], ['Verified', 'verifiedCount'], ['Missing', 'missingCount'], ['Damaged', 'damagedCount'], ['Not checked', 'unverifiedCount']].map(([label, key]) => (
+                  <div key={key} className="flex flex-col-reverse bg-surface p-3 last:col-span-2 sm:last:col-span-1"><dt className="text-xs text-muted">{label}</dt><dd className="text-2xl font-semibold tabular-nums">{reportData.summary[key]}</dd></div>
+                ))}
+              </dl>
+              <Facts
+                items={[
+                  ['Department', reportData.department], ['Auditors', reportData.auditors.join(', ') || 'None recorded'],
+                  ['Started', formatDate(reportData.startDate)], ['Closed by', reportData.closedBy || 'Not closed yet'],
+                ]}
+              />
+              {[['Missing assets', reportData.missingAssets], ['Damaged assets', reportData.damagedAssets]].map(([heading, assets]) => (
+                <section key={heading}>
+                  <h3 className="mb-2 text-sm font-semibold">{heading}</h3>
+                  <DataTable
+                    columns={REPORT_COLUMNS}
+                    data={assets.map((x) => ({ ...x, id: x.tag }))}
+                    empty={<p className="p-4 text-sm text-muted">None.</p>}
+                  />
+                </section>
+              ))}
             </div>
-          </div>
+          </Modal>
         )}
 
       </div>

@@ -1,3 +1,4 @@
+import { Button, Facts, Modal, Textarea } from '../components/ui';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -7,12 +8,13 @@ import api from '../services/api';
 import { fileUrl } from '../services/files';
 
 import AllocationTabs from '../components/AllocationTabs';
+import { humanize } from '../services/format';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-import { Check, X, Eye, Image as ImageIcon, AlertTriangle } from 'lucide-react';
+import { Eye, AlertTriangle } from 'lucide-react';
 
 export const ReturnRequests = () => {
   const { user } = useAuth();
@@ -188,135 +190,44 @@ export const ReturnRequests = () => {
 
       </div>
 
-      {/* Review Modal Dialog */}
       {isReviewOpen && reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setIsReviewOpen(false)}></div>
-          <div className="relative bg-surface border border-line rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in text-xs max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-medium text-fg">
-              Return Request Review
-            </h3>
-
-            <div className="divide-y divide-line text-muted">
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Asset:</span>
-                <span className="font-medium text-fg">{reviewTarget.asset.name} ({reviewTarget.asset.assetTag})</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Requested By:</span>
-                <span>{reviewTarget.requestedBy.name}</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="font-semibold">Condition Reported:</span>
-                <span className={`font-medium ${reviewTarget.condition === 'GOOD' || reviewTarget.condition === 'EXCELLENT' ? 'text-success' : 'text-danger'}`}>
-                  {reviewTarget.condition}
-                </span>
-              </div>
-              <div className="py-2.5 flex flex-col gap-1">
-                <span className="font-semibold block">Employee Return Notes:</span>
-                <div className="bg-canvas border border-line p-2.5 rounded-lg text-fg">
-                  {reviewTarget.notes || 'No notes provided.'}
-                </div>
-              </div>
-
-              {reviewTarget.photoUrl && (
-                <div className="py-2.5 space-y-1.5">
-                  <span className="font-semibold block">Inspection Attachment Photo:</span>
-                  <a
-                    href={fileUrl(reviewTarget.photoUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
-                  >
-                    <ImageIcon className="w-4 h-4" />
-                    <span>View Full Image Attachment</span>
-                  </a>
-                  <div className="border border-line rounded-lg overflow-hidden max-h-48 flex justify-center bg-sunken">
-                    <img
-                      src={fileUrl(reviewTarget.photoUrl)}
-                      alt="Inspection attachment"
-                      className="object-contain max-h-full"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {reviewTarget.status === 'REJECTED' && (
-                <div className="py-2.5 flex flex-col gap-1">
-                  <span className="font-semibold text-danger block">Rejection Reason:</span>
-                  <div className="bg-danger-soft border border-danger-line p-2.5 rounded-lg text-danger">
-                    {reviewTarget.rejectedReason || 'No remarks specified.'}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Review actions form */}
-            {reviewTarget.status === 'REQUESTED' && isAdminOrManager && (
-              <div className="pt-2 border-t border-line space-y-3">
-                {!showRejectForm ? (
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => handleApprove(reviewTarget.id)}
-                      disabled={approveMutation.isPending}
-                      className="flex-1 py-2 bg-success hover:bg-success text-surface font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Approve Return</span>
-                    </button>
-                    <button
-                      onClick={() => setShowRejectForm(true)}
-                      className="flex-1 py-2 bg-danger hover:bg-danger text-surface font-medium rounded-lg text-sm transition-colors flex items-center justify-center gap-2"
-                    >
-                      <X className="w-4 h-4" />
-                      <span>Reject Return</span>
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleRejectSubmit} className="space-y-3">
-                    <div>
-                      <label htmlFor="returnrequests-1" className="block font-medium text-muted mb-1.5">Rejection Reason *</label>
-                      <textarea id="returnrequests-1"
-                        rows="2"
-                        placeholder="Specify rejection details or info needed..."
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
-                        required
-                      ></textarea>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowRejectForm(false)}
-                        className="flex-1 py-2 border border-line text-fg font-medium rounded-lg text-xs"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!rejectReason.trim() || rejectMutation.isPending}
-                        className="flex-1 py-2 bg-danger hover:bg-danger text-surface font-medium rounded-lg text-xs disabled:opacity-50"
-                      >
-                        Confirm Rejection
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+        <Modal
+          isOpen
+          onClose={() => setIsReviewOpen(false)}
+          title={`Return of ${reviewTarget.asset.name}`}
+          footer={reviewTarget.status === 'REQUESTED' && isAdminOrManager && !showRejectForm && (
+            <>
+              <Button variant="danger" onClick={() => setShowRejectForm(true)}>Decline</Button>
+              <Button variant="primary" loading={approveMutation.isPending} onClick={() => handleApprove(reviewTarget.id)}>Accept return</Button>
+            </>
+          )}
+        >
+          <div className="space-y-4">
+            <Facts
+              items={[
+                ['Asset', <Link key="tag" to={`/assets/${reviewTarget.assetId ?? reviewTarget.asset.id}`} className="asset-tag">{reviewTarget.asset.assetTag}</Link>],
+                ['Returned by', reviewTarget.requestedBy.name],
+                ['Condition', humanize(reviewTarget.condition)],
+                ['Notes', reviewTarget.notes || 'None'],
+                ['Declined because', reviewTarget.status === 'REJECTED' && (reviewTarget.rejectedReason || 'No reason given')],
+              ]}
+            />
+            {reviewTarget.photoUrl && (
+              <a href={fileUrl(reviewTarget.photoUrl)} target="_blank" rel="noreferrer" className="block">
+                <img src={fileUrl(reviewTarget.photoUrl)} alt="Condition on return. Opens full size." className="max-h-60 w-full rounded-control border border-line bg-sunken object-contain" />
+              </a>
             )}
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setIsReviewOpen(false)}
-                className="w-full py-2 bg-canvas hover:bg-sunken border border-line text-fg text-sm font-medium rounded-lg transition-colors"
-              >
-                Close View
-              </button>
-            </div>
+            {showRejectForm && (
+              <form onSubmit={handleRejectSubmit} className="space-y-4 border-t border-line pt-4">
+                <Textarea label="Reason" hint="The person returning it will see this." required value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+                <div className="flex justify-end gap-2">
+                  <Button onClick={() => setShowRejectForm(false)}>Back</Button>
+                  <Button type="submit" variant="danger" loading={rejectMutation.isPending} disabled={!rejectReason.trim()}>Decline return</Button>
+                </div>
+              </form>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
 
     </DashboardLayout>

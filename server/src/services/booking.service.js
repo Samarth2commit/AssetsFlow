@@ -86,11 +86,9 @@ class BookingService {
 
     const start = query.startDate ? new Date(query.startDate) : null;
     const end = query.endDate ? new Date(query.endDate) : null;
-    if (start || end) {
-      where.startDateTime = {};
-      if (start) where.startDateTime.gte = start;
-      if (end) where.startDateTime.lte = end;
-    }
+    // Anything that touches the range, including bookings that began before it
+    if (start) where.endDateTime = { gt: start };
+    if (end) where.startDateTime = { lt: end };
 
     if (query.search) {
       const search = query.search.trim();

@@ -58,7 +58,7 @@ export const Exceptions = ({ exceptions, overdue }) => {
     [exceptions.staleRequests, 'requests have waited over 3 days', 'request has waited over 3 days', '#queue'],
     [exceptions.unassignedRepairs, 'repairs have no technician', 'repair has no technician', '/maintenance'],
     [exceptions.lostRecently, 'assets were lost in the last 30 days', 'asset was lost in the last 30 days', '/assets?status=LOST'],
-    [exceptions.peopleWithoutDepartment, 'people have no department', 'person has no department', '/organization-setup'],
+    [exceptions.peopleWithoutDepartment, 'people have no department', 'person has no department', '/organization-setup?tab=people&department=none'],
   ].filter(([count]) => count > 0);
   return (
     <Card title="Needs attention" flush>

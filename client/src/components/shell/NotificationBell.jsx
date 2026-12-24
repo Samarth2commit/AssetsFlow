@@ -5,6 +5,7 @@ import { Bell } from 'lucide-react';
 import api, { getAccessToken } from '../../services/api';
 import { timeAgo } from '../../services/format';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotificationActions } from '../../hooks/useNotificationActions';
 import { useDismiss } from '../../hooks/useDismiss';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -50,10 +51,9 @@ export const NotificationBell = ({ onOpenLink }) => {
     };
   }, [user?.uuid, queryClient]);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['notifications'] });
-  const markAllRead = () => api.patch('/api/notifications/read-all').then(refresh, refresh);
+  const { setRead, markAllRead } = useNotificationActions();
   const open = (item) => {
-    if (!item.read) api.patch(`/api/notifications/${item.id}/read`).then(refresh, refresh);
+    setRead(item);
     setIsOpen(false);
     if (item.link) onOpenLink(item.link);
   };
@@ -99,6 +99,7 @@ export const NotificationBell = ({ onOpenLink }) => {
               ))}
             </ul>
           )}
+          <button type="button" onClick={() => { setIsOpen(false); onOpenLink('/notifications'); }} className="h-11 w-full border-t border-line text-sm font-medium text-primary outline-offset-[-3px] hover:bg-sunken">See all notifications</button>
         </div>
       )}
     </div>

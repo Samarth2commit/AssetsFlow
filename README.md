@@ -30,9 +30,14 @@
 - **Organization Setup:** Manage hierarchical departments (with loop prevention), employee directory, role promotions, and asset categories with warranty and depreciation rules.
 - **Asset Registry & QR Tagging:** Register assets with auto-generated sequential tags (`AF-0001`, `AF-0002`, ...) backed by PostgreSQL sequences, downloadable PNG QR codes, document/photo uploads, one-click asset duplication, and enforced lifecycle transitions (`AVAILABLE` → `ALLOCATED` → `UNDER_MAINTENANCE` → `RETIRED` / `DISPOSED`).
 - **Allocations, Transfers & Returns:** Assign assets to employees, submit and approve peer/department transfer requests, inspect returns with photo proof, and view an immutable allocation timeline.
-- **Shared Resource Booking:** Book conference rooms and shared equipment with automatic time-conflict validation, rescheduling, cancellation, and automated pre-meeting reminders.
+- **Shared Resource Booking:** Book rooms, shared equipment and bookable assets on a week or month calendar. Drag to create or move a booking, or use the form. Clashes are refused on the server and the next free time is suggested.
 - **Maintenance Board:** Track repair tickets through every stage (`PENDING` → `APPROVED` → `TECHNICIAN_ASSIGNED` → `IN_PROGRESS` → `RESOLVED`) with priority levels and resolution notes.
 - **Physical Audits & Real-Time Alerts:** Run scheduled physical audit cycles (`VERIFIED`, `MISSING`, `DAMAGED`) with discrepancy reports, live **Socket.IO** push notifications, a full system activity trail (with old/new JSON diffs), and automated **cron jobs** for overdue return alerts and upcoming booking reminders.
+
+- **A Home Page for Every Role:** Employees see what they hold and what needs their attention; department heads, asset managers and admins see their approvals, overdue items and repairs.
+- **Notifications:** A live bell and a full page with filters, read and unread, and links to the matching record.
+- **Accounts:** Password reset with a single-use link that expires after 30 minutes and signs out every other session. AssetFlow does not send email yet, so in development the link is printed in the API terminal. In production, connect an email service before relying on it.
+- **Light and Dark Mode:** Follows the system setting or your own choice, and works on phones from 375px wide.
 
 ---
 
@@ -195,10 +200,10 @@ Running `npm run db:seed` creates sample departments, categories, 3 sample asset
 AssetFlow/
 ├── client/                     # React 19 + Vite + Tailwind frontend
 │   ├── src/
-│   │   ├── components/         # Reusable UI primitives (DataTable, Drawer, Modal, StatusBadge)
+│   │   ├── components/         # Shared UI (ui/), app shell, home pages, booking, organization
 │   │   ├── contexts/           # AuthContext & ToastContext
-│   │   ├── layouts/            # DashboardLayout with live Socket.IO notifications
-│   │   ├── pages/              # 14 feature pages (Assets, Allocations, Bookings, Maintenance, Audits, etc.)
+│   │   ├── layouts/            # DashboardLayout
+│   │   ├── pages/              # One file per screen
 │   │   ├── routes/             # Role-guarded AppRoutes, PrivateRoute, PublicRoute
 │   │   └── services/           # Axios client with automatic refresh-token retry queue
 │   ├── .env.example
@@ -206,7 +211,7 @@ AssetFlow/
 ├── server/                     # Express + Prisma backend API
 │   ├── prisma/
 │   │   ├── schema.prisma       # 15+ relational models & enums
-│   │   └── migrations/         # 7 versioned PostgreSQL migrations
+│   │   └── migrations/         # Versioned PostgreSQL migrations
 │   ├── src/
 │   │   ├── config/             # Prisma DB & Socket.IO server setup
 │   │   ├── controllers/        # Thin HTTP route handlers

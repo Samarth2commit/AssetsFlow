@@ -1,5 +1,27 @@
 import prisma from '../config/db.js';
 
+/** The three filters on the notifications page. Anything not listed is an alert. */
+const APPROVALS = ['TRANSFER_', 'RETURN_', 'MAINTENANCE_'];
+const startsWith = (prefixes) => prefixes.map((prefix) => ({ type: { startsWith: prefix } }));
+const CATEGORIES = {
+  approvals: { OR: startsWith(APPROVALS) },
+  bookings: { OR: startsWith(['BOOKING_']) },
+  alerts: { NOT: { OR: startsWith([...APPROVALS, 'BOOKING_']) } },
+};
+
+const LINKS = [
+  ['TRANSFER_', '/allocations/transfers'], ['RETURN_', '/allocations/returns'], ['MAINTENANCE_', '/maintenance'],
+  ['TECHNICIAN_', '/maintenance'], ['ASSET_', '/allocations'], ['OVERDUE_', '/allocations'],
+];
+
+/** Most notifications are saved without a link, so work out the page from the type. */
+const withLink = (item) => {
+  if (item.type.startsWith('BOOKING_') && item.relatedEntityId) {
+    return { ...item, link: `/resource-booking?booking=${item.relatedEntityId}` };
+  }
+  return { ...item, link: item.link ?? LINKS.find(([prefix]) => item.type.startsWith(prefix))?.[1] ?? null };
+};
+
 export const createNotification = async ({
   userId,
   title,
@@ -32,8 +54,10 @@ export const createNotification = async ({
   }
 };
 
-export const getNotifications = async (userId, { search = '', read, priority, type, limit = 20, page = 1 }) => {
-  const where = { userId };
+export const getNotifications = async (userId, { search = '', read, priority, type, category, ...paging }) => {
+  const limit = Math.min(Math.max(parseInt(paging.limit) || 20, 1), 100);
+  const page = Math.max(parseInt(paging.page) || 1, 1);
+  const where = { userId, AND: Object.hasOwn(CATEGORIES, category ?? '') ? [CATEGORIES[category]] : [] };
 
   if (read !== undefined) {
     where.read = read === 'true' || read === true;
@@ -60,27 +84,27 @@ export const getNotifications = async (userId, { search = '', read, priority, ty
     prisma.notification.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      take: Number(limit),
-      skip: Number(offset),
+      take: limit,
+      skip: offset,
     }),
     prisma.notification.count({ where }),
   ]);
 
   return {
-    items,
+    items: items.map(withLink),
     pagination: {
       total,
-      page: Number(page),
-      limit: Number(limit),
+      page,
+      limit,
       totalPages: Math.ceil(total / limit),
     },
   };
 };
 
-export const markRead = async (userId, id) => {
+export const markRead = async (userId, id, read = true) => {
   return prisma.notification.updateMany({
     where: { id, userId },
-    data: { read: true, isRead: true },
+    data: { read, isRead: read },
   });
 };
 

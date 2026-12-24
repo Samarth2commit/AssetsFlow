@@ -1,3 +1,4 @@
+import Button from './ui/Button';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -280,7 +281,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                   </>
                 ) : (
                   <select
-                    className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                    className="control h-10"
                     {...register('departmentId')}
                   >
                     <option value="">None (Global)</option>
@@ -296,7 +297,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
               <div>
                 <label htmlFor="registerassetdrawer-3" className="block text-xs font-medium text-muted mb-1">Condition</label>
                 <select id="registerassetdrawer-3"
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('condition')}
                 >
                   <option value="NEW">New</option>
@@ -312,7 +313,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                 <input id="registerassetdrawer-4"
                   type="text"
                   placeholder="HQ - Room 402"
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('location')}
                 />
               </div>
@@ -345,7 +346,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
               <input id="registerassetdrawer-5"
                 type="text"
                 placeholder="S/N: C02DF2..."
-                className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                className="control h-10"
                 {...register('serialNumber')}
               />
             </div>
@@ -369,7 +370,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                 <label htmlFor="registerassetdrawer-7" className="block text-xs font-medium text-muted mb-1">Purchase Date</label>
                 <input id="registerassetdrawer-7"
                   type="date"
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('acquisitionDate')}
                 />
               </div>
@@ -381,7 +382,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                 <input id="registerassetdrawer-8"
                   type="text"
                   placeholder="Apple Inc."
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('manufacturer')}
                 />
               </div>
@@ -391,7 +392,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
                 <input id="registerassetdrawer-9"
                   type="text"
                   placeholder="Best Buy Business"
-                  className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+                  className="control h-10"
                   {...register('vendor')}
                 />
               </div>
@@ -410,7 +411,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
             <label htmlFor="registerassetdrawer-10" className="block text-xs font-medium text-muted mb-1">Warranty Expiration Date</label>
             <input id="registerassetdrawer-10"
               type="date"
-              className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+              className="control h-10"
               {...register('warrantyExpiry')}
             />
           </div>
@@ -453,7 +454,7 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
           <textarea id="registerassetdrawer-11"
             rows="3"
             placeholder="Asset details or configuration notes..."
-            className="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm focus-ring"
+            className="control py-2"
             {...register('remarks')}
           ></textarea>
         </div>
@@ -489,14 +490,14 @@ export const RegisterAssetDrawer = ({ isOpen, onClose, assetId = null, onSuccess
           >
             Cancel
           </button>
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-all-custom disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm"
+            variant="primary" className="flex-1"
           >
             {isSubmitting && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
             {isEditMode ? 'Save Changes' : 'Register Asset'}
-          </button>
+          </Button>
         </div>
 
       </form>

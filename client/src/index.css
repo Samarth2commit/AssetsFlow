@@ -154,3 +154,27 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Print the audit report alone, at full length */
+@media print {
+  body:has(#print-area) * {
+    visibility: hidden;
+  }
+  body:has(#print-area) #print-area,
+  body:has(#print-area) #print-area * {
+    visibility: visible;
+  }
+  body:has(#print-area) #root > * {
+    height: 0;
+  }
+  body:has(#print-area) [role='dialog'],
+  body:has(#print-area) [role='dialog'] * {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  #print-area {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+}

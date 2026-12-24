@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, ClipboardCheck, History, House, Network, Package, Wrench } from 'lucide-react';
+import { ArrowLeftRight, Bell, CalendarDays, ClipboardCheck, History, House, Network, Package, Wrench } from 'lucide-react';
 
 const PAGES = [
   { label: 'Home', path: '/dashboard', icon: House },
@@ -15,6 +15,7 @@ const MANAGERS = ['ADMIN', 'ASSET_MANAGER'];
 
 // Found by searching, not shown in the sidebar
 const SUBPAGES = [
+  { label: 'Notifications', path: '/notifications', icon: Bell },
   { label: 'Transfer requests', path: '/allocations/transfers', icon: ArrowLeftRight },
   { label: 'Return requests', path: '/allocations/returns', icon: ArrowLeftRight },
   { label: 'Allocation history', path: '/allocations/history', icon: History },
@@ -22,7 +23,7 @@ const SUBPAGES = [
 
 const ACTIONS = [
   { label: 'Register an asset', path: '/assets?new=1', icon: Package, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
-  { label: 'Book a room or shared item', path: '/resource-booking', icon: CalendarDays },
+  { label: 'Book a room or shared item', path: '/resource-booking?new=1', icon: CalendarDays },
   { label: 'Report a problem', path: '/maintenance?new=1', icon: Wrench },
   { label: 'Allocate an asset', path: '/assets?status=AVAILABLE&isBookable=false', icon: ArrowLeftRight, roles: [...MANAGERS, 'DEPARTMENT_HEAD'] },
 ];

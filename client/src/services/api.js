@@ -53,7 +53,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // A 401 from login means a wrong password, not an expired session. Refresh must not retry itself.
-    if (/\/api\/auth\/(login|signup|refresh)/.test(originalRequest.url)) {
+    if (/\/api\/auth\/(login|signup|refresh|forgot-password|reset-password)/.test(originalRequest.url)) {
       return Promise.reject(error);
     }
 

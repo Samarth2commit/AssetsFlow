@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useDialog } from '../hooks/useDialog';
 import Button from './ui/Button';
 
-export const Modal = ({ isOpen, onClose, title, children, footer }) => {
+export const Modal = ({ isOpen, onClose, title, children, footer, wide = false }) => {
   const panelRef = useDialog(isOpen, onClose);
   const titleId = useId();
   if (!isOpen) return null;
@@ -18,7 +18,7 @@ export const Modal = ({ isOpen, onClose, title, children, footer }) => {
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="relative w-full max-w-lg rounded-t-card border border-line bg-surface shadow-overlay outline-none sm:rounded-card"
+          className={`relative w-full ${wide ? 'max-w-4xl' : 'max-w-lg'} rounded-t-card border border-line bg-surface shadow-overlay outline-none sm:rounded-card`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
             <h2 id={titleId} className="text-base font-semibold">{title}</h2>
